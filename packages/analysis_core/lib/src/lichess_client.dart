@@ -27,17 +27,26 @@ class LichessClient extends SiteClient {
     String username, {
     int max = 20,
     DateTime? until,
-  }) async => _games(
+  }) => _userGames(username, {
+    'max': '$max',
+    if (until != null) 'until': '${until.millisecondsSinceEpoch}',
+  });
+
+  @override
+  Future<List<ChessGame>> gamesBetween(
+    String username,
+    String opponent, {
+    int max = 100,
+  }) => _userGames(username, {'max': '$max', 'vs': opponent});
+
+  Future<List<ChessGame>> _userGames(
+    String username,
+    Map<String, String> query,
+  ) async => _games(
     await get(
       _uri(
         ['api', 'games', 'user', username],
-        {
-          'max': '$max',
-          'clocks': 'true',
-          'opening': 'true',
-          'lastFen': 'true',
-          if (until != null) 'until': '${until.millisecondsSinceEpoch}',
-        },
+        {...query, 'clocks': 'true', 'opening': 'true', 'lastFen': 'true'},
       ),
       accept: _ndjson,
     ),

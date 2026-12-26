@@ -83,4 +83,28 @@ void main() {
     expect(open.isReliable, isFalse);
     expect(open.accuracy, isNull);
   });
+
+  test("zaif debyut topiladi va uning boshigacha yurishlar beriladi", () {
+    final stats = OpeningStats(
+      games: [
+        for (var i = 0; i < 6; i++) game('Nf3 c5 e4 d6 d4', winner: 'black'),
+        game('e4 c5 Nf3 d6', winner: 'white'),
+        for (var i = 0; i < 9; i++) game('e4 e5 Nf3', winner: 'white'),
+        for (var i = 0; i < 2; i++) game('a3 a6', winner: 'black'),
+      ],
+      sideOf: (g) => g.sideOf('Men'),
+      names: names,
+      analysed: MistakeStats(games: const [], mistakes: const []),
+    );
+    final weak = stats.weakest.single;
+    expect(weak.name, 'Sicilian Defense');
+    expect(weak.score, closeTo(1 / 7, 1e-9));
+    expect(openingStart(weak, names)!.skip(1).map((s) => s.san), [
+      'Nf3',
+      'c5',
+      'e4',
+      'd6',
+    ]);
+    expect(openingStart(weak, const {}), isNull);
+  });
 }

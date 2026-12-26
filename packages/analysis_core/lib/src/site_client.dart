@@ -60,6 +60,14 @@ abstract class SiteClient {
   /// hammasi, natijada bo'lmaydi.
   Future<List<ChessGame>> gamesByIds(List<String> ids);
 
+  /// [username] ning [opponent] bilan oxirgi o'yinlari. Sayt bunday so'rovni
+  /// bilmasa, bo'sh.
+  Future<List<ChessGame>> gamesBetween(
+    String username,
+    String opponent, {
+    int max = 100,
+  }) async => const [];
+
   void close() => _http.close();
 
   Future<String> get(Uri uri, {String accept = 'application/json'}) =>

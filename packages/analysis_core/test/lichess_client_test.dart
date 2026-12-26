@@ -31,6 +31,20 @@ void main() {
     expect(games.first.isFinished, isTrue);
   });
 
+  test("ikki o'yinchining o'zaro o'yinlari so'raladi", () async {
+    late Uri sent;
+    final client = LichessClient(
+      httpClient: MockClient((request) async {
+        sent = request.url;
+        return http.Response.bytes(utf8.encode(line), 200);
+      }),
+    );
+    expect(await client.gamesBetween('men', 'dost', max: 30), hasLength(1));
+    expect(sent.path, '/api/games/user/men');
+    expect(sent.queryParameters, containsPair('vs', 'dost'));
+    expect(sent.queryParameters, containsPair('max', '30'));
+  });
+
   test("so'rovlar bittalab ketadi va xato navbatni to'xtatmaydi", () async {
     var active = 0, peak = 0, count = 0;
     final client = LichessClient(

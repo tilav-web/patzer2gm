@@ -15,6 +15,7 @@ export 'src/move_ideas.dart';
 export 'src/move_review.dart';
 export 'src/opening_stats.dart';
 export 'src/pgn_import.dart' hide clocksOf;
+export 'src/player_model.dart';
 export 'src/position_factors.dart';
 export 'src/punishment.dart';
 export 'src/site_client.dart';

@@ -2,6 +2,7 @@ import 'package:dartchess/dartchess.dart';
 
 import 'chess_game.dart';
 import 'exercise.dart';
+import 'game_replay.dart';
 import 'mistake_stats.dart';
 import 'move_review.dart' show bookKey;
 
@@ -46,6 +47,9 @@ class OpeningRecord {
   final List<int> _firstMistakes = [];
 
   bool get isReliable => games.length >= reliableGames;
+
+  /// Olingan ochkolar ulushi, 0..1: durang yarim ochko.
+  double get score => (wins + draws / 2) / games.length;
 
   /// Tahlil qilingan o'yinlardagi o'rtacha aniqlik.
   double? get accuracy => _accuracies.isEmpty
@@ -116,10 +120,69 @@ class OpeningStats {
   final int games;
   final List<OpeningRecord> _records;
 
+  static const _weakGames = 5;
+  static const _weakMargin = 0.05;
+
+  /// Odatdagidan yomon natija bergan debyutlar, eng yomoni birinchi.
+  ///
+  /// Kam o'yinlik natija tasodifiy bo'lishi mumkin, shuning uchun u o'rtacha
+  /// natijaga yaqinlashtirib solishtiriladi.
+  late final List<OpeningRecord> weakest = () {
+    if (games == 0) return const <OpeningRecord>[];
+    final average =
+        _records.fold(0.0, (sum, r) => sum + r.score * r.games.length) / games;
+    double careful(OpeningRecord r) =>
+        (r.score * r.games.length + average * _weakGames) /
+        (r.games.length + _weakGames);
+    return [
+      for (final r in _records)
+        if (r.games.length >= _weakGames &&
+            r.score <= 0.5 &&
+            careful(r) < average - _weakMargin)
+          r,
+    ]..sort((a, b) => careful(a).compareTo(careful(b)));
+  }();
+
   /// Ko'p o'ynalgani birinchi.
   List<OpeningRecord> of(Side side) =>
       _records.where((r) => r.side == side).toList()..sort((a, b) {
         final byCount = b.games.length.compareTo(a.games.length);
         return byCount != 0 ? byCount : a.name.compareTo(b.name);
       });
+}
+
+/// [record] dagi o'yinlarda debyut eng ko'p boshlangan joygacha yurishlar.
+/// Topilmasa `null`.
+List<GameStep>? openingStart(OpeningRecord record, Map<String, String> names) {
+  final starts = <String, ({int count, List<GameStep> steps})>{};
+  for (final game in record.games) {
+    if (game.initialFen != null || game.variant != 'standard') continue;
+    final List<GameStep> steps;
+    try {
+      steps = replayGame(game);
+    } on FormatException {
+      continue;
+    }
+    int? start;
+    for (final (i, step) in steps.take(_openingPlies + 1).indexed) {
+      final name = names[bookKey(step.position)];
+      if (name == null) continue;
+      // Oldin boshqa debyut nomi bilan ataladigan joylardan o'tadi.
+      if (openingFamily(name) != record.name) {
+        start = null;
+      } else {
+        start ??= i;
+      }
+    }
+    if (start == null) continue;
+    final found = steps.sublist(0, start + 1);
+    final key = bookKey(found.last.position);
+    starts[key] = (count: (starts[key]?.count ?? 0) + 1, steps: found);
+  }
+  return starts.values
+      .fold<({int count, List<GameStep> steps})?>(
+        null,
+        (best, s) => best == null || s.count > best.count ? s : best,
+      )
+      ?.steps;
 }

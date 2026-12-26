@@ -1072,6 +1072,8 @@ class EnStrings implements Strings {
   @override
   String get playFromHere => 'Play from here with the coach';
   @override
+  String get newGame => 'New game';
+  @override
   String get coachFailed => 'The engine did not answer. Try again.';
   @override
   String get playAgain => 'Play again';

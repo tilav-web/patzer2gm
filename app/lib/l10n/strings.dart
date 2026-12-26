@@ -754,6 +754,7 @@ class Strings {
       'qoladi.';
   String pastCoachGames(int count) => "Oldingi o'yinlar ($count)";
   String get playFromHere => "Shu yerdan ustoz bilan o'ynash";
+  String get newGame => "Yangi o'yin";
   String get coachFailed => 'Dvijok javob bermadi. Qayta urinib ko\'ring.';
   String get playAgain => "Yana o'ynash";
 

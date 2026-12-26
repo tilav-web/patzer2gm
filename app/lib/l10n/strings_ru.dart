@@ -1106,6 +1106,8 @@ class RuStrings implements Strings {
   @override
   String get playFromHere => 'Играть отсюда с наставником';
   @override
+  String get newGame => 'Новая партия';
+  @override
   String get coachFailed => 'Движок не ответил. Попробуйте ещё раз.';
   @override
   String get playAgain => 'Сыграть ещё';

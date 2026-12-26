@@ -193,7 +193,7 @@ class _SetupState extends State<_Setup> {
               else
                 OutlinedButton(
                   onPressed: _startNew,
-                  child: Text(strings.startGame),
+                  child: Text(strings.newGame),
                 ),
               if (past > 0 && user != null) ...[
                 const SizedBox(height: 8),

@@ -445,7 +445,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // Yangisi eskisini o'chiradi: avval so'raladi.
-    await tester.tap(find.text("O'yinni boshlash"));
+    await tester.tap(find.text("Yangi o'yin"));
     await tester.pumpAndSettle();
     expect(find.text("Yangi o'yin boshlansinmi?"), findsOneWidget);
     await tester.tap(find.text('Bekor qilish'));
@@ -512,6 +512,19 @@ void main() {
           "Hozir piyodam e5 ga yursa, orqasidagi filimning yo'li ochilib, "
           'farziningizga hujum qiladi.',
         ),
+      );
+    });
+
+    test("dona olinayotganda boshqa hujum aytilmaydi", () {
+      expect(
+        say(
+          '4k3/8/8/6b1/8/P3B3/3P4/4K2N w - - 0 1',
+          'a4',
+          line(const Score.cp(400), 'e3g5'),
+          line(const Score.cp(-100), 'g5e3 a4a5'),
+        ).first,
+        "Hozir filim e3 dagi filingizni olsa, siz taxminan bitta ot yoki fil "
+        "yo'qotasiz.",
       );
     });
 

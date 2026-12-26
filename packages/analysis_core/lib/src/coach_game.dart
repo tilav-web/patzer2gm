@@ -92,10 +92,17 @@ class CoachVerdict {
         reply,
         recaptures: current.isCaptureAfter(previous),
       ))
-        if (!idea.kind.isQuiet) idea,
+        if (!idea.kind.isQuiet && !_isMinor(idea)) idea,
     ],
     null => const [],
   };
+
+  /// Dona olinayotganda yana nimaga hujum qilingani gapni chalg'itadi,
+  /// piyodaga hujum esa xavf emas.
+  bool _isMinor(MoveIdea idea) =>
+      idea.kind == IdeaKind.attack &&
+      (review.reason?.kind == ReasonKind.pieceLost ||
+          idea.targets.first == Role.pawn);
 
   /// Bundan uzoq matni boshlovchi baribir ko'ra olmaydi.
   static const _visibleMate = 5;

@@ -399,6 +399,10 @@ class Strings {
 
   // Belgilar izohi
 
+  String get drawingTitle => "Sichqonchaning o'ng tugmasi";
+  String get drawingText =>
+      "Bosib torting: chiziq. Bir katakni bosing: doira. Shift qizil, Alt "
+      "ko'k, ikkalasi birga sariq chizadi. Chap tugma hammasini tozalaydi.";
   String get legendTitle => 'Bu nimani bildiradi?';
   String get goldLine => 'Oltin chiziq';
   String get goldLineText =>

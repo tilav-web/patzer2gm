@@ -1,4 +1,5 @@
 import 'package:analysis_core/analysis_core.dart';
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n/strings.dart';
@@ -68,6 +69,13 @@ class _Legend extends StatelessWidget {
               strings.orangeLine,
               strings.orangeLineText,
             ),
+            // Telefonda sichqoncha yo'q.
+            if (defaultTargetPlatform == TargetPlatform.windows)
+              row(
+                const Icon(Icons.mouse_outlined, size: 28),
+                strings.drawingTitle,
+                strings.drawingText,
+              ),
             const Divider(),
             for (final glyph in MoveGlyph.values)
               row(

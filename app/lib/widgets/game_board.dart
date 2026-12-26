@@ -10,6 +10,7 @@ import '../l10n/strings.dart';
 import '../formatting.dart';
 import '../game_controller.dart';
 import '../theme.dart';
+import 'drawing_board.dart';
 import 'eval_bar.dart';
 import 'glyph_badge.dart';
 
@@ -79,6 +80,8 @@ class GameBoard extends StatelessWidget {
     );
     final preview = controller.preview;
     final shown = preview?.steps[preview.index];
+    final fen = (shown?.position ?? controller.step.position).fen;
+    final border = compact ? null : const BoardBorder(color: pine, width: 18);
 
     return Row(
       mainAxisSize: MainAxisSize.min,
@@ -102,20 +105,23 @@ class GameBoard extends StatelessWidget {
                   if (velocity < 0) controller.next();
                   if (velocity > 0) controller.previous();
                 },
-                child: StaticChessboard(
-                  size: size,
+                child: DrawingBoard(
                   orientation: orientation,
-                  fen: (shown?.position ?? controller.step.position).fen,
-                  lastMove: preview == null
-                      ? controller.step.move
-                      : shown!.move,
-                  shapes: preview == null ? _shapes() : const {},
-                  settings: StaticChessboardSettings(
-                    colorScheme: boardColors,
-                    enableCoordinates: true,
-                    border: compact
-                        ? null
-                        : const BoardBorder(color: pine, width: 18),
+                  position: fen,
+                  border: border?.width ?? 0,
+                  builder: (drawn) => StaticChessboard(
+                    size: size,
+                    orientation: orientation,
+                    fen: fen,
+                    lastMove: preview == null
+                        ? controller.step.move
+                        : shown!.move,
+                    shapes: {if (preview == null) ..._shapes(), ...drawn},
+                    settings: StaticChessboardSettings(
+                      colorScheme: boardColors,
+                      enableCoordinates: true,
+                      border: border,
+                    ),
                   ),
                 ),
               ),

@@ -1,6 +1,7 @@
 import 'package:analysis_core/analysis_core.dart';
 import 'package:chessground/chessground.dart';
 import 'package:dartchess/dartchess.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -147,6 +148,38 @@ void main() {
     // Yangi mashq boshidan boshlanadi.
     await tapText(tester, 'Yakunlash');
     expect(find.textContaining('1 ta mashqdan 1 tasini'), findsOneWidget);
+  });
+
+  testWidgets("o'ng tugma chizadi, yurish qilmaydi", (tester) async {
+    await open(tester, [_fork()]);
+    Set<String> arrows() => {
+      for (final a
+          in tester
+              .widget<Chessboard>(find.byType(Chessboard))
+              .shapes
+              .whereType<Arrow>())
+        '${a.orig.name}${a.dest.name}',
+    };
+    final before = arrows();
+    final board = tester.getRect(find.byType(Chessboard));
+    final cell = board.width / 8;
+    // d5 dan c7 ga: to'g'ri javob, lekin o'ng tugma bilan.
+    final gesture = await tester.startGesture(
+      board.topLeft + Offset(3.5 * cell, 3.5 * cell),
+      kind: PointerDeviceKind.mouse,
+      buttons: kSecondaryMouseButton,
+    );
+    await gesture.moveTo(board.topLeft + Offset(2.5 * cell, 1.5 * cell));
+    await gesture.up();
+    await tester.pumpAndSettle();
+    expect(arrows(), {...before, 'd5c7'});
+    expect(find.text("To'g'ri!"), findsNothing);
+    // Keyin odatdagidek yuriladi va chiziq o'chadi.
+    await move(tester, 'd5', 'c7');
+    expect(find.text("To'g'ri!"), findsOneWidget);
+    expect(arrows(), isNot(contains('d5c7')));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
   });
 
   testWidgets("raqib javobini kutayotganda chiqib ketish", (tester) async {

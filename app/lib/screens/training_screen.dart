@@ -11,6 +11,7 @@ import '../app_services.dart';
 import '../formatting.dart';
 import '../theme.dart';
 import '../training_controller.dart';
+import '../widgets/drawing_board.dart';
 import '../widgets/game_board.dart';
 import '../widgets/glyph_badge.dart';
 import '../widgets/idea_text.dart';
@@ -289,16 +290,20 @@ class _SessionState extends State<_Session> {
               box.maxHeight - 2 * padding,
             )
           : math.min(box.maxWidth - 2 * padding, box.maxHeight * 0.58);
-      final board = Chessboard(
-        size: size,
-        controller: _board,
+      final board = DrawingBoard(
         orientation: _c.exercise.side,
-        onMove: (move, {viaDragAndDrop}) => _c.play(move),
-        shapes: _shapes(),
-        settings: const ChessboardSettings(
-          colorScheme: boardColors,
-          enablePremoves: false,
-          borderRadius: BorderRadius.all(Radius.circular(8)),
+        position: _c.board.position.fen,
+        builder: (drawn) => Chessboard(
+          size: size,
+          controller: _board,
+          orientation: _c.exercise.side,
+          onMove: (move, {viaDragAndDrop}) => _c.play(move),
+          shapes: {..._shapes(), ...drawn},
+          settings: const ChessboardSettings(
+            colorScheme: boardColors,
+            enablePremoves: false,
+            borderRadius: BorderRadius.all(Radius.circular(8)),
+          ),
         ),
       );
       final info = SingleChildScrollView(

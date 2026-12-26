@@ -266,6 +266,32 @@ class Strings {
   String get white => 'Oq';
   String get black => 'Qora';
 
+  // Video
+
+  String get videoTitle => 'Video yasash';
+  String get makeVideo => 'Video';
+  String get videoMoment => 'Bitta yurish';
+  String get videoRange => 'Bir qismi';
+  String get videoFull => "To'liq o'yin";
+  String get videoVertical => 'Tik';
+  String get videoSquare => 'Kvadrat';
+  String get videoNames => "O'yinchilar ismi ko'rinsin";
+  String videoFromTo(String from, String to) => '$from dan $to gacha';
+  String videoLength(int seconds) => '$seconds soniya, MP4';
+  String get videoCreate => 'Videoni yaratish';
+  String videoCreating(int percent) => 'Video tayyorlanmoqda: $percent%';
+  String get videoShare => 'Ulashish';
+  String get videoSave => 'Saqlash';
+  String get videoSaved => 'Galereyaga saqlandi.';
+  String get videoSaveUnsupported =>
+      "Bu Android'da galereyaga saqlab bo'lmaydi. \"Ulashish\"dan foydalaning.";
+  String get videoInDownloads => 'Video "Yuklanmalar" papkasida.';
+  String get videoReveal => "Papkada ko'rsatish";
+  String get videoFailed => "Videoni yaratib bo'lmadi. Qayta urinib ko'ring.";
+  String get videoMate => 'Mat!';
+  String get videoSacrifice =>
+      "Dona qurbon qilindi, lekin bu eng kuchli yurish.";
+
   // Tahlildan oldingi ogohlantirishlar
 
   String lowBatteryTitle(int percent) => 'Zaryad kam: $percent%';

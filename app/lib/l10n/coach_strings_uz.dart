@@ -351,10 +351,12 @@ class UzCoachStrings extends CoachStrings {
   };
 
   @override
-  String idea(MoveIdea idea, {required bool mine}) {
+  String idea(MoveIdea idea, {required bool? mine}) {
+    // Tomoshabin uchun ham nishon "raqibniki", himoyalanadigan dona "o'ziniki".
+    final byMe = mine ?? true;
     // Nishon raqib tomonniki, himoyalanadigan dona esa yurgan tomonniki.
-    String target(Role role) => _pieceObject(role, mine: !mine);
-    String own(Role role) => mine
+    String target(Role role) => _pieceObject(role, mine: !byMe);
+    String own(Role role) => mine == true
         ? _pieceObject(role, mine: true)
         : _pieceObject(role, mine: false).replaceFirst('raqibning', "o'z");
     String toward(Role role) {
@@ -410,7 +412,7 @@ class UzCoachStrings extends CoachStrings {
         "Shohni xavfsizroq joyga oladi va ruxni o'yinga kiritadi.",
       IdeaKind.evadeCheck => 'Kishtdan himoyalanadi.',
       IdeaKind.preventsMate =>
-        mine
+        byMe
             ? "Mat tahdidini to'xtatadi: aks holda raqib keyingi yurishda mat "
                   'qilardi (${move()}).'
             : "Sizning mat tahdidingizni to'xtatadi (${move()}).",
@@ -424,35 +426,38 @@ class UzCoachStrings extends CoachStrings {
         (true, _) =>
           'Siz oldindasiz, shuning uchun teng almashuv foydali: donalar '
               'kamaysa, yutish osonlashadi.',
+        (null, _) =>
+          "Oldinda turgan tomon uchun teng almashuv foydali: donalar kamaysa, "
+              'yutish osonlashadi.',
         (false, _) => "Raqib oldinda, shuning uchun teng almashuvga boryapti.",
       },
       IdeaKind.passedPawn =>
         "O'tgan piyodani suradi: yo'lida raqib piyodasi yo'q, u farzinga "
             'aylanishga yaqinlashdi.',
       IdeaKind.blockade =>
-        mine
+        byMe
             ? "Raqibning farzinga intilayotgan piyodasi yo'lini to'sadi."
             : "Farzinga intilayotgan piyodangiz yo'lini to'sadi.",
       IdeaKind.openFile =>
         "Ruxni ochiq yo'lga qo'yadi: bu vertikalda piyoda yo'q, rux uzoqqa "
             'uradi.',
       IdeaKind.seventhRank =>
-        mine
+        byMe
             ? 'Rux raqib qarorgohiga kiradi: u yerda piyodalarga va shohga '
                   'bosim qiladi.'
             : "Raqib ruxi qarorgohingizga kiradi va piyodalaringizga bosim "
                   'qiladi.',
       IdeaKind.outpost =>
         '${_capitalize(_pieceName(idea.piece!))}ni mustahkam katakka qo\'yadi: '
-            "piyoda himoya qiladi, ${mine ? 'raqib' : 'sizning'} piyodalari"
-            "${mine ? '' : 'ngiz'} uni hayday olmaydi.",
+            "piyoda himoya qiladi, ${byMe ? 'raqib' : 'sizning'} piyodalari"
+            "${byMe ? '' : 'ngiz'} uni hayday olmaydi.",
       IdeaKind.luft =>
         "Shohga qochish yo'li ochadi: oxirgi qatorda mat bo'lish xavfi "
             'kamayadi.',
       IdeaKind.supportCenter =>
-        "Markazdagi ${mine ? 'piyodangizni' : 'piyodasini'} qo'llab-quvvatlaydi.",
+        "Markazdagi ${mine == true ? 'piyodangizni' : 'piyodasini'} qo'llab-quvvatlaydi.",
       IdeaKind.challengeCenter =>
-        '${mine ? 'Raqibning markazdagi piyodasiga' : 'Markazdagi piyodangizga'}'
+        '${byMe ? 'Raqibning markazdagi piyodasiga' : 'Markazdagi piyodangizga'}'
             ' bosim qiladi.',
       IdeaKind.opensBishop => "Filga yo'l ochadi.",
       IdeaKind.kingActive =>

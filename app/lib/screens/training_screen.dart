@@ -248,10 +248,15 @@ class _SessionState extends State<_Session> {
         final verdict = _c.verdict;
         return {
           ?moveArrow(_c.board.position, verdict?.replyMove, replyMoveColor),
-          glyphShape(_c.guess!.to, verdict?.glyph ?? MoveGlyph.inaccuracy),
+          glyphShape(
+            shownTarget(_c.position, _c.guess!),
+            verdict?.glyph ?? MoveGlyph.inaccuracy,
+          ),
         };
       case TrainingPhase.replying:
-        return {glyphShape(_c.guess!.to, MoveGlyph.best)};
+        return {
+          glyphShape(shownTarget(_c.position, _c.guess!), MoveGlyph.best),
+        };
       case TrainingPhase.solved:
         // Variant o'ynalayotganda belgi xalaqit bermaydi.
         return _c.board.move == _c.guess
@@ -259,7 +264,7 @@ class _SessionState extends State<_Session> {
                 if (_c.step == 0 && _c.guess == _c.bestMove)
                   ...ideaArrows(e.ideas),
                 glyphShape(
-                  _c.guess!.to,
+                  shownTarget(_c.position, _c.guess!),
                   _c.foundOther ? MoveGlyph.good : MoveGlyph.best,
                 ),
               }

@@ -26,7 +26,7 @@ const playedMoveColor = Color(0xFFE65100);
 const ideaColor = Color(0xFFF0A000);
 
 /// Shaxmat yozuvida belgisi yo'q baholar uchun.
-IconData? _glyphIcon(MoveGlyph glyph) => switch (glyph) {
+IconData? glyphIcon(MoveGlyph glyph) => switch (glyph) {
   MoveGlyph.best => Icons.star,
   MoveGlyph.excellent => Icons.thumb_up,
   MoveGlyph.good => Icons.check,
@@ -44,7 +44,7 @@ class GlyphBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final icon = _glyphIcon(glyph);
+    final icon = glyphIcon(glyph);
     return Tooltip(
       message: context.strings.coach.glyphTitle(glyph),
       child: Container(

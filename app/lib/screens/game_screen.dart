@@ -17,7 +17,9 @@ import '../widgets/favorite_button.dart';
 import '../widgets/game_board.dart';
 import '../widgets/legend_sheet.dart';
 import '../widgets/move_list.dart';
+import '../video/video_encoder.dart';
 import '../widgets/prompt_card.dart';
+import 'video_screen.dart';
 
 /// Bitta o'yinni ko'rish va tahlil qilish.
 class GameScreen extends StatefulWidget {
@@ -47,6 +49,20 @@ class _GameScreenState extends State<GameScreen> {
   );
   late Side _orientation = widget.userSide;
 
+  /// Tahlil ketayotganda kodlovchi u bilan bir vaqtda ishlamaydi.
+  bool get _canMakeVideo =>
+      PlatformVideoEncoder.isSupported &&
+      widget.game.isFinished &&
+      _controller.lastPly > 0 &&
+      !_controller.isRunning;
+
+  void _openVideo() => Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) =>
+          VideoScreen(controller: _controller, orientation: _orientation),
+    ),
+  );
+
   @override
   void dispose() {
     _controller.dispose();
@@ -74,6 +90,12 @@ class _GameScreenState extends State<GameScreen> {
             tooltip: context.strings.more,
             onSelected: (action) => action(),
             itemBuilder: (_) => [
+              if (PlatformVideoEncoder.isSupported)
+                PopupMenuItem(
+                  enabled: _canMakeVideo,
+                  value: _openVideo,
+                  child: Text(context.strings.videoTitle),
+                ),
               PopupMenuItem(
                 value: () =>
                     setState(() => _orientation = _orientation.opposite),
@@ -132,7 +154,11 @@ class _GameScreenState extends State<GameScreen> {
     final roomy = height >= 560;
     final details = [
       ..._buildStatus(),
-      CoachCard(controller: c, detailed: _detailed),
+      CoachCard(
+        controller: c,
+        detailed: _detailed,
+        onVideo: _canMakeVideo ? _openVideo : null,
+      ),
       ..._buildChart(),
     ];
     return Padding(
@@ -216,7 +242,11 @@ class _GameScreenState extends State<GameScreen> {
             child: Column(
               children: [
                 ..._buildStatus(),
-                CoachCard(controller: c, detailed: _detailed),
+                CoachCard(
+                  controller: c,
+                  detailed: _detailed,
+                  onVideo: _canMakeVideo ? _openVideo : null,
+                ),
                 ..._buildChart(),
                 const SizedBox(height: 12),
                 _buildModeSwitch(),

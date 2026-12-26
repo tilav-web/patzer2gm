@@ -13,15 +13,18 @@ import '../theme.dart';
 import 'eval_bar.dart';
 import 'glyph_badge.dart';
 
+/// Dona yetib boradigan katak. Rokirovka "shoh ruxni oladi" deb yoziladi:
+/// bunda shoh boradigan katak.
+Square shownTarget(Position before, Move move) {
+  final to = move.to;
+  if (move is! NormalMove || before.board.sideAt(to) != before.turn) return to;
+  return Square.fromCoords(to > move.from ? File.g : File.c, to.rank);
+}
+
 /// Yurish chizig'i. Yurish bo'lmasa `null`.
 Arrow? moveArrow(Position position, Move? move, Color color) {
   if (move is! NormalMove) return null;
-  var to = move.to;
-  // Dvijok rokirovkani "shoh ruxni oladi" deb yozadi: shoh boradigan
-  // katakni ko'rsatamiz.
-  if (position.board.sideAt(to) == position.turn) {
-    to = Square.fromCoords(to > move.from ? File.g : File.c, to.rank);
-  }
+  final to = shownTarget(position, move);
   if (to == move.from) return null;
   return Arrow(color: color.withValues(alpha: 0.8), orig: move.from, dest: to);
 }
@@ -130,11 +133,12 @@ class GameBoard extends StatelessWidget {
     final review = controller.review;
     if (review == null) return const {};
     final step = controller.step;
+    final badge = glyphShape(
+      shownTarget(controller.steps[controller.ply - 1].position, step.move!),
+      review.glyph,
+    );
     if (controller.showsIdeas) {
-      return {
-        ...ideaArrows(controller.ideas),
-        glyphShape(step.move!.to, review.glyph),
-      };
+      return {...ideaArrows(controller.ideas), badge};
     }
     final reply = moveArrow(step.position, review.replyMove, replyMoveColor);
     final playedPly = controller.playedPly;
@@ -161,7 +165,7 @@ class GameBoard extends StatelessWidget {
         ),
       // Tavsiya bilan bir xil yurish ustiga ikkinchi chiziq chizilmaydi.
       if (played?.orig != reply?.orig || played?.dest != reply?.dest) ?played,
-      glyphShape(step.move!.to, review.glyph),
+      badge,
     };
   }
 }

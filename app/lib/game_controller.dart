@@ -188,6 +188,9 @@ class GameController extends ChangeNotifier {
         .toList();
   }
 
+  /// [ply] yurishining o'z maqsadlari.
+  List<MoveIdea> ideasAt(int ply) => _ideasOf(ply - 1, steps[ply].move!);
+
   /// [base] pozitsiyasidan qilinadigan [move] maqsadlari.
   List<MoveIdea> _ideasOf(int base, Move move) {
     final from = steps[base];

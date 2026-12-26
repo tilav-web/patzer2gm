@@ -101,7 +101,9 @@ abstract class CoachStrings {
   String mistakeAdvice(ReasonKind kind);
 
   /// Yurish maqsadi.
-  String idea(MoveIdea idea, {required bool mine});
+  ///
+  /// [mine] `null` bo'lsa, gap chetdagi tomoshabinga aytiladi.
+  String idea(MoveIdea idea, {required bool? mine});
 
   /// Oddiy izoh: nima bo'lgani.
   String explanation(MoveReview review, GameStep step, {required bool mine});

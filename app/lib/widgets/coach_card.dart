@@ -15,9 +15,13 @@ class CoachCard extends StatelessWidget {
     super.key,
     required this.controller,
     required this.detailed,
+    this.onVideo,
   });
 
   final GameController controller;
+
+  /// Zo'r yurishdan video yasash. `null` bo'lsa, tugma ko'rinmaydi.
+  final VoidCallback? onVideo;
 
   /// Baho, foiz va variantlar yozuvi ham ko'rsatiladi.
   final bool detailed;
@@ -34,6 +38,7 @@ class CoachCard extends StatelessWidget {
         controller: controller,
         review: review,
         detailed: detailed,
+        onVideo: onVideo,
       );
     } else {
       child = Text(
@@ -163,11 +168,13 @@ class _Review extends StatelessWidget {
     required this.controller,
     required this.review,
     required this.detailed,
+    required this.onVideo,
   });
 
   final GameController controller;
   final MoveReview review;
   final bool detailed;
+  final VoidCallback? onVideo;
 
   @override
   Widget build(BuildContext context) {
@@ -297,6 +304,14 @@ class _Review extends StatelessWidget {
                 label: mine ? strings.opponentReply : strings.myReply,
                 color: replyMoveColor,
                 onPressed: () => controller.showLine(betterMove: false),
+              ),
+            if (onVideo != null &&
+                (review.glyph == MoveGlyph.brilliant ||
+                    review.glyph == MoveGlyph.great))
+              FilledButton.icon(
+                onPressed: onVideo,
+                icon: const Icon(Icons.movie_creation_outlined),
+                label: Text(strings.makeVideo),
               ),
           ],
         ),

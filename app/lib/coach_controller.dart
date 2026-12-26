@@ -17,6 +17,9 @@ enum CoachPhase {
   /// Yurish xato: kompyuter nima qilishini aytdi va javobni kutmoqda.
   warned,
 
+  /// Ahvol asta yomonlashdi: teng joyga qaytish taklif qilindi.
+  declined,
+
   /// Yurish qabul qilindi, kompyuter javob yuradi.
   replying,
 
@@ -102,6 +105,9 @@ class CoachController extends ChangeNotifier {
   CoachVerdict? _verdict;
   CoachVerdict? _rejected;
   int _help = 0;
+  bool _why = false;
+  int? _even;
+  CoachVerdict? _praised;
 
   CoachPhase get phase => _phase;
 
@@ -136,6 +142,27 @@ class CoachController extends ChangeNotifier {
     return (steps[steps.length - 2].position, steps.last.move!);
   }
 
+  /// Foydalanuvchi oxirgi yurishining sababini so'radimi.
+  bool get showsWhy => _why && lastReply != null;
+
+  /// Kompyuterning oxirgi yurishi nega qilindi.
+  List<MoveIdea> get replyIdeas {
+    final (before, move) = lastReply!;
+    final steps = game.steps;
+    final opponent = steps.length > 2 ? steps[steps.length - 2] : null;
+    return findIdeas(
+      before,
+      move,
+      recaptures: opponent?.isCaptureAfter(steps[steps.length - 3]) ?? false,
+    );
+  }
+
+  /// Foydalanuvchining oxirgi yurishi maqtovga loyiq bo'lsa.
+  CoachVerdict? get praised => _praised;
+
+  /// [CoachPhase.declined]: kuchlar teng bo'lgan yurish raqami.
+  int get evenMove => game.steps[_even!].position.fullmoves;
+
   bool get canTakeBack =>
       game.lastTurn != null &&
       (_phase == CoachPhase.thinking || _phase == CoachPhase.over);
@@ -155,11 +182,14 @@ class CoachController extends ChangeNotifier {
     _known = null;
     _before = null;
     _help = 0;
+    _why = false;
     if (game.end != null) {
       _set(CoachPhase.over);
     } else if (game.isMyTurn) {
       _ponder();
-      _set(CoachPhase.thinking);
+      _even = game.declinedFrom;
+      if (_even != null) game.tellDecline();
+      _set(_even == null ? CoachPhase.thinking : CoachPhase.declined);
     } else {
       _set(CoachPhase.checking);
       unawaited(_guard(_open));
@@ -276,6 +306,10 @@ class CoachController extends ChangeNotifier {
         ? game.chooseReply(verdict.after, _random)
         : null;
     game.accept(verdict);
+    _praised = switch (verdict.review.glyph) {
+      MoveGlyph.brilliant || MoveGlyph.great => verdict,
+      _ => null,
+    };
     _played = null;
     _verdict = null;
     if (game.end != null) {
@@ -328,6 +362,20 @@ class CoachController extends ChangeNotifier {
     });
   }
 
+  void askWhy() {
+    _why = !_why;
+    notifyListeners();
+  }
+
+  /// Teng joyga qaytmay, shu ahvolda davom etadi.
+  void playOn() {
+    if (_phase == CoachPhase.declined) _set(CoachPhase.thinking);
+  }
+
+  void returnToEven() {
+    if (_phase == CoachPhase.declined) returnTo(_even!);
+  }
+
   void takeBack() {
     final ply = game.lastTurn;
     if (!canTakeBack || ply == null) return;
@@ -337,6 +385,7 @@ class CoachController extends ChangeNotifier {
   /// [ply] yurishdan keyingi joyga qaytadi.
   void returnTo(int ply) {
     game.takeBack(ply);
+    _praised = null;
     _continue();
     _engine?.stop();
   }

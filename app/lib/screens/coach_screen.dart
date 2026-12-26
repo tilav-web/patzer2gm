@@ -208,6 +208,9 @@ class _GameState extends State<_Game> {
       };
     }
     final advice = _c.advice;
+    if (_c.phase == CoachPhase.thinking && _c.showsWhy && advice == null) {
+      return ideaArrows(_c.replyIdeas);
+    }
     if (_c.phase != CoachPhase.thinking || advice is! NormalMove) {
       return const {};
     }
@@ -312,6 +315,11 @@ class _InfoCard extends StatelessWidget {
         c.rejected == null ? strings.yourMove : strings.findAnother,
         _thinking(context),
       ),
+      CoachPhase.declined => (
+        null,
+        strings.declinedTitle,
+        [_Text(strings.declinedText(c.evenMove))],
+      ),
       CoachPhase.checking || CoachPhase.replying => (
         null,
         strings.coachThinking,
@@ -392,11 +400,43 @@ class _InfoCard extends StatelessWidget {
         ? position.board.roleAt(advice.from)
         : null;
     return [
+      if (c.praised case final praised? when c.rejected == null) ...[
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            GlyphBadge(praised.review.glyph, size: 24),
+            const SizedBox(width: 8),
+            Expanded(
+              child: _Text(
+                strings.coach.explanation(
+                  praised.review,
+                  praised.current,
+                  mine: true,
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+      ],
       if (c.rejected case final rejected?)
         _Text(strings.coach.warning(rejected))
-      else if (c.lastReply case (final before, final move)?)
-        _Text(strings.coachMoved(strings.coach.suggestMove(before, move)))
-      else
+      else if (c.lastReply case (final before, final move)?) ...[
+        _Text(strings.coachMoved(strings.coach.suggestMove(before, move))),
+        if (c.showsWhy)
+          _Why(c.replyIdeas)
+        else
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton(
+              onPressed: c.askWhy,
+              style: TextButton.styleFrom(
+                padding: const EdgeInsets.only(right: 8),
+              ),
+              child: Text(strings.whyThisMove),
+            ),
+          ),
+      ] else
         _Text(strings.coachFirstMove),
       if (c.isHelpComing) ...const [
         SizedBox(height: 10),
@@ -413,6 +453,28 @@ class _InfoCard extends StatelessWidget {
         ],
       ],
     ];
+  }
+}
+
+/// Kompyuter o'z yurishining maqsadini aytadi.
+class _Why extends StatelessWidget {
+  const _Why(this.ideas);
+
+  final List<MoveIdea> ideas;
+
+  @override
+  Widget build(BuildContext context) {
+    final strings = context.strings;
+    return Padding(
+      padding: const EdgeInsets.only(top: 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (ideas.isEmpty) _Text(strings.noSpecialReason),
+          for (final idea in ideas) _Text(strings.coach.myIdea(idea)),
+        ],
+      ),
+    );
   }
 }
 
@@ -444,6 +506,13 @@ class _Actions extends StatelessWidget {
       CoachPhase.warned => [
         OutlinedButton(onPressed: c.insist, child: _Label(strings.insist)),
         FilledButton(onPressed: c.rethink, child: _Label(strings.rethink)),
+      ],
+      CoachPhase.declined => [
+        OutlinedButton(onPressed: c.playOn, child: _Label(strings.playOn)),
+        FilledButton(
+          onPressed: c.returnToEven,
+          child: _Label(strings.goBackThere),
+        ),
       ],
       CoachPhase.over => [
         takeBack,

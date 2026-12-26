@@ -334,6 +334,18 @@ class EnCoachStrings extends CoachStrings {
   }
 
   @override
+  String myIdea(MoveIdea idea) => switch (idea) {
+    MoveIdea(kind: IdeaKind.trade, material: != 0) =>
+      'I am ahead, so an even trade helps me.',
+    MoveIdea(kind: IdeaKind.seventhRank) =>
+      'My rook enters your camp and presses on your pawns.',
+    MoveIdea(kind: IdeaKind.passedPawn) =>
+      'I push my passed pawn: none of your pawns are in its way, and it gets '
+          'closer to becoming a queen.',
+    _ => super.myIdea(idea).replaceAll('their ', 'my '),
+  };
+
+  @override
   String warning(CoachVerdict verdict) {
     switch (verdict.end) {
       case CoachEnd.stalemate:

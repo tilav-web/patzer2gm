@@ -115,6 +115,9 @@ abstract class CoachStrings {
   /// Oddiy izoh: nima bo'lgani.
   String explanation(MoveReview review, GameStep step, {required bool mine});
 
+  /// Ustoz o'z yurishining maqsadini aytadi.
+  String myIdea(MoveIdea idea) => this.idea(idea, mine: false);
+
   /// Ustoz tanbehi: "men" kompyuter, "siz" foydalanuvchi. To'g'ri yurishni
   /// aytib qo'ymaydi, faqat nima bo'lishini aytadi.
   String warning(CoachVerdict verdict);

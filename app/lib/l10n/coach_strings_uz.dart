@@ -392,6 +392,18 @@ class UzCoachStrings extends CoachStrings {
   }
 
   @override
+  String myIdea(MoveIdea idea) => switch (idea) {
+    MoveIdea(kind: IdeaKind.trade, material: != 0) =>
+      'Men oldindaman, shuning uchun teng almashuv menga foydali.',
+    MoveIdea(kind: IdeaKind.seventhRank) =>
+      'Ruxim qarorgohingizga kiradi va piyodalaringizga bosim qiladi.',
+    MoveIdea(kind: IdeaKind.passedPawn) =>
+      "O'tgan piyodamni suraman: yo'lida piyodangiz yo'q, u farzinga "
+          'aylanishga yaqinlashdi.',
+    _ => super.myIdea(idea),
+  };
+
+  @override
   String warning(CoachVerdict verdict) {
     switch (verdict.end) {
       case CoachEnd.stalemate:

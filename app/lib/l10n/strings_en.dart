@@ -1038,6 +1038,22 @@ class EnStrings implements Strings {
   String warningCount(int count) =>
       count == 0 ? 'You played without a warning.' : 'Warnings: $count.';
   @override
+  String get whyThisMove => 'Why did you play that?';
+  @override
+  String get noSpecialReason =>
+      'There is no direct blow: I am slowly putting my pieces on better '
+      'squares.';
+  @override
+  String get declinedTitle => 'Things slowly got worse';
+  @override
+  String declinedText(int move) =>
+      'There was no big mistake, but small slips added up. On move $move the '
+      'game was even. Shall we go on from there?';
+  @override
+  String get goBackThere => 'Go back there';
+  @override
+  String get playOn => 'Play on';
+  @override
   String get coachFailed => 'The engine did not answer. Try again.';
   @override
   String get playAgain => 'Play again';

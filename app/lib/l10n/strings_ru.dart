@@ -1074,6 +1074,21 @@ class RuStrings implements Strings {
   String warningCount(int count) =>
       count == 0 ? 'Вы сыграли без предупреждений.' : 'Предупреждений: $count.';
   @override
+  String get whyThisMove => 'Почему вы так пошли?';
+  @override
+  String get noSpecialReason =>
+      'Прямого удара нет: я понемногу ставлю фигуры на лучшие места.';
+  @override
+  String get declinedTitle => 'Положение понемногу ухудшилось';
+  @override
+  String declinedText(int move) =>
+      'Больших ошибок не было, но накопились мелкие неточности. На $move-м '
+      'ходу силы были равны. Продолжим оттуда?';
+  @override
+  String get goBackThere => 'Вернуться туда';
+  @override
+  String get playOn => 'Играю дальше';
+  @override
   String get coachFailed => 'Движок не ответил. Попробуйте ещё раз.';
   @override
   String get playAgain => 'Сыграть ещё';

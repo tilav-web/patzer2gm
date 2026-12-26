@@ -216,6 +216,77 @@ void main() {
     expect(services.engines.isBusy, isFalse);
   });
 
+  /// Har yurishda ahvol biroz yomonlashadi: 0, -120, -240 ...
+  Map<String, EngineLine> slowDecline() => {
+    '': line(const Score.cp(0), 'e2e4'),
+    'a2a3': line(const Score.cp(-80), 'e7e5'),
+    'a2a3 e7e5': line(const Score.cp(-80), 'e2e4'),
+    'a2a3 e7e5 b2b3': line(const Score.cp(-170), 'd7d5'),
+    'a2a3 e7e5 b2b3 d7d5': line(const Score.cp(-170), 'e2e4'),
+    'a2a3 e7e5 b2b3 d7d5 c2c3': line(const Score.cp(-270), 'c7c5'),
+  };
+
+  test('asta yomonlashsa, teng joyga qaytishni taklif qiladi', () async {
+    Future<CoachController> decline() async {
+      final c = start(_Engine(slowDecline()));
+      await c.play(move('a2a3'));
+      await settle(c, CoachPhase.thinking);
+      await c.play(move('b2b3'));
+      await settle(c, CoachPhase.thinking);
+      await c.play(move('c2c3'));
+      await settle(c, CoachPhase.declined);
+      return c;
+    }
+
+    final back = await decline();
+    expect(back.evenMove, 1);
+    back.returnToEven();
+    expect(back.phase, CoachPhase.thinking);
+    expect(back.game.moves, isEmpty);
+
+    final on = await decline();
+    on.playOn();
+    expect(on.phase, CoachPhase.thinking);
+    expect(on.game.moves, hasLength(6));
+  });
+
+  test("yurishining sababini aytadi va yaxshi yurishni maqtaydi", () async {
+    final engine = _Engine({
+      ..._foolsMate(),
+      'e2e4': line(const Score.cp(30), 'g8f6 b1c3'),
+    });
+    final c = start(engine);
+    await c.play(move('e2e4'));
+    await settle(c, CoachPhase.thinking);
+    expect(c.praised, isNull);
+    expect(c.showsWhy, isFalse);
+    c.askWhy();
+    expect(c.showsWhy, isTrue);
+    expect(c.replyIdeas.first.kind, IdeaKind.attack);
+  });
+
+  test("ustoz o'z yurishi haqida 'raqib' demaydi", () {
+    for (final kind in IdeaKind.values) {
+      final idea = MoveIdea(
+        kind,
+        piece: Role.rook,
+        targets: const [Role.queen, Role.knight],
+        material: 3,
+        threat: const NormalMove(from: Square.a1, to: Square.a8),
+        squares: (3, 9),
+      );
+      final said = [
+        for (final l in AppLanguage.values) l.strings.coach.myIdea(idea),
+      ];
+      expect(said[0].toLowerCase(), isNot(contains('raqib')));
+      expect(said[1].toLowerCase(), isNot(contains('соперник')));
+      expect(
+        said[2].toLowerCase(),
+        isNot(matches(RegExp('opponent|their|enemy'))),
+      );
+    }
+  });
+
   testWidgets("rang tanlanadi, tanbeh va tugmalar ko'rinadi", (tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
@@ -254,6 +325,12 @@ void main() {
 
     await playMove('f2', 'f3');
     expect(find.text('Mening yurishim: Piyoda e5 ga.'), findsOneWidget);
+    await tester.tap(find.text('Nega bunday yurdingiz?'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text("Markazni egallaydi va donalarga yo'l ochadi."),
+      findsOneWidget,
+    );
     await playMove('g2', 'g4');
     expect(find.text("To'xtang!"), findsOneWidget);
     expect(

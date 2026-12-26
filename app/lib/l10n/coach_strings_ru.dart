@@ -386,6 +386,18 @@ class RuCoachStrings extends CoachStrings {
   }
 
   @override
+  String myIdea(MoveIdea idea) => switch (idea) {
+    MoveIdea(kind: IdeaKind.trade, material: != 0) =>
+      'Я впереди, поэтому равный размен мне выгоден.',
+    MoveIdea(kind: IdeaKind.seventhRank) =>
+      'Моя ладья врывается в ваш лагерь и давит на ваши пешки.',
+    MoveIdea(kind: IdeaKind.passedPawn) =>
+      'Продвигаю проходную пешку: на её пути нет ваших пешек, и ферзь всё '
+          'ближе.',
+    _ => super.myIdea(idea),
+  };
+
+  @override
   String warning(CoachVerdict verdict) {
     switch (verdict.end) {
       case CoachEnd.stalemate:

@@ -732,6 +732,17 @@ class Strings {
   };
   String warningCount(int count) =>
       count == 0 ? "Tanbehsiz o'ynadingiz." : 'Tanbehlar: $count ta.';
+  String get whyThisMove => 'Nega bunday yurdingiz?';
+  String get noSpecialReason =>
+      "Aniq zarba yo'q: donalarimni asta-sekin yaxshiroq joylashtiryapman.";
+  String get declinedTitle => 'Ahvol asta yomonlashdi';
+
+  /// [move]: shu yurish raqamida kuchlar hali teng edi.
+  String declinedText(int move) =>
+      "Katta xato bo'lmadi, lekin mayda noaniqliklar yig'ilib qoldi. "
+      "$move-yurishda kuchlar teng edi. O'sha yerdan davom etamizmi?";
+  String get goBackThere => "O'sha yerga qaytish";
+  String get playOn => 'Davom etaman';
   String get coachFailed => 'Dvijok javob bermadi. Qayta urinib ko\'ring.';
   String get playAgain => "Yana o'ynash";
 

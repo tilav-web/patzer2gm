@@ -91,6 +91,9 @@ abstract class CoachStrings {
   /// `Ot f3 ga yurdi, kisht`.
   String move(MoveFacts facts);
 
+  /// Hali qilinmagan yurish, tavsiya sifatida: `Ot f3 ga, kisht`.
+  String suggestion(MoveFacts facts);
+
   /// Mashqda yuradigan dona haqida maslahat.
   String pieceHint(Role role);
 
@@ -108,28 +111,9 @@ abstract class CoachStrings {
   /// Oddiy izoh: nima bo'lgani.
   String explanation(MoveReview review, GameStep step, {required bool mine});
 
-  /// To'liq izoh: shaxmat yozuvi va sonlar bilan. SAN topilmasa `null`.
-  String details(
-    MoveReview review,
-    GameStep step, {
-    required String? bestSan,
-    required String? replySan,
-  });
-
   String describeMove(Position before, Move played) =>
       move(MoveFacts.of(before, played));
 
-  /// [before] [step] yurishidan oldingi pozitsiya.
-  String fullExplanation(MoveReview review, Position before, GameStep step) =>
-      details(
-        review,
-        step,
-        bestSan: _san(before, review.bestMove),
-        replySan: _san(step.position, review.replyMove),
-      );
-
-  static String? _san(Position position, Move? move) =>
-      move == null || !position.isLegal(move)
-      ? null
-      : position.makeSanUnchecked(move).$2;
+  String suggestMove(Position before, Move move) =>
+      suggestion(MoveFacts.of(before, move));
 }

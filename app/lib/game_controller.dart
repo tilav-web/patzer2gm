@@ -217,6 +217,25 @@ class GameController extends ChangeNotifier {
 
   bool isMine(int ply) => steps[ply].mover == userSide;
 
+  /// Yaxshiroq yurish ko'rsatiladimi. Raqibniki faqat u adashganda: aks holda
+  /// uni o'ziga berilgan maslahat deb o'ylash mumkin.
+  bool get showsBetterMove {
+    final review = this.review;
+    return review != null &&
+        review.bestMove != null &&
+        review.showsBetterMove &&
+        (isMine(_ply) || review.glyph.isError);
+  }
+
+  /// Raqib yurishiga foydalanuvchi aynan eng kuchli javobni bergan.
+  bool get playedBestReply {
+    final reply = review?.replyMove;
+    if (reply == null || isMine(_ply) || _ply == lastPly) return false;
+    final position = step.position;
+    return position.normalizeMove(reply) ==
+        position.normalizeMove(steps[_ply + 1].move!);
+  }
+
   /// Tavsiya yonida ko'rsatiladigan, foydalanuvchi aslida qilgan yurish: xato
   /// qilgan yurishi yoki shu pozitsiyadan keyingi yurishi.
   int? get playedPly {

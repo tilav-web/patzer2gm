@@ -4,7 +4,6 @@ import 'package:material_ui/material_ui.dart';
 
 import 'glyph_badge.dart';
 
-import '../l10n/coach_strings.dart';
 import '../l10n/strings.dart';
 
 /// Foydalanuvchining yutish ehtimoli yurishlar bo'yicha. Bosilsa, shu yurishga o'tadi.
@@ -16,7 +15,6 @@ class EvalChart extends StatefulWidget {
     required this.ply,
     required this.onSelect,
     required this.userSide,
-    required this.detailed,
   });
 
   final GameAnalysis analysis;
@@ -26,7 +24,6 @@ class EvalChart extends StatefulWidget {
 
   /// Pastki qism shu tomonning yutqazishini bildiradi.
   final Side userSide;
-  final bool detailed;
 
   @override
   State<EvalChart> createState() => _EvalChartState();
@@ -43,13 +40,6 @@ class _EvalChartState extends State<EvalChart> {
   String _label(int ply) {
     final step = widget.steps[ply];
     final value = widget.analysis.scoreAt(ply);
-    if (!widget.detailed) {
-      return value == null
-          ? '...'
-          : context.strings.coach.advantage(
-              Advantage.of(value, widget.userSide),
-            );
-    }
     final score = value?.text ?? '...';
     if (step.san == null) return '${context.strings.gameStart}  $score';
     final number = widget.steps[ply - 1].position.fullmoves;

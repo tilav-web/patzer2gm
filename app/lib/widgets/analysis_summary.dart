@@ -15,6 +15,7 @@ class AnalysisSummary extends StatelessWidget {
     MoveGlyph.brilliant,
     MoveGlyph.great,
     MoveGlyph.best,
+    MoveGlyph.excellent,
     MoveGlyph.inaccuracy,
     MoveGlyph.miss,
     MoveGlyph.mistake,

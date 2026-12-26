@@ -11,20 +11,12 @@ import 'idea_text.dart';
 
 /// Joriy yurish izohi yoki o'yin boshida umumiy xulosa.
 class CoachCard extends StatelessWidget {
-  const CoachCard({
-    super.key,
-    required this.controller,
-    required this.detailed,
-    this.onVideo,
-  });
+  const CoachCard({super.key, required this.controller, this.onVideo});
 
   final GameController controller;
 
   /// Zo'r yurishdan video yasash. `null` bo'lsa, tugma ko'rinmaydi.
   final VoidCallback? onVideo;
-
-  /// Baho, foiz va variantlar yozuvi ham ko'rsatiladi.
-  final bool detailed;
 
   @override
   Widget build(BuildContext context) {
@@ -32,14 +24,9 @@ class CoachCard extends StatelessWidget {
     if (controller.preview case final preview?) {
       child = _PreviewInfo(controller: controller, preview: preview);
     } else if (controller.ply == 0) {
-      child = _Overview(controller: controller, detailed: detailed);
+      child = _Overview(controller: controller);
     } else if (controller.review case final review?) {
-      child = _Review(
-        controller: controller,
-        review: review,
-        detailed: detailed,
-        onVideo: onVideo,
-      );
+      child = _Review(controller: controller, review: review, onVideo: onVideo);
     } else {
       child = Text(
         controller.isRunning
@@ -63,10 +50,9 @@ String _describe(BuildContext context, GameController c, int ply) => context
     .describeMove(c.steps[ply - 1].position, c.steps[ply].move!);
 
 class _Overview extends StatelessWidget {
-  const _Overview({required this.controller, required this.detailed});
+  const _Overview({required this.controller});
 
   final GameController controller;
-  final bool detailed;
 
   String _summary(Strings strings, SideSummary mine) => strings.gameSummary(
     blunders: mine.count(MoveGlyph.blunder),
@@ -119,7 +105,8 @@ class _Overview extends StatelessWidget {
         ),
         const SizedBox(height: 6),
         Text(_summary(context.strings, mine), style: text.bodyLarge),
-        if (detailed) ...[const SizedBox(height: 12), AnalysisSummary(summary)],
+        const SizedBox(height: 12),
+        AnalysisSummary(summary),
         if (!controller.isRunning) _PracticeButton(controller),
       ],
     );
@@ -167,25 +154,23 @@ class _Review extends StatelessWidget {
   const _Review({
     required this.controller,
     required this.review,
-    required this.detailed,
     required this.onVideo,
   });
 
   final GameController controller;
   final MoveReview review;
-  final bool detailed;
   final VoidCallback? onVideo;
 
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final ply = controller.ply;
-    final step = controller.step;
+    final c = controller;
+    final ply = c.ply;
+    final step = c.step;
     final strings = context.strings;
-    final previous = controller.steps[ply - 1].position;
-    final mine = controller.isMine(ply);
-    final before = controller.analysis?.scoreAt(ply - 1);
-    final after = controller.analysis?.scoreAt(ply);
+    final mine = c.isMine(ply);
+    final before = c.analysis?.scoreAt(ply - 1);
+    final after = c.analysis?.scoreAt(ply);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -203,180 +188,231 @@ class _Review extends StatelessWidget {
                     style: text.titleMedium,
                   ),
                   Text(
-                    strings.movedBy(
-                      detailed
-                          ? step.san!
-                          : _describe(context, controller, ply),
-                      mine: mine,
-                    ),
+                    strings.movedBy(_describe(context, c, ply), mine: mine),
                     style: text.bodySmall,
                   ),
                 ],
               ),
             ),
-            if (after != null)
-              Text(
-                detailed
-                    ? '${before?.text} → ${after.text}'
-                    : strings.coach.advantage(
-                        Advantage.of(after, controller.userSide),
-                      ),
-                style: text.labelMedium,
+            if (after != null) ...[
+              const SizedBox(width: 8),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(
+                    strings.coach.advantage(Advantage.of(after, c.userSide)),
+                    style: text.labelMedium,
+                  ),
+                  Text(
+                    [?before?.text, after.text].join(' → '),
+                    style: text.bodySmall,
+                  ),
+                ],
               ),
+            ],
           ],
         ),
         const SizedBox(height: 8),
         Text(
-          detailed
-              ? strings.coach.fullExplanation(review, previous, step)
-              : strings.coach.explanation(review, step, mine: mine),
-          style: detailed ? text.bodyMedium : text.bodyLarge,
+          strings.coach.explanation(review, step, mine: mine),
+          style: text.bodyLarge,
         ),
-        if (controller.ideas case final ideas when ideas.isNotEmpty) ...[
-          if (!mine)
+        if (c.ideas case final ideas when ideas.isNotEmpty) ...[
+          if (!mine) ...[
+            const SizedBox(height: 8),
             Wrap(
               crossAxisAlignment: WrapCrossAlignment.center,
               spacing: 8,
               children: [
                 Text(strings.opponentIdea, style: text.titleSmall),
-                if (controller.hasIdeaArrows)
+                if (c.hasIdeaArrows)
                   TextButton.icon(
-                    onPressed: controller.toggleIdeas,
+                    onPressed: c.toggleIdeas,
                     icon: Icon(
-                      controller.showsIdeas
-                          ? Icons.visibility_off
-                          : Icons.visibility,
+                      c.showsIdeas ? Icons.visibility_off : Icons.visibility,
                     ),
                     label: Text(
-                      controller.showsIdeas
-                          ? strings.hide
-                          : strings.showOnBoard,
+                      c.showsIdeas ? strings.hide : strings.showOnBoard,
                     ),
                   ),
               ],
             ),
+          ],
           IdeaTexts(ideas, mine: mine),
         ],
-        if (controller.replyIdeas case final ideas when ideas.isNotEmpty) ...[
-          if (!detailed)
-            _LineText(
-              mine ? strings.opponentReply : strings.myReply,
-              strings.coach.describeMove(step.position, review.replyMove!),
-              replyMoveColor,
+        if (c.showsBetterMove)
+          _LineTile(
+            label: strings.betterMove(mine: mine),
+            move: strings.coach.suggestMove(
+              c.steps[ply - 1].position,
+              review.bestMove!,
             ),
-          IdeaTexts(ideas, mine: !mine, color: replyMoveColor),
-        ],
-        if (controller.playedPly case final played?)
-          _LineText(
-            played == ply ? strings.youPlayedThis : strings.youPlayedInGame,
-            detailed
-                ? controller.steps[played].san!
-                : _describe(context, controller, played),
-            playedMoveColor,
+            line: review.bestLine,
+            color: betterMoveColor,
+            onPressed: () => c.showLine(betterMove: true),
+            ideas: IdeaTexts(
+              c.betterIdeas,
+              mine: mine,
+              color: _onSurface(context, betterMoveColor),
+            ),
           ),
-        if (!detailed && mine && review.showsBetterMove)
-          if (review.bestMove case final best?)
-            _LineText(
-              strings.better,
-              strings.coach.describeMove(previous, best),
-              betterMoveColor,
+        if (review.replyMove case final reply?)
+          _LineTile(
+            label: strings.bestReply(mine: !mine),
+            move: strings.coach.suggestMove(step.position, reply),
+            line: review.replyLine,
+            color: replyMoveColor,
+            note: c.playedBestReply ? strings.playedBest : null,
+            onPressed: () => c.showLine(betterMove: false),
+            ideas: IdeaTexts(
+              c.replyIdeas,
+              mine: !mine,
+              color: _onSurface(context, replyMoveColor),
             ),
-        if (detailed) ...[
-          if (review.showsBetterMove && review.bestLine != null)
-            _LineText(strings.better, review.bestLine!, betterMoveColor),
-          if (review.replyLine != null)
-            _LineText(strings.bestReply, review.replyLine!, replyMoveColor),
+          ),
+        // O'z yurishi kartaning tepasida yozilgan, tavsiya bilan bir xili esa
+        // tavsiyaning o'zida: takrorlanmaydi.
+        if (c.playedPly case final played? when !mine && !c.playedBestReply)
+          _PlayedText(strings.youPlayed(_describe(context, c, played))),
+        if (onVideo != null &&
+            (review.glyph == MoveGlyph.brilliant ||
+                review.glyph == MoveGlyph.great)) ...[
+          const SizedBox(height: 10),
+          FilledButton.icon(
+            onPressed: onVideo,
+            icon: const Icon(Icons.movie_creation_outlined),
+            label: Text(strings.makeVideo),
+          ),
         ],
-        if (mine) IdeaTexts(controller.betterIdeas, mine: true),
-        const SizedBox(height: 10),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            if (review.showsBetterMove && review.bestMove != null)
-              _LineButton(
-                label: strings.better,
-                color: betterMoveColor,
-                onPressed: () => controller.showLine(betterMove: true),
-              ),
-            if (review.replyMove != null)
-              _LineButton(
-                label: mine ? strings.opponentReply : strings.myReply,
-                color: replyMoveColor,
-                onPressed: () => controller.showLine(betterMove: false),
-              ),
-            if (onVideo != null &&
-                (review.glyph == MoveGlyph.brilliant ||
-                    review.glyph == MoveGlyph.great))
-              FilledButton.icon(
-                onPressed: onVideo,
-                icon: const Icon(Icons.movie_creation_outlined),
-                label: Text(strings.makeVideo),
-              ),
-          ],
-        ),
       ],
     );
   }
 }
 
-/// Doskadagi chiziq bilan bir xil rangli tugma: bosilsa, variant o'ynaladi.
-class _LineButton extends StatelessWidget {
-  const _LineButton({
+/// Chiziq rangi karta ustida ham o'qiladigan qilib, qorong'ida ochroq.
+Color _onSurface(BuildContext context, Color color) =>
+    Theme.of(context).brightness == Brightness.dark
+    ? Color.lerp(color, Colors.white, 0.45)!
+    : color;
+
+/// Bitta variant: kimning yurishi, nima yurish va davomi. Rangi doskadagi
+/// chiziqniki, bosilsa doskada o'ynaladi.
+class _LineTile extends StatelessWidget {
+  const _LineTile({
     required this.label,
+    required this.move,
+    required this.line,
     required this.color,
     required this.onPressed,
+    required this.ideas,
+    this.note,
   });
 
   final String label;
+  final String move;
+
+  /// Davomi shaxmat yozuvida.
+  final String? line;
   final Color color;
   final VoidCallback onPressed;
+  final Widget ideas;
+  final String? note;
 
   @override
-  Widget build(BuildContext context) => FilledButton.icon(
-    onPressed: onPressed,
-    style: FilledButton.styleFrom(
-      backgroundColor: color,
-      foregroundColor: Colors.white,
-      padding: const EdgeInsets.symmetric(horizontal: 14),
-    ),
-    icon: const Icon(Icons.play_arrow),
-    label: Text(label),
-  );
-}
-
-class _LineText extends StatelessWidget {
-  const _LineText(this.label, this.moves, this.color);
-
-  final String label;
-  final String moves;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: 6),
-    child: Text.rich(
-      TextSpan(
-        children: [
-          WidgetSpan(
-            alignment: PlaceholderAlignment.middle,
-            child: Container(
-              width: 14,
-              height: 6,
-              margin: const EdgeInsets.only(right: 6),
-              decoration: BoxDecoration(
-                color: color,
-                borderRadius: BorderRadius.circular(3),
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final accent = _onSurface(context, color);
+    return Padding(
+      padding: const EdgeInsets.only(top: 10),
+      child: Tooltip(
+        message: context.strings.playLine,
+        waitDuration: const Duration(milliseconds: 600),
+        child: Material(
+          color: color.withValues(alpha: 0.12),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+            side: BorderSide(color: accent.withValues(alpha: 0.5)),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onPressed,
+            child: Padding(
+              padding: const EdgeInsets.all(10),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          label,
+                          style: text.labelMedium?.copyWith(color: accent),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(move, style: text.titleMedium),
+                        if (line case final line?)
+                          Text(line, style: text.bodySmall),
+                        if (note case final note?)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 4),
+                            child: Row(
+                              children: [
+                                Icon(Icons.check, size: 18, color: accent),
+                                const SizedBox(width: 6),
+                                Expanded(
+                                  child: Text(note, style: text.bodyMedium),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ideas,
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      color: color,
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(Icons.play_arrow, color: Colors.white),
+                  ),
+                ],
               ),
             ),
           ),
-          TextSpan(
-            text: '$label: ',
-            style: const TextStyle(fontWeight: FontWeight.bold),
-          ),
-          TextSpan(text: moves),
-        ],
+        ),
       ),
+    );
+  }
+}
+
+/// Foydalanuvchi aslida qilgan yurish, doskadagi to'q sariq chiziq kaliti bilan.
+class _PlayedText extends StatelessWidget {
+  const _PlayedText(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 10),
+    child: Row(
+      children: [
+        Container(
+          width: 14,
+          height: 6,
+          margin: const EdgeInsets.only(right: 8),
+          decoration: BoxDecoration(
+            color: playedMoveColor,
+            borderRadius: BorderRadius.circular(3),
+          ),
+        ),
+        Expanded(
+          child: Text(text, style: Theme.of(context).textTheme.bodyMedium),
+        ),
+      ],
     ),
   );
 }
@@ -391,13 +427,14 @@ class _PreviewInfo extends StatelessWidget {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final color = preview.isBetterMove ? betterMoveColor : replyMoveColor;
+    final mine = controller.isMine(controller.ply);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           preview.isBetterMove
-              ? context.strings.previewBetter
-              : context.strings.previewReply,
+              ? context.strings.betterMove(mine: mine)
+              : context.strings.bestReply(mine: !mine),
           style: text.titleMedium,
         ),
         const SizedBox(height: 4),

@@ -146,6 +146,31 @@ class UzCoachStrings extends CoachStrings {
   }
 
   @override
+  String suggestion(MoveFacts facts) {
+    final promotion = switch (facts.promotion) {
+      final role? => '${_pieceName(role)}ga aylanadi',
+      null => null,
+    };
+    final text = switch (facts) {
+      MoveFacts(castlesShort: final short?) =>
+        short ? 'Qisqa rokirovka' : 'Uzun rokirovka',
+      MoveFacts(:final piece?, :final to?, :final captured?) => [
+        '${_capitalize(_pieceName(piece))} ${to.name} dagi '
+            '${_pieceName(captured)}ni oladi',
+        ?promotion,
+      ].join(' va '),
+      MoveFacts(:final piece?, :final to?) =>
+        promotion == null
+            ? '${_capitalize(_pieceName(piece))} ${to.name} ga'
+            : '${_capitalize(_pieceName(piece))} ${to.name} ga yurib, '
+                  '$promotion',
+      _ => facts.san,
+    };
+    if (facts.isCheckmate) return '$text, mat!';
+    return facts.isCheck ? '$text, kisht' : text;
+  }
+
+  @override
   String explanation(MoveReview review, GameStep step, {required bool mine}) {
     if (step.position.isCheckmate) {
       return mine ? "Mat! Siz o'yinni yutdingiz." : "Mat. Raqib o'yinni yutdi.";
@@ -188,11 +213,11 @@ class UzCoachStrings extends CoachStrings {
               ]),
       MoveGlyph.excellent => _pick(step, const [
         'Juda yaxshi yurish, eng kuchlisidan deyarli qolishmaydi.',
-        "A'lo yurish: ahvol o'zgarmadi.",
+        "Ahvol o'zgarmadi: bu yurish eng kuchlisi bilan deyarli teng.",
         'Ishonchli yurish. Eng kuchlisi bilan farqi juda kichik.',
       ]),
       MoveGlyph.good => _pick(step, const [
-        'Yaxshi yurish. Biroz kuchliroq yurish ham bor edi.',
+        'Ahvol buzilmadi. Biroz kuchliroq yurish ham bor edi.',
         "Yomon emas: ahvol saqlandi, lekin bundan foydaliroq yurish bor edi.",
         "Bo'ladigan yurish. Kuchlirog'i ham topilardi.",
       ]),
@@ -471,106 +496,6 @@ class UzCoachStrings extends CoachStrings {
       IdeaKind.develop =>
         "${_capitalize(_pieceName(idea.piece!))}ni o'yinga kiritadi.",
       IdeaKind.center => "Markazni egallaydi va donalarga yo'l ochadi.",
-    };
-  }
-
-  @override
-  String details(
-    MoveReview review,
-    GameStep step, {
-    required String? bestSan,
-    required String? replySan,
-  }) {
-    if (step.position.isCheckmate) return "Mat! O'yin shu yurish bilan tugadi.";
-    final reason = review.reason;
-    if (reason != null) {
-      final text = _errorDetails(
-        reason,
-        step,
-        bestSan: bestSan,
-        replySan: replySan,
-        lost: review.lostPercent,
-      );
-      return review.glyph == MoveGlyph.miss &&
-              reason.kind != ReasonKind.mateMissed
-          ? 'Raqibning xatosidan foydalanilmadi. $text'
-          : text;
-    }
-    return switch (review.glyph) {
-      MoveGlyph.brilliant =>
-        "Material qurbon qilinadi, lekin bu pozitsiyadagi eng kuchli yurish: "
-            "raqib qurbonni olsa ham ustunlikka erisha olmaydi.",
-      MoveGlyph.great =>
-        "Pozitsiyani ushlab turgan yagona yaxshi yurish. Keyingi eng yaxshi "
-            "variantda yutish ehtimoli ${review.leadPercent.round()} "
-            "foiz punktiga kamroq bo'lardi.",
-      MoveGlyph.interesting =>
-        "Material evaziga faol o'yin. Eng aniq yurish emas, lekin pozitsiya "
-            "buzilmaydi va raqibga qiyin masala qo'yiladi.",
-      MoveGlyph.book => "Debyut nazariyasida ma'lum yurish.",
-      MoveGlyph.best => 'Dvijok tavsiya qilgan eng yaxshi yurish.',
-      MoveGlyph.excellent => 'Eng yaxshi yurishdan deyarli farq qilmaydi.',
-      _ => 'Yaxshi yurish, lekin biroz kuchliroq variant bor edi.',
-    };
-  }
-
-  static String _errorDetails(
-    MoveReason reason,
-    GameStep step, {
-    required String? bestSan,
-    required String? replySan,
-    required double lost,
-  }) {
-    final percent = 'Yutish ehtimoli ${lost.round()} foiz punktiga tushdi.';
-    String loss(String text) =>
-        '$text Natijada taxminan ${reason.material} birlik material '
-        "yo'qotiladi (piyoda = 1). $percent";
-    String names() =>
-        reason.pieces.map((role) => '${_pieceName(role)}ni').join(' va ');
-
-    return switch (reason.kind) {
-      ReasonKind.mateAllowed =>
-        'Endi raqib ${reason.mateIn} yurishda mat qiladi'
-            '${replySan == null ? '' : ', $replySan dan boshlab'}.',
-      ReasonKind.mateMissed =>
-        "Majburiy mat qo'ldan chiqdi: $bestSan bilan "
-            '${reason.mateIn} yurishda mat bor edi.',
-      ReasonKind.pieceLost => loss(
-        reason.square == step.move!.to
-            ? 'Hozir yurgan donangiz zarba ostida qoldi: '
-                  'raqib $replySan bilan ${names()} oladi.'
-            : 'Raqib $replySan bilan ${reason.square?.name} dagi '
-                  '${names()} oladi.',
-      ),
-      ReasonKind.fork => loss(
-        'Raqib $replySan bilan vilka qiladi: bir yurishda '
-        '${names()} nishonga oladi.',
-      ),
-      ReasonKind.materialLost => loss(
-        replySan == null
-            ? 'Raqib material yutadi.'
-            : 'Raqib $replySan bilan kuchli tahdid yaratadi.',
-      ),
-      ReasonKind.materialMissed => switch (reason.available) {
-        null =>
-          "$bestSan yaxshiroq edi: material bo'yicha taxminan "
-              '${reason.material} birlik foydaliroq (piyoda = 1). $percent',
-        final available =>
-          'Material yutish imkoni boy berildi: $bestSan taxminan '
-              '$available birlik ustunlik berardi (piyoda = 1). $percent',
-      },
-      ReasonKind.slowDevelopment =>
-        "Rivojlanishda orqada qolinadi: ${bestSan ?? 'dona chiqarish'} "
-            'kuchliroq edi. $percent',
-      ReasonKind.castlingLost =>
-        "Rokirovka huquqi yo'qoldi, shoh markazda qoladi. $percent",
-      ReasonKind.badTrade =>
-        'Material teng, lekin almashuvdan keyin raqib pozitsiyasi yaxshilandi'
-            '${replySan == null ? '' : ' ($replySan)'}. $percent',
-      ReasonKind.positional =>
-        "Material darhol yo'qolmaydi, lekin pozitsiya yomonlashadi"
-            '${replySan == null ? '' : ": raqibning eng kuchli javobi $replySan"}. '
-            '$percent',
     };
   }
 }

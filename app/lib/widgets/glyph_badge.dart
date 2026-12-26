@@ -47,6 +47,8 @@ class GlyphBadge extends StatelessWidget {
     final icon = glyphIcon(glyph);
     return Tooltip(
       message: context.strings.coach.glyphTitle(glyph),
+      // Ro'yxat ustidan o'tayotganda qatorlarni to'sib turmasin.
+      waitDuration: const Duration(milliseconds: 600),
       child: Container(
         width: size,
         height: size,

@@ -385,7 +385,7 @@ class _InfoCard extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     final strings = context.strings;
     final played = strings.coach.describeMove(e.position, e.playedMove);
-    final best = strings.coach.describeMove(c.position, c.bestMove);
+    final best = strings.coach.suggestMove(c.position, c.bestMove);
     final reply = c.step == 0 ? null : e.previousAt(c.step);
     final count = c.mistakeCount;
     final mistake = strings.coach.explanation(
@@ -478,7 +478,7 @@ class _InfoCard extends StatelessWidget {
           else
             for (var i = 0; i < e.steps; i++)
               Text(
-                '${i + 1}. ${strings.coach.describeMove(e.positionAt(i), e.moveAt(i))}',
+                '${i + 1}. ${strings.coach.suggestMove(e.positionAt(i), e.moveAt(i))}',
                 style: text.bodyLarge,
               ),
           // Sabab birinchi yurishniki.

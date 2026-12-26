@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:analysis_core/analysis_core.dart';
 import 'package:dartchess/dartchess.dart' show Side;
 import 'package:flutter/services.dart';
@@ -39,9 +37,6 @@ class GameScreen extends StatefulWidget {
 }
 
 class _GameScreenState extends State<GameScreen> {
-  /// Tanlov ilova yopilguncha boshqa o'yinlarda ham saqlanadi.
-  static bool _detailed = false;
-
   late final _controller = GameController(
     game: widget.game,
     userSide: widget.userSide,
@@ -101,6 +96,8 @@ class _GameScreenState extends State<GameScreen> {
                     setState(() => _orientation = _orientation.opposite),
                 child: Text(context.strings.flipBoard),
               ),
+              if (c.canRunDeep)
+                PopupMenuItem(value: c.runDeep, child: Text(_deeperLabel)),
               PopupMenuItem(
                 enabled: c.canClear,
                 value: () async {
@@ -147,22 +144,15 @@ class _GameScreenState extends State<GameScreen> {
   Widget _buildWide(BoxConstraints box) {
     final c = _controller;
     const padding = 16.0;
-    final width = box.maxWidth - 2 * padding;
-    final height = box.maxHeight - padding;
-    final panelWidth = (width * 0.38).clamp(280.0, 480.0);
     // Past ekranda jadval sig'maydi, uning o'rniga tasma.
-    final roomy = height >= 560;
-    final details = [
-      ..._buildStatus(),
-      CoachCard(
-        controller: c,
-        detailed: _detailed,
-        onVideo: _canMakeVideo ? _openVideo : null,
-      ),
-      ..._buildChart(),
-    ];
+    final roomy = box.maxHeight >= 576;
+    // Tepadagi sarlavhaga yopishib turmasin.
+    final top = roomy ? 12.0 : 4.0;
+    final width = box.maxWidth - 2 * padding;
+    final height = box.maxHeight - top - (roomy ? padding : 8);
+    final panelWidth = (width * 0.38).clamp(280.0, 480.0);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(padding, 0, padding, padding),
+      padding: EdgeInsets.fromLTRB(padding, top, padding, 0),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -179,20 +169,16 @@ class _GameScreenState extends State<GameScreen> {
             height: height,
             child: Column(
               children: [
-                _buildModeSwitch(),
-                const SizedBox(height: 8),
+                // Izoh uzun-qisqaligidan grafik va jadval joyidan siljimaydi.
+                Expanded(
+                  flex: 3,
+                  child: _buildDetails([if (!roomy) ..._buildChart()]),
+                ),
                 if (roomy) ...[
-                  // Uzun izoh yurishlar jadvalini siqib chiqarmasin.
-                  ConstrainedBox(
-                    constraints: BoxConstraints(
-                      maxHeight: math.max(120, height - 270),
-                    ),
-                    child: SingleChildScrollView(
-                      child: Column(children: details),
-                    ),
-                  ),
+                  ..._buildChart(),
                   const SizedBox(height: 8),
                   Expanded(
+                    flex: 2,
                     child: MoveTable(
                       steps: c.steps,
                       ply: c.ply,
@@ -200,19 +186,30 @@ class _GameScreenState extends State<GameScreen> {
                       onSelect: c.goTo,
                     ),
                   ),
-                ] else ...[
-                  Expanded(
-                    child: SingleChildScrollView(
-                      child: Column(children: details),
-                    ),
-                  ),
+                ] else
                   _buildStrip(),
-                ],
                 const SizedBox(height: 8),
                 _Controls(controller: c),
               ],
             ),
           ),
+        ],
+      ),
+    );
+  }
+
+  /// Holat, izoh va [more]. Boshqa yurishga o'tilsa, boshidan ko'rinadi.
+  Widget _buildDetails(List<Widget> more, {EdgeInsets? padding}) {
+    final c = _controller;
+    return SingleChildScrollView(
+      key: ValueKey((c.ply, c.preview == null)),
+      padding: padding,
+      child: Column(
+        children: [
+          ..._buildStatus(),
+          CoachCard(controller: c, onVideo: _canMakeVideo ? _openVideo : null),
+          if (c.ply == 0) ..._buildDeeper(),
+          ...more,
         ],
       ),
     );
@@ -231,27 +228,15 @@ class _GameScreenState extends State<GameScreen> {
               orientation: _orientation,
               maxWidth: box.maxWidth - 2 * padding,
               // Izohga doim joy qoladi.
-              maxHeight: box.maxHeight * 0.6,
+              maxHeight: box.maxHeight * (box.maxHeight < 620 ? 0.55 : 0.6),
             ),
           ),
         ),
         _buildStrip(),
         Expanded(
-          child: SingleChildScrollView(
+          child: _buildDetails(
+            _buildChart(),
             padding: const EdgeInsets.all(padding),
-            child: Column(
-              children: [
-                ..._buildStatus(),
-                CoachCard(
-                  controller: c,
-                  detailed: _detailed,
-                  onVideo: _canMakeVideo ? _openVideo : null,
-                ),
-                ..._buildChart(),
-                const SizedBox(height: 12),
-                _buildModeSwitch(),
-              ],
-            ),
           ),
         ),
         Padding(
@@ -269,22 +254,6 @@ class _GameScreenState extends State<GameScreen> {
     onSelect: _controller.goTo,
   );
 
-  Widget _buildModeSwitch() => SizedBox(
-    width: double.infinity,
-    child: SegmentedButton<bool>(
-      showSelectedIcon: false,
-      segments: [
-        ButtonSegment(
-          value: false,
-          label: Text(context.strings.simpleComments),
-        ),
-        ButtonSegment(value: true, label: Text(context.strings.fullComments)),
-      ],
-      selected: {_detailed},
-      onSelectionChanged: (value) => setState(() => _detailed = value.first),
-    ),
-  );
-
   List<Widget> _buildChart() {
     final analysis = _controller.analysis;
     if (analysis == null) return const [];
@@ -296,7 +265,6 @@ class _GameScreenState extends State<GameScreen> {
         ply: _controller.ply,
         onSelect: _controller.goTo,
         userSide: widget.userSide,
-        detailed: _detailed,
       ),
     ];
   }
@@ -308,6 +276,31 @@ class _GameScreenState extends State<GameScreen> {
         GameNotice.engineMissing => strings.engineMissing,
         GameNotice.engineFailed => strings.engineFailed,
       };
+
+  /// Kam kerak bo'ladigan amal: har yurishda ko'z oldida turmaydi.
+  List<Widget> _buildDeeper() {
+    final c = _controller;
+    if (!c.canRunDeep) return const [];
+    return [
+      const SizedBox(height: 8),
+      SizedBox(
+        width: double.infinity,
+        child: OutlinedButton.icon(
+          onPressed: c.runDeep,
+          icon: const Icon(Icons.search),
+          label: Text(
+            _deeperLabel,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+      ),
+    ];
+  }
+
+  String get _deeperLabel => _controller.deepTime > Duration.zero
+      ? context.strings.deeperAnalysis(_controller.deepTime)
+      : context.strings.analyseWithStrongEngine;
 
   List<Widget> _buildStatus() {
     final c = _controller;
@@ -334,25 +327,6 @@ class _GameScreenState extends State<GameScreen> {
             onPressed: c.start,
             icon: const Icon(Icons.play_arrow),
             label: Text(context.strings.startAnalysis(c.startTime)),
-          ),
-        ),
-        const SizedBox(height: 8),
-      ];
-    }
-    if (c.canRunDeep) {
-      return [
-        SizedBox(
-          width: double.infinity,
-          child: OutlinedButton.icon(
-            onPressed: c.runDeep,
-            icon: const Icon(Icons.search),
-            label: Text(
-              c.deepTime > Duration.zero
-                  ? context.strings.deeperAnalysis(c.deepTime)
-                  : context.strings.analyseWithStrongEngine,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
           ),
         ),
         const SizedBox(height: 8),

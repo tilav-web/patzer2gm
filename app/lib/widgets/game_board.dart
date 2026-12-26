@@ -163,7 +163,8 @@ class GameBoard extends StatelessWidget {
           for (final idea in findIdeas(step.position, review.replyMove!))
             if (idea.kind == IdeaKind.fork) idea,
         ], color: replyMoveColor),
-      if (review.showsBetterMove)
+      // Raqibga tavsiya chizilmaydi: uni o'zinikidan ajratib bo'lmaydi.
+      if (controller.isMine(controller.ply) && controller.showsBetterMove)
         ?moveArrow(
           controller.steps[controller.ply - 1].position,
           review.bestMove,

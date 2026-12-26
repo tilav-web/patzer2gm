@@ -7,6 +7,7 @@ import 'package:patzer2gm/device_status.dart';
 import 'package:patzer2gm/main.dart';
 import 'package:patzer2gm/strong_net.dart';
 import 'package:patzer2gm/widgets/glyph_badge.dart';
+import 'package:patzer2gm/widgets/move_list.dart';
 import 'package:chessground/chessground.dart';
 import 'package:dartchess/dartchess.dart' show Side, Square;
 import 'package:flutter/services.dart';
@@ -304,15 +305,15 @@ void main() {
         },
         {'e2e4', 'd8h4', 'g2g4'},
       );
-      expect(
-        find.textContaining('Piyoda e4 ga yurdi', findRichText: true),
-        findsOneWidget,
-      );
+      expect(find.text('Siz uchun yaxshiroq yurish'), findsOneWidget);
+      expect(find.text('Piyoda e4 ga'), findsOneWidget);
+      // O'z yurishi faqat bir marta, tepada yoziladi.
+      expect(find.textContaining('Piyoda g4 ga'), findsOneWidget);
       expect(board().settings.enableCoordinates, isTrue);
 
       // Raqib javobi doskada o'ynab ko'rsatiladi va o'yinga qaytiladi.
       final atMistake = board().fen;
-      final reply = find.text('Raqib javobi');
+      final reply = find.text('Raqibning eng kuchli javobi');
       await tester.ensureVisible(reply);
       await tester.pumpAndSettle();
       await tester.tap(reply);
@@ -393,7 +394,7 @@ void main() {
     expect(arrows(replyMoveColor), isNotEmpty);
   });
 
-  testWidgets('batafsil rejim va belgilar izohi', (tester) async {
+  testWidgets('raqib yurishi va belgilar izohi', (tester) async {
     tester.view.physicalSize = const Size(1280, 900);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -401,16 +402,34 @@ void main() {
     await tester.tap(find.text('Raqib0 (1500)'));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text("To'liq izoh"));
-    await tester.pumpAndSettle();
     await tester.tap(find.text('g4'));
     await tester.pumpAndSettle();
-    expect(find.text('Raqib: g4'), findsOneWidget);
+    expect(find.text('Raqib: Piyoda g4 ga yurdi'), findsOneWidget);
     expect(find.text('-0.10 → -M1'), findsOneWidget);
+    // Har bir tavsiya kimniki ekani aytiladi.
+    expect(find.text('Raqib uchun yaxshiroq yurish'), findsOneWidget);
+    expect(find.text('Sizning eng kuchli javobingiz'), findsOneWidget);
+    // Tavsiya o'yindagi yurishning o'zi: ikkinchi marta yozilmaydi.
+    expect(find.text("O'yinda aynan shunday yurdingiz"), findsOneWidget);
+    expect(find.textContaining("O'yinda siz:"), findsNothing);
+    // Raqibga tavsiya doskada chizilmaydi.
+    expect(
+      tester
+          .widget<StaticChessboard>(find.byType(StaticChessboard).last)
+          .shapes
+          .whereType<Arrow>()
+          .map((a) => '${a.orig.name}${a.dest.name}'),
+      ['d8h4'],
+    );
+    // Grafik va jadval izoh uzunligidan siljimaydi.
+    final table = tester.getRect(find.byType(MoveTable));
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+    await tester.pumpAndSettle();
+    expect(tester.getRect(find.byType(MoveTable)), table);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    await tester.pumpAndSettle();
 
     // Raqib xatosi foydalanuvchi nuqtayi nazaridan tushuntiriladi.
-    await tester.tap(find.text('Oddiy izoh'));
-    await tester.pumpAndSettle();
     expect(find.textContaining('endi siz 1 yurishda mat'), findsOneWidget);
 
     await tester.tap(find.byIcon(Icons.help_outline));
@@ -574,7 +593,7 @@ void main() {
     // Saqlangan variantlarda yo'q yurishni dvijok tekshiradi.
     await move('a2', 'a3');
     expect(find.text('Bu ham yaxshi yurish!'), findsOneWidget);
-    expect(find.text('Eng kuchlisi: Piyoda e4 ga yurdi.'), findsOneWidget);
+    expect(find.text('Eng kuchlisi: Piyoda e4 ga.'), findsOneWidget);
 
     // Birinchi urinishda topilmagani mashg'ulot oxirida qaytadi.
     await tester.tap(find.text('Keyingi'));

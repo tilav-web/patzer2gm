@@ -226,8 +226,6 @@ class Strings {
   String get clearAnalysisText =>
       "O'yinning o'zi qoladi, uni istalgan payt qayta tahlil qilish mumkin.";
   String get unreadableGame => "Bu o'yin yurishlarini o'qib bo'lmadi.";
-  String get simpleComments => 'Oddiy izoh';
-  String get fullComments => "To'liq izoh";
   String startAnalysis(Duration time) =>
       'Tahlilni boshlash (${aboutTime(time)})';
   String deeperAnalysis(Duration time) =>
@@ -380,10 +378,14 @@ class Strings {
       if (blunders > 0) "$blunders ta qo'pol xato",
       if (mistakes > 0) '$mistakes ta xato',
     ].join(' va ');
-    return errors.isEmpty
-        ? "Zo'r o'yin! Katta xato qilmadingiz va $good ta kuchli yurish topdingiz."
-        : 'Siz $good ta kuchli yurish topdingiz. $errors ham bor, '
-              "ularni birga ko'rib chiqamiz.";
+    if (errors.isEmpty) {
+      return "Zo'r o'yin! Katta xato qilmadingiz"
+          "${good > 0 ? ' va $good ta aniq yurish topdingiz' : ''}.";
+    }
+    return good > 0
+        ? 'Siz $good ta aniq yurish topdingiz. $errors ham bor, '
+              "ularni birga ko'rib chiqamiz."
+        : "Bu o'yinda $errors bor, ularni birga ko'rib chiqamiz.";
   }
 
   String practiceMistakes(int count) => 'Xatolarni mashq qilish ($count)';
@@ -394,14 +396,14 @@ class Strings {
   String get opponentIdea => "Raqibning g'oyasi";
   String get showOnBoard => "Doskada ko'rsat";
   String get hide => 'Yashirish';
-  String get youPlayedThis => 'Siz shunday yurdingiz';
-  String get youPlayedInGame => "O'yinda siz yurdingiz";
-  String get better => "Yaxshirog'i";
-  String get bestReply => 'Eng yaxshi javob';
-  String get opponentReply => 'Raqib javobi';
-  String get myReply => 'Mening javobim';
-  String get previewBetter => "Shunday yurish yaxshiroq bo'lardi";
-  String get previewReply => "O'yin shunday davom etishi mumkin";
+  String get playedBest => "O'yinda aynan shunday yurdingiz";
+
+  /// Kimga tegishli ekani doim aytiladi: [mine] foydalanuvchining yurishi.
+  String betterMove({required bool mine}) =>
+      mine ? 'Siz uchun yaxshiroq yurish' : 'Raqib uchun yaxshiroq yurish';
+  String bestReply({required bool mine}) =>
+      mine ? 'Sizning eng kuchli javobingiz' : 'Raqibning eng kuchli javobi';
+  String get playLine => "Doskada o'ynab ko'rsatish";
   String get previewText =>
       "Doskaga qarang: bu taxminiy variant, haqiqiy o'yin emas.";
   String get backToGame => "O'yinga qaytish";
@@ -418,9 +420,11 @@ class Strings {
   String get goldLineText =>
       "Yurish g'oyasi: nimaga hujum qiladi yoki nimani himoya qiladi";
   String get greenLine => 'Yashil chiziq';
-  String get greenLineText => "Shu yurish o'rniga yaxshiroq bo'lgan yurish";
+  String get greenLineText => "Siz uchun yaxshiroq bo'lgan yurish";
   String get blueLine => "Ko'k chiziq";
-  String get blueLineText => 'Bu yurishga eng yaxshi javob';
+  String get blueLineText =>
+      "Eng kuchli javob: siz yurgan bo'lsangiz raqibniki, raqib yurgan "
+      "bo'lsa sizniki";
   String get orangeLine => "To'q sariq chiziq";
   String get orangeLineText => "O'yinda siz aslida qilgan yurish";
 

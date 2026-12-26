@@ -10,6 +10,7 @@ import 'package:patzer2gm/app_store.dart';
 import 'package:patzer2gm/device_status.dart';
 import 'package:patzer2gm/main.dart';
 import 'package:patzer2gm/strong_net.dart';
+import 'package:patzer2gm/screens/favorites_screen.dart';
 import 'package:patzer2gm/screens/game_screen.dart';
 import 'package:patzer2gm/screens/games_screen.dart';
 import 'package:patzer2gm/screens/training_screen.dart';
@@ -540,13 +541,17 @@ void main() {
         tester.viewOf(find.byType(TrainingScreen)),
         owner.windows.first.rootView,
       );
-      await tester.tap(find.byType(BackButton));
+      // Esc avval o'yinga qaytaradi, keyin faqat shu oynani yopadi.
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
       await tester.pumpAndSettle();
+      expect(find.byType(TrainingScreen), findsNothing);
       expect(screen, findsOneWidget);
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(owner.windows.first.isDestroyed, isTrue);
+      expect(find.byType(GamesScreen), findsOneWidget);
 
       // Yopilgan o'yin qayta ochiladi, profil almashsa oynalar yopiladi.
-      owner.windows.first.destroy();
-      await tester.pumpAndSettle();
       expect(screen, findsNothing);
       await open('Tester (1510)');
       expect(screen, findsOneWidget);
@@ -574,6 +579,44 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(GameScreen), findsOneWidget);
     expect(find.byType(BackButton), findsOneWidget);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(find.byType(GameScreen), findsNothing);
+  });
+
+  testWidgets("Esc ortga qaytaradi, asosiy sahifani yopmaydi", (tester) async {
+    tester.view.physicalSize = const Size(1280, 720);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await _openGames(tester, _FakeLichess());
+    Future<void> esc() async {
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+    }
+
+    await tester.tap(find.text('Sevimlilar'));
+    await tester.pumpAndSettle();
+    expect(find.byType(FavoritesScreen), findsOneWidget);
+    await esc();
+    expect(find.byType(FavoritesScreen), findsNothing);
+    expect(find.byType(GamesScreen), findsOneWidget);
+
+    // Ustidagi oynacha yopiladi, sahifa qoladi.
+    await tester.tap(find.byIcon(Icons.tune));
+    await tester.pumpAndSettle();
+    expect(find.byType(BottomSheet), findsOneWidget);
+    await esc();
+    expect(find.byType(BottomSheet), findsNothing);
+
+    // Matn kiritilayotganda ham ishlaydi: qidiruv tozalanadi.
+    await tester.enterText(find.byType(TextField), 'Raqib7');
+    await tester.pumpAndSettle();
+    await esc();
+    expect(find.text('Raqib7'), findsNothing);
+
+    await esc();
+    await esc();
+    expect(find.byType(GamesScreen), findsOneWidget);
   });
 
   testWidgets("tepaga qaytish tugmasi pastda chiqadi", (tester) async {

@@ -34,26 +34,16 @@ void openGame(
   required Side userSide,
   required AppServices services,
 }) {
-  final windows = context.findAncestorStateOfType<_GameWindowsState>();
+  final screen = GameScreen(game: game, userSide: userSide, services: services);
   final opened =
-      windows?._open(
+      context.findAncestorStateOfType<_GameWindowsState>()?._open(
         game,
         View.of(context).display,
-        (close) => GameScreen(
-          game: game,
-          userSide: userSide,
-          services: services,
-          onClose: close,
-        ),
+        screen,
       ) ??
       false;
   if (opened) return;
-  Navigator.of(context).push(
-    MaterialPageRoute<void>(
-      builder: (_) =>
-          GameScreen(game: game, userSide: userSide, services: services),
-    ),
-  );
+  Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen));
 }
 
 /// Asosiy oyna bilan birga ochiq turgan o'yin oynalarini chizadi.
@@ -103,23 +93,19 @@ class _GameWindowsState extends State<GameWindows> {
   }
 
   /// Oyna ochilmasa `false`.
-  bool _open(
-    ChessGame game,
-    Display display,
-    Widget Function(VoidCallback close) build,
-  ) {
+  bool _open(ChessGame game, Display display, Widget screen) {
     if (!isWindowingEnabled) return false;
     if (_windows[game.id] case final window?) {
       _bringToFront(window.controller);
       return true;
     }
-    final screen = display.size / display.devicePixelRatio;
+    final desktop = display.size / display.devicePixelRatio;
     const smallest = Size(400, 480);
     try {
       final controller = WindowController(
         size: Size(
-          max(smallest.width, min(1240, screen.width * 0.85)),
-          max(smallest.height, min(800, screen.height * 0.8)),
+          max(smallest.width, min(1240, desktop.width * 0.85)),
+          max(smallest.height, min(800, desktop.height * 0.8)),
         ),
         constraints: BoxConstraints(
           minWidth: smallest.width,
@@ -131,7 +117,7 @@ class _GameWindowsState extends State<GameWindows> {
       setState(
         () => _windows[game.id] = (
           controller: controller,
-          child: AppShell(home: build(controller.destroy)),
+          child: AppShell(onClose: controller.destroy, home: screen),
         ),
       );
       return true;

@@ -17,6 +17,7 @@ import '../widgets/legend_sheet.dart';
 import '../widgets/move_list.dart';
 import '../video/video_encoder.dart';
 import '../widgets/prompt_card.dart';
+import '../widgets/app_shell.dart';
 import 'video_screen.dart';
 
 /// Bitta o'yinni ko'rish va tahlil qilish.
@@ -26,15 +27,11 @@ class GameScreen extends StatefulWidget {
     required this.game,
     required this.userSide,
     required this.services,
-    this.onClose,
   });
 
   final ChessGame game;
   final Side userSide;
   final AppServices services;
-
-  /// Alohida oynada ochilganda uni yopadi (Esc). To'liq ekranda `null`.
-  final VoidCallback? onClose;
 
   @override
   State<GameScreen> createState() => _GameScreenState();
@@ -122,9 +119,11 @@ class _GameScreenState extends State<GameScreen> {
                 const SingleActivator(LogicalKeyboardKey.home): () => c.goTo(0),
                 const SingleActivator(LogicalKeyboardKey.end): () =>
                     c.goTo(c.lastPly),
-                const SingleActivator(LogicalKeyboardKey.escape): () =>
-                    c.preview == null
-                    ? widget.onClose?.call()
+                const SingleActivator(
+                  LogicalKeyboardKey.escape,
+                  includeRepeats: false,
+                ): () => c.preview == null
+                    ? AppShell.goBack(context)
                     : c.closePreview(),
               },
               child: Focus(

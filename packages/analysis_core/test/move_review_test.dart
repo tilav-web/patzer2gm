@@ -178,6 +178,60 @@ void main() {
       [true, true, false, false],
     );
   });
+
+  group("material yo'qotmagan xatoning sababi", () {
+    const italian =
+        'r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3';
+    ReasonKind? reason(String fen, String san, String best, String reply) =>
+        review(fen, san, [line(60, best)], line(-40, reply)).reason?.kind;
+
+    test('donalar chiqarilmadi', () {
+      expect(
+        reason(italian, 'a3', 'f1c4 g8f6', 'g8f6 f1c4'),
+        ReasonKind.slowDevelopment,
+      );
+      // Ot chiqdi yoki markaz egallandi: vaqt yo'qotilgani yo'q.
+      expect(
+        reason(italian, 'Nc3', 'f1c4 g8f6', 'g8f6 f1c4'),
+        ReasonKind.positional,
+      );
+      expect(
+        reason(Chess.initial.fen, 'd4', 'g1f3 g8f6', 'g8f6 g1f3'),
+        ReasonKind.positional,
+      );
+    });
+
+    test("markazga hujum vaqt yo'qotish emas", () {
+      expect(
+        reason(
+          'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2',
+          'f4',
+          'g1f3 b8c6',
+          'g8f6 g1f3',
+        ),
+        ReasonKind.positional,
+      );
+    });
+
+    test("rokirovka yo'qoldi", () {
+      expect(
+        reason(italian, 'Ke2', 'f1c4 g8f6', 'g8f6 d2d3'),
+        ReasonKind.castlingLost,
+      );
+    });
+
+    test('foydasiz almashuv', () {
+      expect(
+        reason(
+          '4k3/3r1ppp/8/8/8/8/5PPP/3R2K1 w - - 0 25',
+          'Rxd7',
+          'h2h3 h7h6',
+          'e8d7 g1f1',
+        ),
+        ReasonKind.badTrade,
+      );
+    });
+  });
 }
 
 class _FlatEngine implements ChessEngine {

@@ -87,6 +87,39 @@ class UzCoachStrings extends CoachStrings {
     Advantage.losing => 'Raqib yutyapti',
   };
 
+  /// Xatodan oldingi va keyingi ahvol, foydalanuvchi nuqtayi nazaridan.
+  static String? _change(MoveReview review, {required bool mine}) {
+    double mineOf(double percent) => mine ? percent : 100 - percent;
+    final before = Advantage.ofPercent(
+      mineOf(review.winPercent + review.lostPercent),
+    );
+    final after = Advantage.ofPercent(mineOf(review.winPercent));
+    if (before == after || review.lostPercent < _clearLoss) return null;
+    final was = switch (before) {
+      Advantage.winning => 'Siz yutayotgan edingiz',
+      Advantage.better => 'Ustunlik sizda edi',
+      Advantage.equal => 'Kuchlar teng edi',
+      Advantage.worse => 'Ustunlik raqibda edi',
+      Advantage.losing => 'Raqib yutayotgan edi',
+    };
+    final now = switch (after) {
+      Advantage.winning => 'siz yutyapsiz',
+      Advantage.better => 'ustunlik sizda',
+      Advantage.equal => 'kuchlar teng',
+      Advantage.worse => 'ustunlik raqibda',
+      Advantage.losing => 'raqib yutyapti',
+    };
+    return '$was, endi $now.';
+  }
+
+  /// Bundan kichik farqda ahvol o'zgardi deyish oshirib aytish bo'ladi.
+  static const _clearLoss = 10.0;
+
+  /// Bir xil gap ketma-ket takrorlanmaydi, lekin shu yurishga qaytilganda
+  /// o'zgarmaydi.
+  static String _pick(GameStep step, List<String> texts) =>
+      texts[step.position.fullmoves % texts.length];
+
   @override
   String pieceHint(Role role) =>
       'Belgilangan donani yuring: ${_pieceName(role)}.';
@@ -119,7 +152,7 @@ class UzCoachStrings extends CoachStrings {
     }
     final reason = review.reason;
     if (reason != null) {
-      final text = _reasonText(reason, mine: mine);
+      final text = _reasonText(review, reason, step, mine: mine);
       return review.glyph == MoveGlyph.miss &&
               reason.kind != ReasonKind.mateMissed
           ? '${mine ? 'Raqib xato qilgan edi, lekin siz bundan foydalanmadingiz.' : 'Siz xato qilgan edingiz, lekin raqib bundan foydalanmadi.'} $text'
@@ -133,23 +166,55 @@ class UzCoachStrings extends CoachStrings {
             : 'Raqib dona qurbon qildi, lekin bu uning eng kuchli yurishi edi.',
       MoveGlyph.great =>
         mine
-            ? "Barakalla! Bu yerda faqat shu yurish yaxshi edi va siz uni topdingiz."
+            ? _pick(step, const [
+                "Barakalla! Bu yerda faqat shu yurish yaxshi edi va siz uni "
+                    'topdingiz.',
+                "Kuchli! Boshqa har qanday yurish ancha yomonroq bo'lardi.",
+                "Aniq topdingiz: ahvolni faqat shu yurish ushlab turardi.",
+              ])
             : 'Raqib yagona yaxshi yurishni topdi.',
       MoveGlyph.best =>
         mine
-            ? 'Zo\'r! Kompyuter ham aynan shunday yurardi.'
-            : 'Raqib eng yaxshi yurishni topdi.',
-      MoveGlyph.excellent =>
+            ? _pick(step, const [
+                "Zo'r! Kompyuter ham aynan shunday yurardi.",
+                'Eng kuchli yurishni topdingiz.',
+                "Aniq o'yin: bundan yaxshisi yo'q edi.",
+                'Barakalla, bu yerdagi eng yaxshi yurish shu.',
+              ])
+            : _pick(step, const [
+                'Raqib eng yaxshi yurishni topdi.',
+                "Raqib aniq o'ynadi: bundan yaxshisi yo'q edi.",
+                "Bu raqibning eng kuchli yurishi.",
+              ]),
+      MoveGlyph.excellent => _pick(step, const [
         'Juda yaxshi yurish, eng kuchlisidan deyarli qolishmaydi.',
-      MoveGlyph.good => 'Yaxshi yurish. Biroz kuchliroq yurish ham bor edi.',
+        "A'lo yurish: ahvol o'zgarmadi.",
+        'Ishonchli yurish. Eng kuchlisi bilan farqi juda kichik.',
+      ]),
+      MoveGlyph.good => _pick(step, const [
+        'Yaxshi yurish. Biroz kuchliroq yurish ham bor edi.',
+        "Yomon emas: ahvol saqlandi, lekin bundan foydaliroq yurish bor edi.",
+        "Bo'ladigan yurish. Kuchlirog'i ham topilardi.",
+      ]),
       MoveGlyph.interesting =>
         'Dona evaziga hujum. Tavakkal yurish, lekin xato emas.',
-      _ => "Bu ma'lum debyut yurishi: ustalar ham o'yinni shunday boshlaydi.",
+      _ => _pick(step, const [
+        "Bu ma'lum debyut yurishi: ustalar ham o'yinni shunday boshlaydi.",
+        "Debyut nazariyasidagi yurish, ko'p marta sinalgan.",
+        "Tanish debyut yurishi. Hozircha hammasi kitobdagidek.",
+      ]),
     };
   }
 
-  static String _reasonText(MoveReason reason, {required bool mine}) {
+  static String _reasonText(
+    MoveReview review,
+    MoveReason reason,
+    GameStep step, {
+    required bool mine,
+  }) {
     final material = _materialText(reason.material);
+    final change = _change(review, mine: mine);
+    String withChange(String text) => change == null ? text : '$text $change';
     return switch (reason.kind) {
       ReasonKind.mateAllowed =>
         mine
@@ -161,8 +226,7 @@ class UzCoachStrings extends CoachStrings {
             : 'Raqib ${reason.mateIn} yurishda mat qila olardi, lekin ko\'rmadi.',
       ReasonKind.pieceLost =>
         mine
-            ? 'Endi raqib ${_pieceObject(reason.pieces.first, mine: true)} '
-                  'olishi mumkin. Siz taxminan $material yo\'qotasiz.'
+            ? _pieceLost(reason, step, material)
             : 'Raqib xato qildi: endi siz '
                   '${_pieceObject(reason.pieces.first, mine: false)} olishingiz '
                   'mumkin. Bu taxminan $material foyda.',
@@ -177,18 +241,66 @@ class UzCoachStrings extends CoachStrings {
                   'deyiladi.',
       ReasonKind.materialLost =>
         mine
-            ? 'Bir necha yurishdan keyin siz taxminan $material yo\'qotasiz.'
+            ? _pick(step, [
+                'Bir necha yurishdan keyin siz taxminan $material yo\'qotasiz.',
+                "Zarar darhol ko'rinmaydi: bir necha yurishdan keyin taxminan "
+                    "$material ketadi.",
+              ])
             : 'Raqib xato qildi: bir necha yurishda taxminan $material '
                   'yutishingiz mumkin.',
       ReasonKind.materialMissed =>
         mine
-            ? 'Bu yerda taxminan $material yutish imkoni bor edi.'
+            ? _pick(step, [
+                'Bu yerda taxminan $material yutish imkoni bor edi.',
+                'Imkoniyat o\'tib ketdi: taxminan $material yutsa bo\'lardi.',
+              ])
             : 'Raqib taxminan $material yuta olardi, lekin ko\'rmadi.',
-      ReasonKind.positional =>
+      ReasonKind.slowDevelopment => withChange(
         mine
-            ? "Dona yo'qotmadingiz, lekin ahvolingiz yomonlashdi."
-            : "Raqib dona yo'qotmadi, lekin ahvoli yomonlashdi.",
+            ? _pick(step, const [
+                "O'yin boshida avval donalarni chiqarish va shohni rokirovka "
+                    'bilan yashirish muhimroq.',
+                "Bu yurish shoshilinch emas edi: donalaringiz hali o'yinga "
+                    'chiqib ulgurmagan.',
+              ])
+            : "Raqib donalarini chiqarish o'rniga vaqt yo'qotdi.",
+      ),
+      ReasonKind.castlingLost => withChange(
+        mine
+            ? "Endi rokirovka qila olmaysiz: shohingiz markazda, ochiqroq "
+                  'joyda qoladi.'
+            : 'Raqib endi rokirovka qila olmaydi: uning shohi markazda qoladi.',
+      ),
+      ReasonKind.badTrade => withChange(
+        mine
+            ? "Donalar teng almashdi, lekin bu almashuv raqibga foydaliroq "
+                  "bo'ldi."
+            : "Raqib o'ziga foydasiz almashuv qildi.",
+      ),
+      ReasonKind.positional =>
+        change ??
+            (mine
+                ? _pick(step, const [
+                    "Dona yo'qotmadingiz, lekin ahvolingiz biroz yomonlashdi.",
+                    'Kichik noaniqlik: dona ketmadi, lekin kuchliroq yurish '
+                        'bor edi.',
+                    "Bu yurish raqibga biroz yengillik berdi.",
+                  ])
+                : _pick(step, const [
+                    "Raqib dona yo'qotmadi, lekin ahvoli biroz yomonlashdi.",
+                    'Raqib biroz noaniq yurdi.',
+                  ])),
     };
+  }
+
+  static String _pieceLost(MoveReason reason, GameStep step, String material) {
+    final piece = _pieceObject(reason.pieces.first, mine: true);
+    final moved = reason.square == step.move!.to;
+    return moved
+        ? 'Donani zarba ostiga qo\'ydingiz: raqib $piece olishi mumkin. Siz '
+              'taxminan $material yo\'qotasiz.'
+        : '${_capitalize(piece)} himoyasiz qoldirdingiz: endi raqib uni olishi '
+              'mumkin. Siz taxminan $material yo\'qotasiz.';
   }
 
   @override
@@ -199,6 +311,9 @@ class UzCoachStrings extends CoachStrings {
     ReasonKind.fork => 'Vilkaga tushish',
     ReasonKind.materialLost => "Bir necha yurishda dona yo'qotish",
     ReasonKind.materialMissed => "Yutuqli yurishni ko'rmaslik",
+    ReasonKind.slowDevelopment => 'Donalarni kech chiqarish',
+    ReasonKind.castlingLost => "Rokirovkani yo'qotish",
+    ReasonKind.badTrade => 'Foydasiz almashuv',
     ReasonKind.positional => 'Ahvolni yomonlashtirish',
   };
 
@@ -222,6 +337,14 @@ class UzCoachStrings extends CoachStrings {
     ReasonKind.materialMissed =>
       'Har yurishda avval raqibning himoyasiz donalarini qidiring: ularni '
           'olish yoki ularga hujum qilish mumkinmi?',
+    ReasonKind.slowDevelopment =>
+      "Birinchi 10 yurishda ot va fillarni chiqaring, rokirovka qiling. Bir "
+          'donani sababsiz ikki marta yurmang.',
+    ReasonKind.castlingLost =>
+      "O'yin boshida shohni qo'zg'atmang va rokirovkani kechiktirmang.",
+    ReasonKind.badTrade =>
+      "Almashishdan oldin so'rang: qaytarib olgan dona raqibda yaxshiroq "
+          'joyga chiqib qolmaydimi?',
     ReasonKind.positional =>
       "Aniq reja topilmasa, eng yomon turgan donangizni yaxshiroq joyga "
           "o'tkazing va shohingiz xavfsizligini tekshiring.",
@@ -286,6 +409,60 @@ class UzCoachStrings extends CoachStrings {
       IdeaKind.castle =>
         "Shohni xavfsizroq joyga oladi va ruxni o'yinga kiritadi.",
       IdeaKind.evadeCheck => 'Kishtdan himoyalanadi.',
+      IdeaKind.preventsMate =>
+        mine
+            ? "Mat tahdidini to'xtatadi: aks holda raqib keyingi yurishda mat "
+                  'qilardi (${move()}).'
+            : "Sizning mat tahdidingizni to'xtatadi (${move()}).",
+      IdeaKind.onlyMove => "Bu yerda boshqa yurish yo'q edi.",
+      IdeaKind.trade => switch ((mine, idea.material)) {
+        (_, 0) =>
+          targets.first == idea.piece
+              ? 'Teng almashuv: ${_pieceName(targets.first)}lar almashadi.'
+              : 'Teng almashuv: ${_pieceName(idea.piece!)} va '
+                    '${_pieceName(targets.first)} almashadi.',
+        (true, _) =>
+          'Siz oldindasiz, shuning uchun teng almashuv foydali: donalar '
+              'kamaysa, yutish osonlashadi.',
+        (false, _) => "Raqib oldinda, shuning uchun teng almashuvga boryapti.",
+      },
+      IdeaKind.passedPawn =>
+        "O'tgan piyodani suradi: yo'lida raqib piyodasi yo'q, u farzinga "
+            'aylanishga yaqinlashdi.',
+      IdeaKind.blockade =>
+        mine
+            ? "Raqibning farzinga intilayotgan piyodasi yo'lini to'sadi."
+            : "Farzinga intilayotgan piyodangiz yo'lini to'sadi.",
+      IdeaKind.openFile =>
+        "Ruxni ochiq yo'lga qo'yadi: bu vertikalda piyoda yo'q, rux uzoqqa "
+            'uradi.',
+      IdeaKind.seventhRank =>
+        mine
+            ? 'Rux raqib qarorgohiga kiradi: u yerda piyodalarga va shohga '
+                  'bosim qiladi.'
+            : "Raqib ruxi qarorgohingizga kiradi va piyodalaringizga bosim "
+                  'qiladi.',
+      IdeaKind.outpost =>
+        '${_capitalize(_pieceName(idea.piece!))}ni mustahkam katakka qo\'yadi: '
+            "piyoda himoya qiladi, ${mine ? 'raqib' : 'sizning'} piyodalari"
+            "${mine ? '' : 'ngiz'} uni hayday olmaydi.",
+      IdeaKind.luft =>
+        "Shohga qochish yo'li ochadi: oxirgi qatorda mat bo'lish xavfi "
+            'kamayadi.',
+      IdeaKind.supportCenter =>
+        "Markazdagi ${mine ? 'piyodangizni' : 'piyodasini'} qo'llab-quvvatlaydi.",
+      IdeaKind.challengeCenter =>
+        '${mine ? 'Raqibning markazdagi piyodasiga' : 'Markazdagi piyodangizga'}'
+            ' bosim qiladi.',
+      IdeaKind.opensBishop => "Filga yo'l ochadi.",
+      IdeaKind.kingActive =>
+        "Shohni markazga yaqinlashtiradi: donalar kam qolganda shoh ham kuchli "
+            'dona.',
+      IdeaKind.activity => () {
+        final (was, now) = idea.squares!;
+        return '${_capitalize(_pieceName(idea.piece!))}ni faolroq qiladi: endi '
+            '$was emas, $now katakni nazorat qiladi.';
+      }(),
       IdeaKind.develop =>
         "${_capitalize(_pieceName(idea.piece!))}ni o'yinga kiritadi.",
       IdeaKind.center => "Markazni egallaydi va donalarga yo'l ochadi.",
@@ -377,6 +554,14 @@ class UzCoachStrings extends CoachStrings {
           'Material yutish imkoni boy berildi: $bestSan taxminan '
               '$available birlik ustunlik berardi (piyoda = 1). $percent',
       },
+      ReasonKind.slowDevelopment =>
+        "Rivojlanishda orqada qolinadi: ${bestSan ?? 'dona chiqarish'} "
+            'kuchliroq edi. $percent',
+      ReasonKind.castlingLost =>
+        "Rokirovka huquqi yo'qoldi, shoh markazda qoladi. $percent",
+      ReasonKind.badTrade =>
+        'Material teng, lekin almashuvdan keyin raqib pozitsiyasi yaxshilandi'
+            '${replySan == null ? '' : ' ($replySan)'}. $percent',
       ReasonKind.positional =>
         "Material darhol yo'qolmaydi, lekin pozitsiya yomonlashadi"
             '${replySan == null ? '' : ": raqibning eng kuchli javobi $replySan"}. '

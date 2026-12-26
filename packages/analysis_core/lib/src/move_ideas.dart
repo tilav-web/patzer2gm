@@ -1,6 +1,7 @@
 import 'package:dartchess/dartchess.dart';
 
 import 'material.dart';
+import 'mistake_stats.dart' show GamePhase;
 
 /// Yurishning tushunarli maqsadi.
 enum IdeaKind {
@@ -42,8 +43,55 @@ enum IdeaKind {
   defend,
   castle,
   evadeCheck,
+
+  /// Raqibning keyingi yurishdagi matini to'xtatadi.
+  preventsMate,
+
+  /// Boshqa qoidali yurish yo'q.
+  onlyMove,
+
+  // Sokin yurishlar: yuqoridagilar topilmagandagina aytiladi.
   develop,
   center,
+
+  /// Teng almashuv. `material`: yurgan tomon oldindan qancha oldinda.
+  trade,
+
+  /// Yo'lini raqib piyodasi to'smaydigan piyoda suriladi.
+  passedPawn,
+
+  /// Raqibning o'tgan piyodasi yo'li to'siladi.
+  blockade,
+
+  /// Rux piyodasiz vertikalga chiqadi.
+  openFile,
+
+  /// Rux raqib piyodalari turgan qatorga kiradi.
+  seventhRank,
+
+  /// Ot yoki fil piyoda haydab chiqara olmaydigan, himoyalangan katakda.
+  outpost,
+
+  /// Shoh uchun oxirgi qatordan chiqish yo'li.
+  luft,
+
+  /// Markazdagi o'z piyodasini qo'llab-quvvatlaydi.
+  supportCenter,
+
+  /// Markazdagi raqib piyodasini siqib chiqarmoqchi.
+  challengeCenter,
+
+  /// Piyoda surilib, fil yo'li ochiladi.
+  opensBishop,
+
+  /// Endshpilda shoh markazga yaqinlashadi.
+  kingActive,
+
+  /// Dona ancha ko'p katakni nazorat qiladigan bo'ladi: `squares`.
+  activity;
+
+  /// Aniq zarba yoki himoya emas, umumiy foydali yurish.
+  bool get isQuiet => index >= develop.index;
 }
 
 class MoveIdea {
@@ -53,6 +101,7 @@ class MoveIdea {
     this.targets = const [],
     this.material = 0,
     this.threat,
+    this.squares,
     this.arrows = const [],
   });
 
@@ -69,6 +118,9 @@ class MoveIdea {
 
   /// Tahdid qilinayotgan keyingi yurish.
   final NormalMove? threat;
+
+  /// [IdeaKind.activity]: yurishdan oldin va keyin nazoratdagi kataklar soni.
+  final (int, int)? squares;
 
   /// Doskada g'oyani ko'rsatadigan chiziqlar.
   final List<(Square, Square)> arrows;
@@ -125,6 +177,9 @@ class _IdeaFinder {
   }
 
   List<MoveIdea> find({required bool recaptures}) {
+    if (before.legalMoves.values.fold(0, (n, s) => n + s.size) == 1) {
+      return const [MoveIdea(IdeaKind.onlyMove)];
+    }
     if (_castles) return const [MoveIdea(IdeaKind.castle)];
     final next = _withTurn(after, mover);
     final threatened = _withTurn(before, opponent);
@@ -138,6 +193,7 @@ class _IdeaFinder {
         MoveIdea(IdeaKind.promotion, piece: promoted),
       ...direct.where((i) => i.kind == IdeaKind.fork),
       ?_capture(recaptures: recaptures),
+      if (threatened != null) ?_preventsMate(threatened),
       if (threatened != null && !recaptures) ?_removeAttacker(threatened),
       ...discovered,
       if (next != null) ?_threat(next),
@@ -145,13 +201,14 @@ class _IdeaFinder {
       if (safe) ?_pin(),
       if (recaptures && before.board.pieceAt(to) != null)
         MoveIdea(IdeaKind.recapture, targets: [before.board.roleAt(to)!]),
-      if (safe && threatened != null) ?_escape(threatened),
+      // Zarbaga zarba bilan javob berish qochish emas.
+      if (safe && threatened != null && !recaptures) ?_escape(threatened),
       if (threatened != null && !after.isCheck) ?_defend(threatened),
       if (before.isCheck) const MoveIdea(IdeaKind.evadeCheck),
       ...attack.where((i) => i.targets.first == Role.pawn),
     ];
-    if (ideas.isEmpty && safe) return [?_opening()];
-    return ideas;
+    if (ideas.isNotEmpty) return ideas;
+    return [?_trade() ?? (safe ? _opening() ?? _quiet() : _challengesCenter())];
   }
 
   SquareSet _attacksFrom(Board board, Square square) =>
@@ -429,6 +486,193 @@ class _IdeaFinder {
       }
     }
     return null;
+  }
+
+  /// Raqib navbatdan tashqari yurganida mat qila olardi, endi qila olmaydi.
+  MoveIdea? _preventsMate(Position threatened) {
+    // Kishtga raqib baribir avval javob berishi kerak: tahdid qolishi mumkin.
+    if (after.isCheck) return null;
+    final mate = _mateIn1(threatened);
+    if (mate == null || _mateIn1(after) != null) return null;
+    return MoveIdea(
+      IdeaKind.preventsMate,
+      piece: before.board.roleAt(mate.from),
+      threat: mate,
+    );
+  }
+
+  static NormalMove? _mateIn1(Position position) {
+    for (final MapEntry(key: from, value: squares)
+        in position.legalMoves.entries) {
+      for (final square in squares.squares) {
+        final promotes =
+            position.board.roleAt(from) == Role.pawn &&
+            SquareSet.backranks.has(square);
+        final move = NormalMove(
+          from: from,
+          to: square,
+          promotion: promotes ? Role.queen : null,
+        );
+        if (position.playUnchecked(move).isCheckmate) return move;
+      }
+    }
+    return null;
+  }
+
+  MoveIdea? _trade() {
+    final victim = before.board.roleAt(to);
+    if (victim == null || pieceValue(victim) != exchangeGain(after, to)) {
+      return null;
+    }
+    final lead = materialBalance(before, mover);
+    return MoveIdea(
+      IdeaKind.trade,
+      piece: role,
+      targets: [victim],
+      material: victim == Role.pawn || lead < _minThreat ? 0 : lead,
+    );
+  }
+
+  /// Qator o'z tomonidan hisoblanadi, 1 dan 8 gacha.
+  static int _rankFor(Side side, Square square) =>
+      side == Side.white ? square.rank + 1 : 8 - square.rank;
+
+  /// [side] piyodasi [square] da tursa, oldida va yonida raqib piyodasi yo'qmi.
+  /// [besideOnly] da faqat yondagi vertikallar qaraladi.
+  static bool _noPawnsAhead(
+    Board board,
+    Side side,
+    Square square, {
+    bool besideOnly = false,
+  }) => board
+      .piecesOf(side.opposite, Role.pawn)
+      .squares
+      .every(
+        (pawn) =>
+            _rankFor(side, pawn) <= _rankFor(side, square) ||
+            (pawn.file - square.file).abs() > 1 ||
+            besideOnly && pawn.file == square.file,
+      );
+
+  MoveIdea? _quiet() {
+    final board = after.board;
+    final rank = _rankFor(mover, to);
+    if (role == Role.pawn) {
+      if (rank >= 4 && _noPawnsAhead(board, mover, to)) {
+        return const MoveIdea(IdeaKind.passedPawn);
+      }
+      return _pawn(board);
+    }
+    final ahead = to.offset(mover == Side.white ? 8 : -8);
+    if (ahead != null &&
+        board.pieceAt(ahead) == Piece(color: opponent, role: Role.pawn) &&
+        _rankFor(opponent, ahead) >= 4 &&
+        _noPawnsAhead(board, opponent, ahead)) {
+      return MoveIdea(IdeaKind.blockade, piece: role);
+    }
+    if (role == Role.rook) {
+      final pawns = board.pawns;
+      bool isOpen(Square square) =>
+          pawns.intersect(SquareSet.fromFile(square.file)).isEmpty;
+      if (rank == 7 &&
+          _rankFor(mover, move.from) != 7 &&
+          (board
+                  .piecesOf(opponent, Role.pawn)
+                  .squares
+                  .any((s) => _rankFor(mover, s) == 7) ||
+              _rankFor(mover, board.kingOf(opponent)!) == 8)) {
+        return const MoveIdea(IdeaKind.seventhRank, piece: Role.rook);
+      }
+      if (isOpen(to) && !isOpen(move.from)) {
+        return const MoveIdea(IdeaKind.openFile, piece: Role.rook);
+      }
+    }
+    if ((role == Role.knight || role == Role.bishop) &&
+        rank >= 4 &&
+        rank <= 6 &&
+        before.board.piecesOf(opponent, Role.pawn).isNotEmpty &&
+        board
+            .attacksTo(to, mover)
+            .intersect(board.piecesOf(mover, Role.pawn))
+            .isNotEmpty &&
+        _noPawnsAhead(board, mover, to, besideOnly: true)) {
+      return MoveIdea(IdeaKind.outpost, piece: role);
+    }
+    if (role == Role.king) {
+      return GamePhase.of(before) == GamePhase.endgame &&
+              _toCenter(to) < _toCenter(move.from)
+          ? const MoveIdea(IdeaKind.kingActive)
+          : null;
+    }
+    final (was, now) = (
+      _controls(before.board, move.from),
+      _controls(board, to),
+    );
+    return now >= was + 3 && now * 2 >= was * 3
+        ? MoveIdea(IdeaKind.activity, piece: role, squares: (was, now))
+        : null;
+  }
+
+  MoveIdea? _pawn(Board board) {
+    if (_givesLuft(board)) return const MoveIdea(IdeaKind.luft);
+    if (before.fullmoves > 12) return null;
+    if (_challengesCenter() case final idea?) return idea;
+    final center = _attacksFrom(board, to).intersect(SquareSet.center);
+    if (center.intersect(board.piecesOf(mover, Role.pawn)).isNotEmpty) {
+      return const MoveIdea(IdeaKind.supportCenter);
+    }
+    for (final bishop in board.piecesOf(mover, Role.bishop).squares) {
+      if (_rankFor(mover, bishop) == 1 &&
+          _controls(board, bishop) > _controls(before.board, bishop)) {
+        return const MoveIdea(IdeaKind.opensBishop, piece: Role.bishop);
+      }
+    }
+    return null;
+  }
+
+  /// Gambitda piyoda qurbon qilinishi ham mumkin (1. d4 d5 2. c4).
+  MoveIdea? _challengesCenter() =>
+      role == Role.pawn &&
+          before.fullmoves <= 12 &&
+          _attacksFrom(after.board, to)
+              .intersect(SquareSet.center)
+              .intersect(after.board.piecesOf(opponent, Role.pawn))
+              .isNotEmpty
+      ? const MoveIdea(IdeaKind.challengeCenter)
+      : null;
+
+  /// Oxirgi qatorda o'z piyodalari orqasida qamalgan shohga yo'l ochildimi.
+  bool _givesLuft(Board board) {
+    final king = board.kingOf(mover)!;
+    if (_rankFor(mover, king) != 1 || king.file > 2 && king.file < 5) {
+      return false;
+    }
+    // Oxirgi qatorda mat qila oladigan dona qolmagan.
+    if (board
+        .piecesOf(opponent, Role.rook)
+        .union(board.piecesOf(opponent, Role.queen))
+        .isEmpty) {
+      return false;
+    }
+    final front = [
+      for (final square in kingAttacks(king).squares)
+        if (_rankFor(mover, square) == 2) square,
+    ];
+    return front.every((s) => before.board.sideAt(s) == mover) &&
+        front.any(
+          (s) =>
+              board.sideAt(s) == null && board.attacksTo(s, opponent).isEmpty,
+        );
+  }
+
+  /// O'z donalari turgan kataklar kirmaydi.
+  int _controls(Board board, Square square) =>
+      _attacksFrom(board, square).diff(board.bySide(mover)).size;
+
+  static int _toCenter(Square square) {
+    int distance(int i) => i < 4 ? 3 - i : i - 4;
+    final (file, rank) = (distance(square.file), distance(square.rank));
+    return file > rank ? file : rank;
   }
 
   /// O'yin boshidagi umumiy qoidalar.

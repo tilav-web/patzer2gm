@@ -151,24 +151,53 @@ class GameController extends ChangeNotifier {
   );
 
   /// Joriy yurish nega yaxshi. Xato uchun bo'sh: uning sababi izohda.
-  List<MoveIdea> get ideas =>
-      review == null || review!.glyph.isError ? const [] : _ideasOf(step.move!);
+  List<MoveIdea> get ideas => review == null || review!.glyph.isError
+      ? const []
+      : _ideasOf(_ply - 1, step.move!);
 
   /// Xato o'rniga tavsiya qilingan yurish nega yaxshi.
   List<MoveIdea> get betterIdeas => switch (review?.bestMove) {
-    final best? when review!.showsBetterMove => _ideasOf(best),
+    final best? when review!.showsBetterMove => _ideasOf(_ply - 1, best),
     _ => const [],
   };
 
-  List<MoveIdea> _ideasOf(Move move) {
-    final previous = steps[_ply - 1];
+  /// Xatodan raqib qanday foydalanadi. Izohning o'zi aytgan sabablarda va
+  /// javobning aniq maqsadi bo'lmasa bo'sh.
+  List<MoveIdea> get replyIdeas {
+    final reply = review?.replyMove;
+    final saysMore = switch (review?.reason?.kind) {
+      ReasonKind.materialLost ||
+      ReasonKind.slowDevelopment ||
+      ReasonKind.castlingLost ||
+      ReasonKind.badTrade ||
+      ReasonKind.positional => true,
+      _ => false,
+    };
+    if (reply == null || !saysMore) return const [];
+    return _ideasOf(_ply, reply)
+        .where(
+          (idea) => switch (idea.kind) {
+            IdeaKind.recapture ||
+            IdeaKind.castle ||
+            IdeaKind.evadeCheck ||
+            IdeaKind.onlyMove => false,
+            final kind => !kind.isQuiet,
+          },
+        )
+        .take(1)
+        .toList();
+  }
+
+  /// [base] pozitsiyasidan qilinadigan [move] maqsadlari.
+  List<MoveIdea> _ideasOf(int base, Move move) {
+    final from = steps[base];
     return findIdeas(
-      previous.position,
+      from.position,
       move,
       recaptures:
-          _ply > 1 &&
-          previous.move!.to == previous.position.normalizeMove(move).to &&
-          previous.isCaptureAfter(steps[_ply - 2]),
+          base > 0 &&
+          from.move!.to == from.position.normalizeMove(move).to &&
+          from.isCaptureAfter(steps[base - 1]),
     );
   }
 

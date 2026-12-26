@@ -10,13 +10,16 @@ enum Advantage {
   losing;
 
   factory Advantage.of(Score score, Side side) =>
-      switch (winPercent(score, side)) {
-        >= 85 => winning,
-        >= 60 => better,
-        > 40 => equal,
-        > 15 => worse,
-        _ => losing,
-      };
+      Advantage.ofPercent(winPercent(score, side));
+
+  /// [percent] foydalanuvchining yutish ehtimoli.
+  factory Advantage.ofPercent(double percent) => switch (percent) {
+    >= 85 => winning,
+    >= 60 => better,
+    > 40 => equal,
+    > 15 => worse,
+    _ => losing,
+  };
 }
 
 /// Yurishda nima bo'lgani, tildan mustaqil.

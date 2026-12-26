@@ -55,6 +55,15 @@ enum ReasonKind {
   /// Material yutish mumkin edi.
   materialMissed,
 
+  /// O'yin boshida donalarni chiqarish yoki rokirovka o'rniga boshqa yurish.
+  slowDevelopment,
+
+  /// Shoh yoki rux yurib, rokirovka qilib bo'lmaydigan bo'ldi.
+  castlingLost,
+
+  /// Teng almashuv, lekin undan raqib foyda ko'rdi.
+  badTrade,
+
   /// Material o'zgarmaydi, pozitsiya yomonlashadi.
   positional,
 }
@@ -94,6 +103,7 @@ class MoveReview {
     this.reason,
     this.lostPercent = 0,
     this.leadPercent = 0,
+    this.winPercent = 50,
     this.bestMove,
     this.bestLine,
     this.replyMove,
@@ -111,6 +121,9 @@ class MoveReview {
 
   /// Eng yaxshi yurish ikkinchi variantdan qancha ustun, foiz punkti.
   final double leadPercent;
+
+  /// Yurgan tomonning shu yurishdan keyingi yutish ehtimoli.
+  final double winPercent;
 
   /// Dvijok tavsiya qilgan yurish va uning davomi (SAN).
   final Move? bestMove;
@@ -209,6 +222,8 @@ MoveReview reviewMove({
       ? _explainError(
           position: position,
           current: current,
+          played: played,
+          bestMove: bestMove,
           before: best,
           after: after.first,
           gained: gained,
@@ -220,6 +235,7 @@ MoveReview reviewMove({
     isBest: isBest,
     reason: reason,
     lostPercent: winBefore - winAfter,
+    winPercent: winAfter,
     leadPercent: alternative == null ? 0 : winBefore - alternative,
     bestMove: bestMove,
     bestLine: best.pv.isEmpty ? null : sanLine(position, best.pv),
@@ -264,6 +280,8 @@ int _legalMoveCount(Position position) =>
 MoveReason _explainError({
   required Position position,
   required GameStep current,
+  required Move played,
+  required Move? bestMove,
   required EngineLine before,
   required EngineLine after,
   required int gained,
@@ -288,7 +306,73 @@ MoveReason _explainError({
       available: playedOutcome > 0 || gained > 0 ? null : bestOutcome,
     );
   }
-  return const MoveReason(ReasonKind.positional);
+  return MoveReason(_quietError(position, current, played, bestMove, after));
+}
+
+/// Material o'zgarmagan xatoning doskadan ko'rinadigan sababi.
+ReasonKind _quietError(
+  Position position,
+  GameStep current,
+  Move played,
+  Move? best,
+  EngineLine after,
+) {
+  if (played is! NormalMove || best is! NormalMove) {
+    return ReasonKind.positional;
+  }
+  final side = position.turn;
+  SquareSet rights(Position p) => p.castles.castlingRights.intersect(
+    SquareSet.fromRank(side == Side.white ? Rank.first : Rank.eighth),
+  );
+  final castled = position.board.sideAt(played.to) == side;
+  if (!castled &&
+      rights(position).isNotEmpty &&
+      rights(current.position).isEmpty &&
+      position.board.roleAt(best.from) != Role.king) {
+    return ReasonKind.castlingLost;
+  }
+  final reply = after.pv.isEmpty ? null : Move.parse(after.pv.first);
+  final victim = position.board.roleAt(played.to);
+  if (!castled &&
+      victim != null &&
+      victim != Role.pawn &&
+      reply?.to == played.to &&
+      best.to != played.to &&
+      pieceValue(victim) == exchangeGain(current.position, played.to)) {
+    return ReasonKind.badTrade;
+  }
+  if (position.fullmoves <= 12 &&
+      !position.isCheck &&
+      victim == null &&
+      position.board.pieceAt(best.to)?.color != side.opposite &&
+      _develops(position, best) &&
+      !_develops(position, played) &&
+      !_takesCenter(position, played)) {
+    return ReasonKind.slowDevelopment;
+  }
+  return ReasonKind.positional;
+}
+
+/// Ot yoki fil birinchi marta chiqadi yoki rokirovka qilinadi.
+bool _develops(Position position, NormalMove move) {
+  final side = position.turn;
+  if (position.board.sideAt(move.to) == side) return true;
+  final home = side == Side.white ? Rank.first : Rank.eighth;
+  final role = position.board.roleAt(move.from);
+  return (role == Role.knight || role == Role.bishop) &&
+      move.from.rank == home &&
+      move.to.rank != home;
+}
+
+/// Piyoda markazga chiqadi yoki markazdagi raqib piyodasiga hujum qiladi.
+bool _takesCenter(Position position, NormalMove move) {
+  final board = position.board;
+  if (board.roleAt(move.from) != Role.pawn) return false;
+  return SquareSet.center.has(move.to) ||
+      pawnAttacks(position.turn, move.to)
+          .intersect(SquareSet.center)
+          .intersect(board.piecesOf(position.turn.opposite, Role.pawn))
+          .isNotEmpty;
 }
 
 /// Raqibning birinchi javobi nima qiladi.

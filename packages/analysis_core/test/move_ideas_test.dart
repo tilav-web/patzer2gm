@@ -90,4 +90,69 @@ void main() {
       IdeaKind.castle,
     );
   });
+
+  test('sokin yurishlarning maqsadi', () {
+    void check(String fen, String uci, IdeaKind kind) =>
+        expect(ideas(fen, uci).map((i) => i.kind), [kind], reason: '$fen $uci');
+    check('r4rk1/5ppp/8/8/8/8/5PPP/R4RK1 w - - 0 25', 'h2h3', IdeaKind.luft);
+    // Shoh oldi ochiq: yo'l allaqachon bor.
+    expect(
+      ideas('r4rk1/5pp1/7p/8/8/7P/5PP1/R4RK1 w - - 0 25', 'g2g3'),
+      isEmpty,
+    );
+    check('4k3/7p/8/8/P7/8/7P/4K3 w - - 0 40', 'a4a5', IdeaKind.passedPawn);
+    // b7 dagi piyoda yo'lni nazorat qiladi.
+    expect(ideas('4k3/1p5p/8/8/P7/8/7P/4K3 w - - 0 40', 'a4a5'), isEmpty);
+    check('6k1/8/8/8/p7/8/8/1K2B3 b - - 0 40', 'g8f7', IdeaKind.kingActive);
+    check(
+      '6k1/5pp1/7p/8/8/7P/P4PP1/R5K1 w - - 0 25',
+      'a1d1',
+      IdeaKind.openFile,
+    );
+    check(Chess.initial.fen, 'e2e3', IdeaKind.opensBishop);
+    check(
+      'rnbqkbnr/ppp1pppp/8/3p4/3P4/8/PPP1PPPP/RNBQKBNR w KQkq - 0 2',
+      'c2c4',
+      IdeaKind.challengeCenter,
+    );
+    check(
+      'rnbqkbnr/ppp1pppp/8/3p4/3P4/8/PPP1PPPP/RNBQKBNR w KQkq - 0 2',
+      'e2e3',
+      IdeaKind.supportCenter,
+    );
+  });
+
+  test('teng almashuv faqat oldinda turganda foydali deyiladi', () {
+    final equal = ideas(
+      '4k3/3r1ppp/8/8/8/7P/5PP1/3R2K1 w - - 0 25',
+      'd1d7',
+    ).single;
+    expect((equal.kind, equal.material), (IdeaKind.trade, 0));
+    final ahead = ideas(
+      '4k3/3r1ppp/8/8/8/7P/5PP1/2NR2K1 w - - 0 25',
+      'd1d7',
+    ).single;
+    expect((ahead.kind, ahead.material), (IdeaKind.trade, 3));
+  });
+
+  test("raqib matini to'xtatish va yagona yurish", () {
+    final stops = ideas('4r1k1/5ppp/8/8/8/8/R4PPP/6K1 w - - 0 25', 'h2h3');
+    expect(stops.first.kind, IdeaKind.preventsMate);
+    expect(stops.first.piece, Role.rook);
+    expect(stops.first.threat!.uci, 'e8e1');
+    expect(
+      ideas('7k/7p/8/8/8/8/1r6/K7 w - - 0 40', 'a1b2').map((i) => i.kind),
+      [IdeaKind.onlyMove],
+    );
+  });
+
+  test("qaytarib olish qochish deb ham aytilmaydi", () {
+    final kinds = ideas(
+      'r2qk2r/pp3ppp/2nbpn2/3p4/2pPP3/2P2b2/PPBNQPPP/R1B1K2R w KQkq - 0 10',
+      'e2f3',
+      recaptures: true,
+    ).map((i) => i.kind);
+    expect(kinds, contains(IdeaKind.recapture));
+    expect(kinds, isNot(contains(IdeaKind.escape)));
+  });
 }

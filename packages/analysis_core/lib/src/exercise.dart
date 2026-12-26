@@ -121,12 +121,11 @@ class Exercise {
       solution.length > 1 ||
           ideas.any(
             (idea) => switch (idea.kind) {
-              IdeaKind.develop ||
-              IdeaKind.center ||
               IdeaKind.castle ||
-              IdeaKind.evadeCheck => false,
+              IdeaKind.evadeCheck ||
+              IdeaKind.onlyMove => false,
               IdeaKind.attack => idea.targets.first != Role.pawn,
-              _ => true,
+              final kind => !kind.isQuiet,
             },
           ),
   };

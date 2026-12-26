@@ -107,4 +107,49 @@ void main() {
     );
     expect(missed, startsWith('Raqibning xatosidan'));
   });
+
+  test('har bir maqsad va sababning matni bor', () {
+    for (final kind in IdeaKind.values) {
+      final idea = MoveIdea(
+        kind,
+        piece: Role.knight,
+        targets: const [Role.rook, Role.queen],
+        threat: move('e2e4') as NormalMove,
+        squares: (2, 8),
+      );
+      for (final mine in [true, false]) {
+        expect(coach.idea(idea, mine: mine), endsWith('.'), reason: '$kind');
+      }
+    }
+    for (final kind in ReasonKind.values) {
+      expect(coach.mistakeKind(kind), isNotEmpty);
+      expect(coach.mistakeAdvice(kind), isNotEmpty);
+    }
+  });
+
+  test("ahvol o'zgarishi kim yurganiga qarab aytiladi", () {
+    String say({required bool mine}) {
+      final start = at(
+        'r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3',
+      );
+      final step = GameStep(
+        position: start.playUnchecked(move('a2a3')),
+        move: move('a2a3'),
+      );
+      final review = reviewMove(
+        previous: GameStep(position: start),
+        current: step,
+        before: [line(0, 'f1c4 g8f6')],
+        after: [line(-250, 'g8f6 f1c4')],
+      );
+      return coach.explanation(review, step, mine: mine);
+    }
+
+    expect(say(mine: true), contains('Kuchlar teng edi, endi'));
+    expect(say(mine: true), contains('raqib'));
+    expect(
+      say(mine: false),
+      allOf(startsWith('Raqib donalarini'), contains('endi ustunlik sizda')),
+    );
+  });
 }

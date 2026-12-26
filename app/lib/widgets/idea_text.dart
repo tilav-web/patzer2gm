@@ -7,12 +7,18 @@ import 'glyph_badge.dart';
 
 /// Yurish nega yaxshi: har bir maqsad alohida qatorda.
 class IdeaTexts extends StatelessWidget {
-  const IdeaTexts(this.ideas, {super.key, required this.mine});
+  const IdeaTexts(
+    this.ideas, {
+    super.key,
+    required this.mine,
+    this.color = ideaColor,
+  });
 
   final List<MoveIdea> ideas;
 
   /// Yurishni foydalanuvchi qilganmi.
   final bool mine;
+  final Color color;
 
   @override
   Widget build(BuildContext context) => Column(
@@ -23,7 +29,7 @@ class IdeaTexts extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Icon(Icons.lightbulb, size: 22, color: ideaColor),
+              Icon(Icons.lightbulb, size: 22, color: color),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(

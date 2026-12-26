@@ -250,6 +250,15 @@ class _Review extends StatelessWidget {
             ),
           IdeaTexts(ideas, mine: mine),
         ],
+        if (controller.replyIdeas case final ideas when ideas.isNotEmpty) ...[
+          if (!detailed)
+            _LineText(
+              mine ? strings.opponentReply : strings.myReply,
+              strings.coach.describeMove(step.position, review.replyMove!),
+              replyMoveColor,
+            ),
+          IdeaTexts(ideas, mine: !mine, color: replyMoveColor),
+        ],
         if (controller.playedPly case final played?)
           _LineText(
             played == ply ? strings.youPlayedThis : strings.youPlayedInGame,

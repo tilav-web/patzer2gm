@@ -994,6 +994,12 @@ void main() {
 
     await tester.tap(find.text('1 ta mashq tayyor'));
     await tester.pumpAndSettle();
+    expect(find.text('1 ta yangi'), findsOneWidget);
+    expect(find.text("Raqib matini ko'rmaslik"), findsOneWidget);
+    expect(find.text("O'yin boshi"), findsOneWidget);
+    expect(find.text('Vaqt tanqisligidagi xatolar'), findsNothing);
+    await tester.tap(find.text('Boshlash'));
+    await tester.pumpAndSettle();
     expect(find.text("O'yinda siz: Piyoda g4 ga yurdi"), findsOneWidget);
     await move('g2', 'g4');
     expect(find.text("Bu o'yindagi xatoning o'zi"), findsOneWidget);
@@ -1021,6 +1027,18 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('1 ta mashqdan 0 tasini'), findsOneWidget);
     await tester.tap(find.text('Tugatish'));
+    await tester.pumpAndSettle();
+    expect(find.text('Bugungi mashqlar bajarildi.'), findsOneWidget);
+    expect(find.text('Ertaga'), findsOneWidget);
+
+    // Mavzu muddatidan oldin ham ochiladi.
+    await tester.ensureVisible(find.text("Raqib matini ko'rmaslik"));
+    await tester.tap(find.text("Raqib matini ko'rmaslik"));
+    await tester.pumpAndSettle();
+    expect(find.text("O'yinda siz: Piyoda g4 ga yurdi"), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.pageBack();
     await tester.pumpAndSettle();
     expect(find.text('Bugungi mashqlar bajarildi.'), findsOneWidget);
     expect(await storage.list('users/raqib0/training'), hasLength(1));

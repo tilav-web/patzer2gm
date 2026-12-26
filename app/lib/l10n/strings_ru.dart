@@ -725,6 +725,33 @@ class RuStrings implements Strings {
   String trainingCardDue(int count) =>
       '${ruPlural(count, 'Готово', 'Готовы', 'Готово')} ${_exercises(count)}';
   @override
+  String dueParts({required int repeats, required int fresh}) => [
+    if (repeats > 0) 'повторить: $repeats',
+    if (fresh > 0) 'новых: $fresh',
+  ].join(' · ');
+  @override
+  String get startTraining => 'Начать';
+  @override
+  String learnedHint(int times) =>
+      'Упражнение усвоено, если решить его без подсказки '
+      '${ruCount(times, 'раз', 'раза', 'раз')}.';
+  @override
+  String get scheduleTitle => 'Следующие дни';
+  @override
+  String get scheduleHint =>
+      'Решённое упражнение возвращается всё позже: так оно запоминается.';
+  @override
+  String dayAhead(DateTime date, int days) =>
+      days == 1 ? 'Завтра' : '${date.day} ${_monthsOfDay[date.month - 1]}';
+  @override
+  String get laterDays => 'Позже';
+  @override
+  String get topicsTitle => 'Выбрать тему';
+  @override
+  String get topicsHint => 'Работайте над ошибками одного вида.';
+  @override
+  String get timeTrouble => 'Ошибки в цейтноте';
+  @override
   String get noExercisesTitle => 'Упражнений пока нет';
   @override
   String get noExercisesText =>

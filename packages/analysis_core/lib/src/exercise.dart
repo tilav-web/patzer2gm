@@ -29,6 +29,7 @@ class Exercise {
     required this.after,
     required this.opponentGlyph,
     this.recaptures = false,
+    this.lowOnTime = false,
     this.box = 0,
     this.due,
     this.trainedAt,
@@ -74,6 +75,9 @@ class Exercise {
 
   /// Raqib oldingi yurishida dona olgan, uni qaytarib olish mumkin.
   final bool recaptures;
+
+  /// Xato vaqt tanqisligida qilingan. Vaqti noma'lum o'yinda `false`.
+  final bool lowOnTime;
 
   /// Takrorlash pog'onasi: yordamsiz topilsa oshadi, topilmasa kamayadi.
   final int box;
@@ -291,6 +295,7 @@ class Exercise {
     after: after,
     opponentGlyph: opponentGlyph,
     recaptures: recaptures,
+    lowOnTime: lowOnTime,
     box: box,
     due: due,
     trainedAt: trainedAt,
@@ -309,6 +314,7 @@ class Exercise {
     'after': [for (final line in after) line.toJson()],
     'opponentGlyph': ?opponentGlyph?.name,
     if (recaptures) 'recaptures': true,
+    if (lowOnTime) 'lowOnTime': true,
     'box': box,
     'due': ?due?.millisecondsSinceEpoch,
     'trainedAt': ?trainedAt?.millisecondsSinceEpoch,
@@ -348,6 +354,7 @@ class Exercise {
         after: afterLines,
         opponentGlyph: MoveGlyph.values.asNameMap()[json['opponentGlyph']],
         recaptures: json['recaptures'] == true,
+        lowOnTime: json['lowOnTime'] == true,
         box: box,
         due: due is int ? DateTime.fromMillisecondsSinceEpoch(due) : null,
         trainedAt: trainedAt is int
@@ -396,6 +403,9 @@ List<Exercise> uniqueExercises(Iterable<Exercise> exercises) {
   ];
 }
 
+/// Vaqtning shundan kam qismi qolsa, vaqt tanqisligi hisoblanadi.
+const _lowTimeShare = 0.1;
+
 /// [side] ning o'rganishga arziydigan xatolari.
 List<Exercise> findExercises({
   required ChessGame game,
@@ -404,6 +414,17 @@ List<Exercise> findExercises({
   required GameAnalysis analysis,
 }) {
   final opponent = side == Side.white ? game.black : game.white;
+  // Birinchi yurishdan keyingi vaqt boshlang'ich vaqtga deyarli teng.
+  final startClock = steps
+      .where((s) => s.mover == side)
+      .firstOrNull
+      ?.clock
+      ?.inMilliseconds;
+  bool isLow(Duration? clock) =>
+      clock != null &&
+      startClock != null &&
+      game.speed != 'correspondence' &&
+      clock.inMilliseconds < startClock * _lowTimeShare;
   return [
     for (var i = 1; i < steps.length; i++)
       if (steps[i].mover == side)
@@ -423,6 +444,7 @@ List<Exercise> findExercises({
             after: analysis.lines[i]!,
             opponentGlyph: analysis.reviews[i - 1]?.glyph,
             recaptures: i > 1 && steps[i - 1].isCaptureAfter(steps[i - 2]),
+            lowOnTime: isLow(steps[i].clock),
           ),
   ];
 }

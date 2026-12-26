@@ -509,6 +509,23 @@ class Strings {
       "O'yinni tahlil qiling, xatolaringiz shu yerda mashqqa aylanadi.";
   String get trainingCardDone => 'Bugungi mashqlar bajarildi.';
   String trainingCardDue(int count) => '$count ta mashq tayyor';
+  String dueParts({required int repeats, required int fresh}) => [
+    if (repeats > 0) '$repeats ta takrorlash',
+    if (fresh > 0) '$fresh ta yangi',
+  ].join(' · ');
+  String get startTraining => 'Boshlash';
+  String learnedHint(int times) =>
+      "Yordamsiz $times marta topilgan mashq o'zlashtirilgan hisoblanadi.";
+  String get scheduleTitle => 'Keyingi kunlar';
+  String get scheduleHint =>
+      "Topilgan mashq borgan sari kechroq qaytadi: shunda esda qoladi.";
+  String dayAhead(DateTime date, int days) => days == 1
+      ? 'Ertaga'
+      : '${date.day}-${_months[date.month - 1].toLowerCase()}';
+  String get laterDays => 'Undan keyin';
+  String get topicsTitle => 'Mavzu tanlash';
+  String get topicsHint => 'Faqat bitta turdagi xatolar ustida ishlang.';
+  String get timeTrouble => 'Vaqt tanqisligidagi xatolar';
   String get noExercisesTitle => "Hali mashq yo'q";
   String get noExercisesText =>
       "O'yinlaringizdan birini tahlil qiling. Unda jiddiy xato topilsa, "

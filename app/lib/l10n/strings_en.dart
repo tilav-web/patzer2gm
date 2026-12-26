@@ -692,6 +692,32 @@ class EnStrings implements Strings {
   @override
   String trainingCardDue(int count) => '${enCount(count, 'exercise')} ready';
   @override
+  String dueParts({required int repeats, required int fresh}) => [
+    if (repeats > 0) '$repeats to repeat',
+    if (fresh > 0) '$fresh new',
+  ].join(' · ');
+  @override
+  String get startTraining => 'Start';
+  @override
+  String learnedHint(int times) =>
+      'An exercise is learned once you solve it $times times without help.';
+  @override
+  String get scheduleTitle => 'Next days';
+  @override
+  String get scheduleHint =>
+      'A solved exercise comes back later and later: that is how it sticks.';
+  @override
+  String dayAhead(DateTime date, int days) =>
+      days == 1 ? 'Tomorrow' : '${date.day} ${_months[date.month - 1]}';
+  @override
+  String get laterDays => 'Later';
+  @override
+  String get topicsTitle => 'Choose a topic';
+  @override
+  String get topicsHint => 'Work on just one kind of mistake.';
+  @override
+  String get timeTrouble => 'Mistakes in time trouble';
+  @override
   String get noExercisesTitle => 'No exercises yet';
   @override
   String get noExercisesText =>

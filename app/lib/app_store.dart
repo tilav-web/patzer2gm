@@ -346,8 +346,12 @@ class AppStore extends ChangeNotifier {
   }
 
   /// Bir turdagi xatolar, avval o'zlashtirilmaganlari.
-  List<Exercise> exercisesOfKind(ReasonKind kind) {
-    final all = exercises.where((e) => e.review.reason?.kind == kind);
+  List<Exercise> exercisesOfKind(ReasonKind kind) =>
+      exercisesWhere((e) => e.review.reason?.kind == kind);
+
+  /// Mavzuga mos mashqlar, avval o'zlashtirilmaganlari.
+  List<Exercise> exercisesWhere(bool Function(Exercise) matches) {
+    final all = exercises.where(matches);
     return [
       ...all.where((e) => !e.isLearned),
       ...all.where((e) => e.isLearned),

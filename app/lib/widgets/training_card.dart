@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../l10n/strings.dart';
 
 import '../app_services.dart';
+import '../screens/training_hub_screen.dart';
 import '../screens/training_screen.dart';
 import '../theme.dart';
 
@@ -32,7 +33,9 @@ class TrainingCard extends StatelessWidget {
           child: InkWell(
             onTap: () => Navigator.of(context).push(
               MaterialPageRoute<void>(
-                builder: (_) => TrainingScreen(services: services),
+                builder: (_) => all.isEmpty
+                    ? TrainingScreen(services: services)
+                    : TrainingHubScreen(services: services),
               ),
             ),
             child: Padding(

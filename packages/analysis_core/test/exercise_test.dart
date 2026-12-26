@@ -5,13 +5,14 @@ import 'package:dartchess/dartchess.dart';
 import 'package:test/test.dart';
 
 /// `f3 e5 g4 Qh4#`: oqlarning ikkinchi yurishi qo'pol xato.
-Exercise _exercise() {
+Exercise _exercise({List<int> clocks = const [], String speed = 'blitz'}) {
   final game = ChessGame(
     id: 'abc',
     variant: 'standard',
-    speed: 'blitz',
+    speed: speed,
     rated: true,
     status: 'mate',
+    clocks: [for (final seconds in clocks) Duration(seconds: seconds)],
     createdAt: DateTime.utc(2026, 12, 1),
     white: const ChessPlayer(name: 'Men'),
     black: const ChessPlayer(name: 'Raqib'),
@@ -69,6 +70,21 @@ void main() {
     ];
     expect(exercise.judge(move('a2a3'), score(-40)).glyph.isError, isFalse);
     expect(exercise.judge(move('a2a3'), score(-400)).glyph.isError, isTrue);
+  });
+
+  test("vaqt tanqisligi boshlang'ich vaqtga qarab aniqlanadi", () {
+    expect(_exercise().lowOnTime, isFalse);
+    expect(_exercise(clocks: [300, 300, 31, 300]).lowOnTime, isFalse);
+    // Raqibning vaqti hisobga olinmaydi.
+    expect(_exercise(clocks: [300, 5, 100, 5]).lowOnTime, isFalse);
+    final low = _exercise(clocks: [300, 300, 29, 300]);
+    expect(low.lowOnTime, isTrue);
+    expect(low.solved(clean: true, now: DateTime(2026)).lowOnTime, isTrue);
+    expect(Exercise.tryParse(low.toJson())!.lowOnTime, isTrue);
+    expect(
+      _exercise(clocks: [300, 300, 29, 300], speed: 'correspondence').lowOnTime,
+      isFalse,
+    );
   });
 
   test("takrorlash oralig'i uzayib boradi, xato orqaga qaytaradi", () {

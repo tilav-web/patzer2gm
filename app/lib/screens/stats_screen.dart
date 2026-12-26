@@ -246,7 +246,10 @@ class StatsScreen extends StatelessWidget {
   void _practise(BuildContext context, ReasonKind kind) =>
       Navigator.of(context).push(
         MaterialPageRoute<void>(
-          builder: (_) => TrainingScreen(services: services, kind: kind),
+          builder: (_) => TrainingScreen(
+            services: services,
+            exercises: services.store.exercisesOfKind(kind),
+          ),
         ),
       );
 

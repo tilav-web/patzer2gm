@@ -22,7 +22,7 @@ class TrainingScreen extends StatefulWidget {
     super.key,
     required this.services,
     this.gameId,
-    this.kind,
+    this.exercises,
   });
 
   final AppServices services;
@@ -30,8 +30,8 @@ class TrainingScreen extends StatefulWidget {
   /// Berilsa, faqat shu o'yin xatolari, muddatidan qat'i nazar.
   final String? gameId;
 
-  /// Berilsa, faqat shu turdagi xatolar, avval o'zlashtirilmaganlari.
-  final ReasonKind? kind;
+  /// Berilsa, faqat shu mavzudagilar, ular ham muddatidan qat'i nazar.
+  final List<Exercise>? exercises;
 
   @override
   State<TrainingScreen> createState() => _TrainingScreenState();
@@ -46,7 +46,7 @@ class _TrainingScreenState extends State<TrainingScreen> {
     final store = widget.services.store;
     final exercises = switch (widget) {
       TrainingScreen(:final gameId?) => store.exercisesOf(gameId),
-      TrainingScreen(:final kind?) => store.exercisesOfKind(kind),
+      TrainingScreen(:final exercises?) => exercises,
       _ => store.dueExercises(DateTime.now()),
     };
     if (exercises.isNotEmpty) _controller = _session(exercises);
@@ -146,7 +146,7 @@ class _TrainingScreenState extends State<TrainingScreen> {
 
   Widget _buildFinished(TrainingController c) {
     final store = widget.services.store;
-    final due = widget.gameId == null
+    final due = widget.gameId == null && widget.exercises == null
         ? store.dueExercises(DateTime.now())
         : const <Exercise>[];
     final strings = context.strings;

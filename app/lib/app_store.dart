@@ -323,13 +323,49 @@ class AppStore extends ChangeNotifier {
 
   /// Ochiq profilning barcha mashqlari, yangi o'yindan eskisiga. Avval
   /// [loadTraining] chaqiriladi.
+  ///
+  /// Tushunarsizlari, olib tashlanganlari va takrorlari kirmaydi.
   List<Exercise> get exercises =>
-      [for (final exercises in _training.values) ...exercises]..sort((a, b) {
+      uniqueExercises(_allExercises.where((e) => e.isClear))..sort((a, b) {
         final byGame = b.playedAt.compareTo(a.playedAt);
         return byGame != 0 ? byGame : a.ply.compareTo(b.ply);
       });
 
-  List<Exercise> exercisesOf(String gameId) => _training[gameId] ?? const [];
+  Iterable<Exercise> get _allExercises => _training.values.expand((e) => e);
+
+  /// Bitta o'yin mashqlari, boshqa o'yinda takrorlangani ham.
+  List<Exercise> exercisesOf(String gameId) {
+    final hidden = {
+      for (final e in _allExercises)
+        if (e.hidden) e.positionKey,
+    };
+    return [
+      for (final e in _training[gameId] ?? const <Exercise>[])
+        if (e.isClear && !hidden.contains(e.positionKey)) e,
+    ];
+  }
+
+  /// Foydalanuvchi shu pozitsiyada nechta o'yinda xato qilgan.
+  int gamesWithMistake(Exercise exercise) => {
+    for (final e in _allExercises)
+      if (e.positionKey == exercise.positionKey) e.gameId,
+  }.length;
+
+  int get hiddenExercises => _allExercises.where((e) => e.hidden).length;
+
+  /// Mashq, uning takrorlari bilan birga, boshqa chiqmaydi.
+  Future<void> hideExercise(Exercise exercise) async {
+    for (final e in _training[exercise.gameId] ?? const <Exercise>[]) {
+      // Shu orada saqlangan natijasi yo'qolmasin.
+      if (e.ply == exercise.ply) return saveExercise(e.withHidden(true));
+    }
+  }
+
+  Future<void> restoreExercises() async {
+    for (final e in _allExercises.where((e) => e.hidden).toList()) {
+      await saveExercise(e.withHidden(false));
+    }
+  }
 
   /// Hozir ishlanadigan mashqlar: avval takrorlash, keyin yangilari.
   List<Exercise> dueExercises(DateTime now) {
@@ -396,7 +432,7 @@ class AppStore extends ChangeNotifier {
   Future<void> saveExercise(Exercise exercise) async {
     if (_user == null) return;
     final exercises = [
-      for (final e in exercisesOf(exercise.gameId))
+      for (final e in _training[exercise.gameId] ?? const <Exercise>[])
         e.ply == exercise.ply ? exercise : e,
     ];
     _training[exercise.gameId] = exercises;

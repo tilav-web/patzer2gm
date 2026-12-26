@@ -187,6 +187,7 @@ String ideaText(MoveIdea idea, {required bool mine}) {
       return "Vilka: birdaniga $names hujum qiladi. Hammasini birdan "
           'qutqarish qiyin.';
     }(),
+    IdeaKind.promotion => 'Piyoda ${pieceName(idea.piece!)}ga aylanadi.',
     IdeaKind.winsPiece => _capitalize(
       '${target(targets.first)} tekinga oladi.',
     ),

@@ -90,6 +90,7 @@ class _TrainingScreenState extends State<TrainingScreen> {
             onPressed: () => Navigator.of(context).pop(),
             child: const Text("O'yin tanlash"),
           ),
+          ?_restoreButton(),
         ],
       );
     }
@@ -113,7 +114,23 @@ class _TrainingScreenState extends State<TrainingScreen> {
           onPressed: () => _restart(open.isEmpty ? all : open),
           child: const Text('Baribir mashq qilish'),
         ),
+        ?_restoreButton(),
       ],
+    );
+  }
+
+  Widget? _restoreButton() {
+    final store = widget.services.store;
+    final count = store.hiddenExercises;
+    if (count == 0) return null;
+    return TextButton(
+      onPressed: () async {
+        await store.restoreExercises();
+        if (!mounted) return;
+        final due = store.dueExercises(DateTime.now());
+        due.isEmpty ? setState(() {}) : _restart(due);
+      },
+      child: Text('Olib tashlanganlarni qaytarish ($count)'),
     );
   }
 
@@ -122,14 +139,15 @@ class _TrainingScreenState extends State<TrainingScreen> {
     final due = widget.gameId == null
         ? store.dueExercises(DateTime.now())
         : const <Exercise>[];
-    final all = c.foundFirst == c.total;
+    final all = c.total > 0 && c.foundFirst == c.total;
     return _Message(
       icon: Icons.star_rounded,
       title: all ? "Zo'r! Hammasini topdingiz" : "Mashg'ulot tugadi",
-      text:
-          '${c.total} ta mashqdan ${c.foundFirst} tasini birinchi urinishda '
-          'topdingiz. Ular ertaga va keyingi kunlarda yana chiqadi: shunda '
-          'esda qoladi.',
+      text: c.total == 0
+          ? "Olib tashlangan mashqlar boshqa chiqmaydi."
+          : '${c.total} ta mashqdan ${c.foundFirst} tasini birinchi urinishda '
+                'topdingiz. Ular ertaga va keyingi kunlarda yana chiqadi: shunda '
+                'esda qoladi.',
       actions: [
         if (due.isNotEmpty)
           FilledButton(
@@ -217,9 +235,10 @@ class _SessionState extends State<_Session> {
     final e = _c.exercise;
     switch (_c.phase) {
       case TrainingPhase.solving:
-        final best = e.bestMove;
+        final best = _c.bestMove;
         return {
-          ?moveArrow(e.position, e.playedMove, playedMoveColor),
+          if (_c.step == 0)
+            ?moveArrow(e.position, e.playedMove, playedMoveColor),
           if (_c.showsHint && best is NormalMove)
             Circle(color: betterMoveColor, orig: best.from),
         };
@@ -229,18 +248,23 @@ class _SessionState extends State<_Session> {
           ?moveArrow(_c.board.position, verdict?.replyMove, replyMoveColor),
           glyphShape(_c.guess!.to, verdict?.glyph ?? MoveGlyph.inaccuracy),
         };
+      case TrainingPhase.replying:
+        return {glyphShape(_c.guess!.to, MoveGlyph.best)};
       case TrainingPhase.solved:
         // Variant o'ynalayotganda belgi xalaqit bermaydi.
         return _c.board.move == _c.guess
             ? {
-                if (!_c.foundOther) ...ideaArrows(e.ideas),
+                if (_c.step == 0 && _c.guess == _c.bestMove)
+                  ...ideaArrows(e.ideas),
                 glyphShape(
                   _c.guess!.to,
                   _c.foundOther ? MoveGlyph.good : MoveGlyph.best,
                 ),
               }
             : const {};
-      case TrainingPhase.checking || TrainingPhase.finished:
+      case TrainingPhase.checking ||
+          TrainingPhase.unchecked ||
+          TrainingPhase.finished:
         return const {};
     }
   }
@@ -348,7 +372,9 @@ class _InfoCard extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     final colors = Theme.of(context).colorScheme;
     final played = describeMove(e.position, e.playedMove);
-    final best = describeMove(e.position, e.bestMove);
+    final best = describeMove(c.position, c.bestMove);
+    final reply = c.step == 0 ? null : e.previousAt(c.step);
+    final count = c.mistakeCount;
     final mistake = plainExplanation(
       e.review,
       _step(e, e.playedMove),
@@ -363,14 +389,28 @@ class _InfoCard extends StatelessWidget {
     ) = switch (c.phase) {
       TrainingPhase.solving => (
         null,
-        c.isRepeat
+        c.step > 0
+            ? "To'g'ri! Endi davomini toping"
+            : c.isRepeat
             ? 'Yana bir bor urinib ko\'ring'
             : 'Yaxshiroq yurishni toping',
         [
-          _PlayedMove(e.review.glyph, "O'yinda siz: $played"),
+          if (reply != null)
+            Text(
+              'Raqib javobi: '
+              '${describeMove(_beforeReply(e, c.step), reply)}.',
+              style: text.bodyLarge,
+            )
+          else ...[
+            _PlayedMove(e.review.glyph, "O'yinda siz: $played"),
+            if (count > 1) ...[
+              const SizedBox(height: 6),
+              Text("Bu pozitsiyada $count ta o'yinda adashgansiz."),
+            ],
+          ],
           if (c.showsHint) ...[
             const SizedBox(height: 8),
-            Text(_hint(e), style: text.bodyLarge),
+            Text(_hint(c), style: text.bodyLarge),
           ],
         ],
       ),
@@ -379,16 +419,36 @@ class _InfoCard extends StatelessWidget {
         'Tekshirilmoqda...',
         [const LinearProgressIndicator()],
       ),
+      TrainingPhase.unchecked => (
+        null,
+        "Yurishni tekshirib bo'lmadi",
+        [
+          Text(
+            'Dvijok javob bermadi. Bu xato hisoblanmaydi: qayta urinib '
+            "ko'ring yoki javobni oching.",
+            style: text.bodyLarge,
+          ),
+        ],
+      ),
+      TrainingPhase.replying => (
+        MoveGlyph.best,
+        "To'g'ri!",
+        [Text('Raqib javob beryapti...', style: text.bodyLarge)],
+      ),
       TrainingPhase.wrong => (
         verdict?.glyph ?? MoveGlyph.inaccuracy,
-        c.guess == e.position.normalizeMove(e.playedMove)
+        c.step == 0 && c.guess == e.position.normalizeMove(e.playedMove)
             ? "Bu o'yindagi xatoning o'zi"
             : 'Bu yurish yaxshi emas',
         [
           Text(
             verdict == null
                 ? 'Bundan kuchliroq yurish bor.'
-                : plainExplanation(verdict, _step(e, c.guess!), mine: true),
+                : plainExplanation(
+                    verdict,
+                    _step(e, c.guess!, step: c.step),
+                    mine: true,
+                  ),
             style: text.bodyLarge,
           ),
         ],
@@ -399,13 +459,22 @@ class _InfoCard extends StatelessWidget {
             ? "To'g'ri javob"
             : c.foundOther
             ? 'Bu ham yaxshi yurish!'
+            : c.isMate
+            ? 'Mat! Barakalla!'
             : 'Barakalla, topdingiz!',
         [
-          Text(
-            c.foundOther ? 'Eng kuchlisi: $best.' : '$best.',
-            style: text.bodyLarge,
-          ),
-          IdeaTexts(e.ideas, mine: true),
+          if (c.foundOther)
+            Text('Eng kuchlisi: $best.', style: text.bodyLarge)
+          else if (e.steps == 1)
+            Text('$best.', style: text.bodyLarge)
+          else
+            for (var i = 0; i < e.steps; i++)
+              Text(
+                '${i + 1}. ${describeMove(e.positionAt(i), e.moveAt(i))}',
+                style: text.bodyLarge,
+              ),
+          // Sabab birinchi yurishniki.
+          if (c.step == 0 || !c.foundOther) IdeaTexts(e.ideas, mine: true),
           const SizedBox(height: 10),
           _PlayedMove(e.review.glyph, "O'yinda: $played"),
           const SizedBox(height: 4),
@@ -440,22 +509,65 @@ class _InfoCard extends StatelessWidget {
               ].join(' · '),
               style: text.bodySmall?.copyWith(color: colors.onSurfaceVariant),
             ),
+            if (c.phase != TrainingPhase.checking &&
+                c.phase != TrainingPhase.replying)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  onPressed: () => _remove(context),
+                  style: TextButton.styleFrom(
+                    foregroundColor: colors.onSurfaceVariant,
+                    padding: const EdgeInsets.only(right: 8),
+                  ),
+                  icon: const Icon(Icons.block, size: 18),
+                  label: const Text('Bu mashq kerak emas'),
+                ),
+              ),
           ],
         ),
       ),
     );
   }
 
-  static GameStep _step(Exercise e, Move move) => GameStep(
-    position: e.position.playUnchecked(move),
+  Future<void> _remove(BuildContext context) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Mashq olib tashlansinmi?'),
+        content: const Text(
+          'U boshqa chiqmaydi. Keyin mashqlar tugagan sahifadan '
+          "qaytarishingiz mumkin.",
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Bekor qilish'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Olib tashlash'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed ?? false) controller.remove();
+  }
+
+  /// [step] yurishdan oldingi raqib javobi qilingan pozitsiya.
+  static Position _beforeReply(Exercise e, int step) =>
+      e.positionAt(step - 1).playUnchecked(e.moveAt(step - 1));
+
+  static GameStep _step(Exercise e, Move move, {int step = 0}) => GameStep(
+    position: e.positionAt(step).playUnchecked(move),
     move: move,
     mover: e.side,
   );
 
-  static String _hint(Exercise e) {
-    final best = e.bestMove, score = e.before.first.score;
+  static String _hint(TrainingController c) {
+    final e = c.exercise;
+    final best = c.bestMove, score = e.before.first.score;
     final piece = best is NormalMove
-        ? e.position.board.roleAt(best.from)
+        ? c.position.board.roleAt(best.from)
         : null;
     return [
       if (piece != null) 'Belgilangan donani yuring: ${pieceName(piece)}.',
@@ -491,6 +603,8 @@ class _Actions extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = controller;
+    final canRetry =
+        c.phase == TrainingPhase.wrong || c.phase == TrainingPhase.unchecked;
     final (secondary, primary) = switch (c.phase) {
       TrainingPhase.solving => (
         OutlinedButton(
@@ -502,13 +616,16 @@ class _Actions extends StatelessWidget {
           child: const _Label('Maslahat'),
         ),
       ),
-      TrainingPhase.checking || TrainingPhase.wrong => (
+      TrainingPhase.checking ||
+      TrainingPhase.replying ||
+      TrainingPhase.unchecked ||
+      TrainingPhase.wrong => (
         OutlinedButton(
-          onPressed: c.phase == TrainingPhase.wrong ? c.reveal : null,
+          onPressed: canRetry ? c.reveal : null,
           child: const _Label("Javobni ko'rsat"),
         ),
         FilledButton(
-          onPressed: c.phase == TrainingPhase.wrong ? c.retry : null,
+          onPressed: canRetry ? c.retry : null,
           child: const _Label('Qayta urinish'),
         ),
       ),

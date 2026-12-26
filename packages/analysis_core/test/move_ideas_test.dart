@@ -75,6 +75,11 @@ void main() {
     expect(mate.threat, Move.parse('h5f7'));
   });
 
+  test('piyoda aylanishi', () {
+    final queen = ideas('7k/P7/8/8/8/8/8/4K3 w - - 0 40', 'a7a8q').first;
+    expect((queen.kind, queen.piece), (IdeaKind.promotion, Role.queen));
+  });
+
   test('debyut qoidalari va maqsadsiz yurish', () {
     final start = Chess.initial.fen;
     expect(ideas(start, 'e2e4').single.kind, IdeaKind.center);

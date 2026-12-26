@@ -4,6 +4,9 @@ import 'material.dart';
 
 /// Yurishning tushunarli maqsadi.
 enum IdeaKind {
+  /// Piyoda farzin yoki boshqa donaga aylanadi.
+  promotion,
+
   /// Yurgan dona birdan ikki yoki ko'proq nishonga hujum qiladi.
   fork,
 
@@ -131,6 +134,8 @@ class _IdeaFinder {
     final attack = direct.where((i) => i.kind == IdeaKind.attack);
     final discovered = _discovered(next);
     final ideas = [
+      if (move.promotion case final promoted? when safe)
+        MoveIdea(IdeaKind.promotion, piece: promoted),
       ...direct.where((i) => i.kind == IdeaKind.fork),
       ?_capture(recaptures: recaptures),
       if (threatened != null && !recaptures) ?_removeAttacker(threatened),

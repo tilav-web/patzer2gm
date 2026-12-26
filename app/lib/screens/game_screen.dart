@@ -33,8 +33,7 @@ class GameScreen extends StatefulWidget {
   final Side userSide;
   final AppServices services;
 
-  /// Ichki oynada ochilganda uni yopadi. To'liq ekranda `null`: ortga tugmasi
-  /// bor.
+  /// Alohida oynada ochilganda uni yopadi (Esc). To'liq ekranda `null`.
   final VoidCallback? onClose;
 
   @override
@@ -112,12 +111,6 @@ class _GameScreenState extends State<GameScreen> {
               ),
             ],
           ),
-          if (widget.onClose case final onClose?)
-            IconButton(
-              tooltip: context.strings.close,
-              icon: const Icon(Icons.close),
-              onPressed: onClose,
-            ),
         ],
       ),
       body: c.steps.isEmpty

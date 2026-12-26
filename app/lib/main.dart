@@ -1,8 +1,6 @@
 import 'package:analysis_core/analysis_core.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'l10n/strings.dart';
-
 import 'app_services.dart';
 import 'app_store.dart';
 import 'device_status.dart';
@@ -10,9 +8,11 @@ import 'engine_factory.dart';
 import 'screens/games_screen.dart';
 import 'screens/home_screen.dart';
 import 'strong_net.dart';
-import 'theme.dart';
+import 'widgets/app_shell.dart';
+import 'widgets/game_window.dart';
 
 Future<void> main() async {
+  enableGameWindows();
   WidgetsFlutterBinding.ensureInitialized();
   final store = AppStore(await createStorage());
   await store.loadProfiles();
@@ -37,16 +37,14 @@ class Patzer2GmApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final user = services.store.user;
-    return MaterialApp(
-      title: 'Patzer2GM',
-      builder: (_, child) =>
-          StringsScope(strings: const Strings(), child: child!),
-      theme: buildTheme(Brightness.light),
-      darkTheme: buildTheme(Brightness.dark),
-      // Kirgan foydalanuvchi kirish sahifasini qayta ko'rmaydi.
-      home: user == null
-          ? HomeScreen(services: services)
-          : GamesScreen(services: services, user: user),
+    return GameWindows(
+      store: services.store,
+      child: AppShell(
+        // Kirgan foydalanuvchi kirish sahifasini qayta ko'rmaydi.
+        home: user == null
+            ? HomeScreen(services: services)
+            : GamesScreen(services: services, user: user),
+      ),
     );
   }
 }

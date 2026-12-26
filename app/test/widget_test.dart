@@ -1,4 +1,8 @@
+// Alohida oynalar soxtasi uchun.
+// ignore_for_file: implementation_imports, invalid_use_of_internal_member
+
 import 'dart:convert';
+import 'dart:ui' show FlutterView, Scene, SemanticsUpdate;
 
 import 'package:analysis_core/analysis_core.dart';
 import 'package:patzer2gm/app_services.dart';
@@ -11,12 +15,15 @@ import 'package:patzer2gm/screens/games_screen.dart';
 import 'package:patzer2gm/screens/training_screen.dart';
 import 'package:patzer2gm/widgets/coach_card.dart';
 import 'package:patzer2gm/widgets/eval_chart.dart';
+import 'package:patzer2gm/widgets/game_window.dart';
 import 'package:patzer2gm/widgets/glyph_badge.dart';
 import 'package:patzer2gm/widgets/move_list.dart';
 import 'package:chessground/chessground.dart';
 import 'package:dartchess/dartchess.dart' show Side, Square;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/src/foundation/_features.dart';
+import 'package:flutter/src/widgets/_window.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -236,6 +243,88 @@ Future<void> _openGames(
   }
 }
 
+/// Haqiqiy oyna o'rnida: faqat ochilgan va yopilganini eslab qoladi.
+class _FakeWindows extends Fake implements WindowingOwner {
+  _FakeWindows(this._view);
+
+  final TestFlutterView _view;
+  final windows = <_FakeWindow>[];
+
+  @override
+  WindowController createWindowController({
+    required WindowControllerDelegate delegate,
+    Size? size,
+    BoxConstraints? constraints,
+    required bool resizable,
+    String? title,
+  }) {
+    final window = _FakeWindow(
+      _FakeView(_view, 100 + windows.length),
+      title!,
+      delegate,
+    );
+    windows.add(window);
+    return window;
+  }
+}
+
+class _FakeWindow extends WindowController {
+  _FakeWindow(FlutterView view, this.title, this._delegate) : super.empty() {
+    rootView = view;
+  }
+
+  final WindowControllerDelegate _delegate;
+
+  @override
+  final String title;
+
+  @override
+  bool isDestroyed = false;
+
+  @override
+  Size get contentSize => rootView.physicalSize;
+
+  @override
+  bool get isActivated => true;
+
+  @override
+  bool get isMaximized => false;
+
+  @override
+  bool get isMinimized => false;
+
+  @override
+  bool get isFullscreen => false;
+
+  @override
+  void destroy() {
+    if (isDestroyed) return;
+    isDestroyed = true;
+    _delegate.onWindowDestroyed();
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _FakeView extends TestFlutterView {
+  _FakeView(TestFlutterView view, this.viewId)
+    : super(
+        view: view,
+        platformDispatcher: view.platformDispatcher,
+        display: view.display,
+      );
+
+  @override
+  final int viewId;
+
+  @override
+  void render(Scene scene, {Size? size}) {}
+
+  @override
+  void updateSemantics(SemanticsUpdate update) {}
+}
+
 void main() {
   testWidgets("barcha o'yinlar sahifalab yuklanadi", (tester) async {
     final lichess = _FakeLichess();
@@ -400,71 +489,91 @@ void main() {
     expect(arrows(replyMoveColor), isNotEmpty);
   });
 
-  testWidgets("kompyuterda o'yin ichki oynada ochiladi", (tester) async {
+  testWidgets("kompyuterda o'yin alohida oynada ochiladi", (tester) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+    tester.view.physicalSize = const Size(1280, 720);
+    tester.view.devicePixelRatio = 1;
+    enableGameWindows();
+    final oldOwner = tester.binding.windowingOwner;
+    final owner = _FakeWindows(tester.view);
+    tester.binding.windowingOwner = owner;
     try {
-      for (final size in const [Size(1280, 720), Size(500, 800)]) {
-        tester.view.physicalSize = size;
-        tester.view.devicePixelRatio = 1;
-        await _openGames(
-          tester,
-          _FakeLichess(),
-          engine: _FakeEngine(),
-          username: 'Raqib0',
-        );
-        Future<void> openFirst() async {
-          await tester.ensureVisible(find.text('Tester (1510)').first);
-          await tester.pumpAndSettle();
-          await tester.tap(find.text('Tester (1510)').first);
-          await tester.pumpAndSettle();
-          expect(find.byType(GameScreen), findsOneWidget);
-        }
-
-        await openFirst();
-        // Ro'yxat orqada ko'rinib turadi, ortga tugmasi o'rnida yopish bor.
-        final wide = size.width > 1000;
-        expect(
-          tester.getSize(find.byType(GameScreen)).width,
-          size.width - (wide ? 48 : 0),
-        );
-        expect(find.byType(GamesScreen), findsOneWidget);
-        expect(find.byType(BackButton), findsNothing);
-
-        // Klavishlar oynada ishlaydi.
-        await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await _openGames(
+        tester,
+        _FakeLichess(),
+        engine: _FakeEngine(),
+        username: 'Raqib0',
+      );
+      Future<void> open(String text) async {
+        await tester.ensureVisible(find.text(text).first);
         await tester.pumpAndSettle();
-        expect(find.textContaining('Siz: Piyoda f3'), findsOneWidget);
-        await tester.sendKeyEvent(LogicalKeyboardKey.home);
+        await tester.tap(find.text(text).first);
         await tester.pumpAndSettle();
-
-        // Mashq ham shu oynada ochiladi va o'yinga qaytadi.
-        final practice = find.text('Xatolarni mashq qilish (1)');
-        await tester.ensureVisible(practice);
-        await tester.pumpAndSettle();
-        await tester.tap(practice);
-        await tester.pumpAndSettle();
-        expect(
-          tester.getSize(find.byType(TrainingScreen)).width,
-          size.width - (wide ? 48 : 0),
-        );
-        await tester.tap(find.byType(BackButton));
-        await tester.pumpAndSettle();
-
-        await tester.tap(find.byTooltip('Yopish'));
-        await tester.pumpAndSettle();
-        expect(find.byType(GameScreen), findsNothing);
-
-        await openFirst();
-        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-        await tester.pumpAndSettle();
-        expect(find.byType(GameScreen), findsNothing);
-        expect(tester.takeException(), isNull);
-        await tester.pumpWidget(const SizedBox());
       }
+
+      await open('Tester (1510)');
+      expect(owner.windows.single.title, 'Raqib0 – Tester');
+      // Ro'yxat o'z oynasida qoladi, o'yin oynasida ortga tugmasi yo'q.
+      final screen = find.byType(GameScreen);
+      expect(tester.viewOf(screen), owner.windows.single.rootView);
+      expect(tester.viewOf(find.byType(GamesScreen)), tester.view);
+      expect(find.byType(BackButton), findsNothing);
+
+      // O'sha o'yin ikkinchi marta ochilmaydi, boshqasi ochiladi.
+      await open('Tester (1510)');
+      expect(owner.windows, hasLength(1));
+      await tester.tap(find.text('Tester (1510)').at(1));
+      await tester.pumpAndSettle();
+      expect(owner.windows, hasLength(2));
+      expect(screen, findsNWidgets(2));
+      owner.windows.last.destroy();
+      await tester.pumpAndSettle();
+      expect(screen, findsOneWidget);
+
+      // Mashq ham shu oynada ochiladi va o'yinga qaytadi.
+      final practice = find.text('Xatolarni mashq qilish (1)');
+      await tester.ensureVisible(practice);
+      await tester.pumpAndSettle();
+      await tester.tap(practice);
+      await tester.pumpAndSettle();
+      expect(
+        tester.viewOf(find.byType(TrainingScreen)),
+        owner.windows.first.rootView,
+      );
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      expect(screen, findsOneWidget);
+
+      // Yopilgan o'yin qayta ochiladi, profil almashsa oynalar yopiladi.
+      owner.windows.first.destroy();
+      await tester.pumpAndSettle();
+      expect(screen, findsNothing);
+      await open('Tester (1510)');
+      expect(screen, findsOneWidget);
+      await tester.widget<GameWindows>(find.byType(GameWindows)).store.logOut();
+      await tester.pumpAndSettle();
+      expect(screen, findsNothing);
+      expect(owner.windows.every((w) => w.isDestroyed), isTrue);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
     } finally {
+      tester.binding.windowingOwner = oldOwner;
+      isWindowingEnabled = false;
       tester.view.reset();
       debugDefaultTargetPlatformOverride = null;
     }
+  });
+
+  testWidgets("alohida oyna ochilmasa, o'yin shu oynada ochiladi", (
+    tester,
+  ) async {
+    await _openGames(tester, _FakeLichess(), username: 'Raqib0');
+    await tester.ensureVisible(find.text('Tester (1510)').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Tester (1510)').first);
+    await tester.pumpAndSettle();
+    expect(find.byType(GameScreen), findsOneWidget);
+    expect(find.byType(BackButton), findsOneWidget);
   });
 
   testWidgets('raqib yurishi va belgilar izohi', (tester) async {

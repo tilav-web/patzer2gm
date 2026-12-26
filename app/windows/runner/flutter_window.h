@@ -32,6 +32,9 @@ class FlutterWindow : public Win32Window {
 
   // Must be destroyed before the controller.
   std::unique_ptr<VideoChannel> video_channel_;
+
+  // Oldingi safar kattalashtirilgan holda yopilgan.
+  bool maximized_ = false;
 };
 
 #endif  // RUNNER_FLUTTER_WINDOW_H_

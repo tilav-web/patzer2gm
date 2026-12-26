@@ -68,6 +68,18 @@ class AppSettings extends ChangeNotifier {
   bool get strongOfferDeclined => _values['strongOfferDeclined'] == true;
   void declineStrongOffer() => _set('strongOfferDeclined', true);
 
+  /// Oxirgi o'yin oynasining joyi. Ko'rinishga ta'siri yo'q, shuning uchun
+  /// hech kimga xabar berilmaydi.
+  String? get gameWindow => switch (_values['gameWindow']) {
+    final String value => value,
+    _ => null,
+  };
+  set gameWindow(String? value) {
+    if (gameWindow == value) return;
+    _values['gameWindow'] = value;
+    _save();
+  }
+
   T? _choice<T extends Enum>(String key, List<T> values) =>
       values.asNameMap()[_values[key]];
 

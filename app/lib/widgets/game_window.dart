@@ -3,6 +3,7 @@
 // oynani qo'lda tekshirish kerak.
 // ignore_for_file: implementation_imports, invalid_use_of_internal_member
 
+import 'dart:async';
 import 'dart:ffi' as ffi;
 import 'dart:math';
 import 'dart:ui' show Display;
@@ -16,8 +17,10 @@ import 'package:flutter/src/widgets/_window_win32.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../app_services.dart';
+import '../app_settings.dart';
 import '../screens/game_screen.dart';
 import 'app_shell.dart';
+import 'window_placement.dart';
 
 /// Alohida oynalarni yoqadi. Flutter ishga tushishidan oldin chaqiriladi.
 void enableGameWindows() {
@@ -58,6 +61,7 @@ class GameWindows extends StatefulWidget {
 
 class _GameWindowsState extends State<GameWindows> {
   final _windows = <String, ({WindowController controller, Widget child})>{};
+  final _placements = <String, _PlacementKeeper>{};
   late final _store = widget.services.store;
   late String? _userId = _store.user?.id;
 
@@ -70,9 +74,10 @@ class _GameWindowsState extends State<GameWindows> {
   @override
   void dispose() {
     _store.removeListener(_closeOnProfileChange);
-    final open = _windows.values.toList();
+    final open = _windows.entries.toList();
     _windows.clear();
-    for (final window in open) {
+    for (final MapEntry(:key, value: window) in open) {
+      _placements.remove(key)?.close();
       window.controller.destroy();
     }
     super.dispose();
@@ -86,10 +91,11 @@ class _GameWindowsState extends State<GameWindows> {
     _closeAll();
   }
 
-  void _closeAll() {
-    for (final window in _windows.values.toList()) {
-      window.controller.destroy();
-    }
+  void _closeAll() => _windows.keys.toList().forEach(_close);
+
+  void _close(String gameId) {
+    _placements.remove(gameId)?.close();
+    _windows[gameId]?.controller.destroy();
   }
 
   /// Oyna ochilmasa `false`.
@@ -112,14 +118,25 @@ class _GameWindowsState extends State<GameWindows> {
           minHeight: smallest.height,
         ),
         title: _title(game),
-        delegate: _WindowDelegate(() => _forget(game.id)),
+        delegate: _WindowDelegate(
+          onClose: () => _close(game.id),
+          onDestroyed: () => _forget(game.id),
+        ),
       );
+      if (controller case final BaseWindowControllerWin32 window) {
+        _placements[game.id] = _PlacementKeeper(
+          controller,
+          window.windowHandle,
+          widget.services.settings,
+          above: _placements.values.lastOrNull,
+        );
+      }
       setState(
         () => _windows[game.id] = (
           controller: controller,
           child: AppShell(
             settings: widget.services.settings,
-            onClose: controller.destroy,
+            onClose: () => _close(game.id),
             home: screen,
           ),
         ),
@@ -132,6 +149,7 @@ class _GameWindowsState extends State<GameWindows> {
   }
 
   void _forget(String gameId) {
+    _placements.remove(gameId)?.dispose();
     if (_windows.remove(gameId) != null) setState(() {});
   }
 
@@ -170,10 +188,88 @@ final _setForegroundWindow = ffi.DynamicLibrary.open('user32.dll')
     >('SetForegroundWindow');
 
 class _WindowDelegate with WindowControllerDelegate {
-  _WindowDelegate(this._onDestroyed);
+  _WindowDelegate({required this.onClose, required this.onDestroyed});
 
-  final VoidCallback _onDestroyed;
+  final VoidCallback onClose;
+  final VoidCallback onDestroyed;
 
   @override
-  void onWindowDestroyed() => _onDestroyed();
+  void onWindowCloseRequested(WindowController controller) => onClose();
+
+  @override
+  void onWindowDestroyed() => onDestroyed();
+}
+
+/// O'yin oynasini oldingi joyida ochadi va joyini eslab qoladi.
+class _PlacementKeeper {
+  _PlacementKeeper(
+    this._controller,
+    this._window,
+    this._settings, {
+    _PlacementKeeper? above,
+  }) {
+    final saved = WindowPlacement.tryParse(_settings.gameWindow);
+    if (above != null) {
+      // Oldingi oynaning ustini yopib qo'ymasin.
+      final placement = readPlacement(above._window);
+      final area = workAreaOf(above._window);
+      if (placement != null && area != null) {
+        final step = 32 * _controller.rootView.devicePixelRatio;
+        applyPlacement(_window, placement.cascaded(step.round(), area: area));
+        _untouched = '${readPlacement(_window)}';
+      }
+    } else if (saved != null) {
+      applyPlacement(_window, saved);
+      _maximizeLater = saved.maximized;
+    }
+    _controller.addListener(_onChanged);
+  }
+
+  static const _delay = Duration(milliseconds: 500);
+
+  final WindowController _controller;
+  final ffi.Pointer<ffi.Void> _window;
+  final AppSettings _settings;
+  Timer? _timer;
+
+  /// Oyna birinchi marta ko'ringach kattalashtiriladi.
+  bool _maximizeLater = false;
+
+  /// Surib ochilgan joy. Foydalanuvchi uni o'zgartirmasa saqlanmaydi, aks
+  /// holda oyna har safar biroz siljib boraveradi.
+  String? _untouched;
+
+  /// O'lcham yoki faol oyna o'zgardi. Ilova asosiy oynadan yopilsa, bu oyna
+  /// yopilgani haqida xabar kelmaydi, shuning uchun oldindan saqlanadi.
+  void _onChanged() {
+    _timer?.cancel();
+    if (_maximizeLater) {
+      if (!isWindowVisible(_window)) return;
+      _maximizeLater = false;
+      // Windows xabari ichida emas, undan keyin.
+      _timer = Timer(Duration.zero, () {
+        if (!_controller.isDestroyed) _controller.setMaximized(true);
+      });
+      return;
+    }
+    _timer = Timer(_delay, _save);
+  }
+
+  void _save() {
+    if (_controller.isDestroyed || _maximizeLater) return;
+    final placement = readPlacement(_window);
+    if (placement == null || '$placement' == _untouched) return;
+    _settings.gameWindow = '$placement';
+  }
+
+  /// Oyna yopilishidan oldin.
+  void close() {
+    _save();
+    dispose();
+  }
+
+  void dispose() {
+    _timer?.cancel();
+    _controller.removeListener(_onChanged);
+  }
 }

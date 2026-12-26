@@ -3,10 +3,11 @@ import 'package:material_ui/material_ui.dart';
 import '../app_services.dart';
 import '../batch_analysis.dart';
 import '../l10n/strings.dart';
+import '../screens/coach_screen.dart';
 import 'batch_card.dart';
 import 'training_card.dart';
 
-/// Ro'yxat tepasi: mashq, statistika va bir nechta o'yin tahlili.
+/// Ro'yxat tepasi: mashq, ustoz bilan o'yin, statistika va bir nechta o'yin tahlili.
 class GamesHeader extends StatelessWidget {
   const GamesHeader({
     super.key,
@@ -52,14 +53,28 @@ class GamesHeader extends StatelessWidget {
           ),
       ];
       final training = TrainingCard(services: services);
+      final coach = _Tile(
+        icon: Icons.school_rounded,
+        title: strings.coachGame,
+        text: strings.coachTileText,
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => CoachScreen(services: services),
+          ),
+        ),
+      );
       return LayoutBuilder(
         builder: (context, box) => Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (box.maxWidth >= _wide)
-              _row([(training, 4), for (final tile in tiles) (tile, 3)])
-            else ...[
+            if (box.maxWidth >= _wide) ...[
+              _row([(training, 1), (coach, 1)]),
+              const SizedBox(height: 12),
+              _row([for (final tile in tiles) (tile, 1)]),
+            ] else ...[
               training,
+              const SizedBox(height: 12),
+              coach,
               const SizedBox(height: 12),
               if (box.maxWidth >= MediaQuery.textScalerOf(context).scale(_pair))
                 _row([for (final tile in tiles) (tile, 1)])

@@ -1,5 +1,12 @@
 import 'package:analysis_core/analysis_core.dart'
-    show ChessPlayer, ChessSite, GamePhase, GameResult, GameSort, SiteException;
+    show
+        ChessPlayer,
+        CoachEnd,
+        ChessSite,
+        GamePhase,
+        GameResult,
+        GameSort,
+        SiteException;
 import 'package:dartchess/dartchess.dart' show Side;
 import 'package:material_ui/material_ui.dart';
 
@@ -1002,6 +1009,74 @@ class RuStrings implements Strings {
   static String _decimal(double value) =>
       value.toStringAsFixed(1).replaceFirst('.', ',').replaceFirst(',0', '');
 
+  @override
+  String get coachGame => 'Игра с наставником';
+  @override
+  String get coachTileText => 'Предупредит, прежде чем наказать за ошибку';
+  @override
+  String get coachIntro =>
+      'Компьютер играет в полную силу, но если вы ошибётесь, он сначала '
+      'скажет, что собирается сделать. Ход можно вернуть и подумать ещё раз. '
+      'Верный ход он покажет, только если вы сами попросите.';
+  @override
+  String get coachSide => 'За кого будете играть?';
+  @override
+  String get whiteSide => 'Белые';
+  @override
+  String get blackSide => 'Чёрные';
+  @override
+  String get randomSide => 'Всё равно';
+  @override
+  String get startGame => 'Начать игру';
+  @override
+  String get yourMove => 'Ваш ход';
+  @override
+  String get coachThinking => 'Думаю...';
+  @override
+  String get coachFirstMove => 'Вы ходите первым.';
+  @override
+  String coachMoved(String move) => 'Мой ход: $move.';
+  @override
+  String warningTitle({required bool chance}) =>
+      chance ? 'Не спешите!' : 'Подождите!';
+  @override
+  String get rethink => 'Подумаю ещё';
+  @override
+  String get insist => 'Всё равно хожу';
+  @override
+  String get findAnother => 'Найдите другой ход';
+  @override
+  String get help => 'Помощь';
+  @override
+  String get showMove => 'Покажите ход';
+  @override
+  String coachAdvice(String move) => 'Сильный ход: $move.';
+  @override
+  String get takeBack => 'Вернуть ход';
+  @override
+  String get youWon => 'Вы выиграли!';
+  @override
+  String get youLost => 'Мат';
+  @override
+  String get gameDrawn => 'Ничья';
+  @override
+  String get youWonText => 'Браво! Вы победили компьютер в полную силу.';
+  @override
+  String get youLostText => 'Можно вернуть ход и поискать другой путь.';
+  @override
+  String drawText(CoachEnd end) => switch (end) {
+    CoachEnd.stalemate => 'Пат: ходов нет, но король не под шахом.',
+    CoachEnd.repetition => 'Позиция повторилась три раза.',
+    CoachEnd.fiftyMoves => '50 ходов без взятий и ходов пешками.',
+    _ => 'Для мата не хватает фигур.',
+  };
+  @override
+  String warningCount(int count) =>
+      count == 0 ? 'Вы сыграли без предупреждений.' : 'Предупреждений: $count.';
+  @override
+  String get coachFailed => 'Движок не ответил. Попробуйте ещё раз.';
+  @override
+  String get playAgain => 'Сыграть ещё';
   @override
   String get statsTileTitle => 'Статистика';
   @override

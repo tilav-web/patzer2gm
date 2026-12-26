@@ -328,6 +328,132 @@ class UzCoachStrings extends CoachStrings {
               'mumkin. Siz taxminan $material yo\'qotasiz.';
   }
 
+  static String _myPiece(Role role) => switch (role) {
+    Role.pawn => 'piyodam',
+    Role.knight => 'otim',
+    Role.bishop => 'filim',
+    Role.rook => 'ruxim',
+    Role.queen => 'farzinim',
+    Role.king => 'shohim',
+  };
+
+  /// `otingiz` va unga qo'shimcha: `otingizga`.
+  static String _yours(Role role, [String suffix = '']) {
+    final object = _pieceObject(role, mine: true);
+    return '${object.substring(0, object.length - 2)}$suffix';
+  }
+
+  /// `otim f7 ga yursa`.
+  static String _ifIPlay(MoveFacts facts) {
+    final MoveFacts(:piece, :to, :captured, :promotion) = facts;
+    if (facts.castlesShort != null || piece == null || to == null) {
+      return facts.castlesShort != null
+          ? 'rokirovka qilsam'
+          : '${facts.san} yursam';
+    }
+    final me = _myPiece(piece);
+    final check = facts.isCheck && !facts.isCheckmate;
+    if (promotion != null) {
+      final taken = captured == null ? '' : ' ${_yours(captured, 'ni')} olib,';
+      return '$me$taken ${to.name} da ${_pieceName(promotion)}ga aylansa';
+    }
+    if (captured != null) {
+      final taken = '$me ${to.name} dagi ${_yours(captured, 'ni')}';
+      return check ? '$taken kisht bilan olsa' : '$taken olsa';
+    }
+    return '$me ${to.name} ga ${check ? 'kisht bilan ' : ''}yursa';
+  }
+
+  /// `ikkala ruxingizga`, nishonlar bir xil bo'lsa.
+  static String? _both(List<Role> targets) =>
+      targets.length == 2 && targets.first == targets.last
+      ? 'ikkala ${_yours(targets.first, 'ga')}'
+      : null;
+
+  /// Shu yurish nima beradi: `birdaniga shohingizga va ruxingizga hujum qiladi`.
+  static String? _then(MoveIdea idea) {
+    final MoveIdea(:targets, :piece) = idea;
+    return switch (idea.kind) {
+      IdeaKind.fork =>
+        'birdaniga ${_both(targets) ?? [for (final role in distinctTargets(targets)) _yours(role, 'ga')].join(' va ')} '
+            'hujum qiladi',
+      IdeaKind.discovered =>
+        "orqasidagi ${_myPiece(piece!)}ning yo'li ochilib, "
+            '${_yours(targets.first, 'ga')} hujum qiladi',
+      IdeaKind.mateThreat => 'keyingi yurishda mat qilmoqchi bo\'laman',
+      IdeaKind.threat =>
+        'keyin kisht berib, ${_yours(targets.first, 'ni')} yutaman',
+      IdeaKind.pin =>
+        "${_yours(targets.first)} bog'lanib qoladi: u yursa, orqasidagi "
+            '${_yours(targets.last)} ochiladi',
+      IdeaKind.attack => '${_yours(targets.first, 'ga')} hujum qiladi',
+      _ => null,
+    };
+  }
+
+  @override
+  String warning(CoachVerdict verdict) {
+    switch (verdict.end) {
+      case CoachEnd.stalemate:
+        return "Bu yurishdan keyin menda yurish qolmaydi: bu pat, ya'ni "
+            'durang. Siz esa yutib turibsiz.';
+      case CoachEnd.repetition:
+        return "Bu holat uchinchi marta takrorlanadi va o'yin durang bo'ladi. "
+            "Siz esa yutib turibsiz, boshqa yo'l qidiring.";
+      case CoachEnd():
+        return "Bu yurishdan keyin o'yin durang bo'ladi. Siz esa yutib "
+            'turibsiz.';
+      case null:
+    }
+    final reason = verdict.review.reason;
+    final reply = verdict.review.replyMove;
+    final material = _materialText(reason?.material ?? 0);
+    if (reason?.kind == ReasonKind.mateMissed) {
+      return 'Hozir sizda ${reason!.mateIn} yurishda mat qilish imkoni bor. '
+          "Shohimga yaxshilab qarang.";
+    }
+    if (verdict.isChance) {
+      return 'Hozir sizda taxminan $material yutish imkoni bor. Donalarimga '
+          'yaxshilab qarang.';
+    }
+    if (reason == null || reply == null) {
+      return 'Bu yurishdan keyin ahvolingiz ancha yomonlashadi.';
+    }
+    final facts = MoveFacts.of(verdict.current.position, reply);
+    final play = _ifIPlay(facts);
+    if (reason.kind == ReasonKind.mateAllowed) {
+      return facts.isCheckmate
+          ? "Hozir $play, mat bo'lasiz."
+          : 'Endi sizni ${reason.mateIn} yurishda mat qila olaman. Hozir '
+                '$play, qutulish qiyin.';
+    }
+    final loses = switch (reason.kind) {
+      ReasonKind.pieceLost ||
+      ReasonKind.fork ||
+      ReasonKind.materialLost => true,
+      _ => false,
+    };
+    final then = reason.kind == ReasonKind.fork
+        ? _then(MoveIdea(IdeaKind.fork, targets: reason.pieces))
+        : verdict.threats.map(_then).nonNulls.firstOrNull;
+    return [
+      if (reason.kind == ReasonKind.castlingLost)
+        'Endi rokirovka qila olmaysiz.',
+      if (then != null) ...[
+        'Hozir $play, $then.',
+        loses
+            ? "Siz taxminan $material yo'qotasiz."
+            : 'Ahvolingiz ancha yomonlashadi.',
+      ] else if (reason.kind == ReasonKind.pieceLost)
+        "Hozir $play, siz taxminan $material yo'qotasiz."
+      else if (loses)
+        "Hozir $play, bir necha yurishdan keyin taxminan $material "
+            "yo'qotasiz."
+      else
+        'Hozir $play, ahvolingiz ancha yomonlashadi.',
+    ].join(' ');
+  }
+
   @override
   String mistakeKind(ReasonKind kind) => switch (kind) {
     ReasonKind.mateAllowed => "Raqib matini ko'rmaslik",

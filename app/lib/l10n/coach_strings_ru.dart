@@ -324,6 +324,129 @@ class RuCoachStrings extends CoachStrings {
               'этим воспользоваться. Вы теряете примерно $material.';
   }
 
+  static String _myPiece(Role role) =>
+      '${_feminine(role) ? 'моя' : 'мой'} ${_name(role)}';
+  static String _yourPiece(Role role) =>
+      '${_feminine(role) ? 'ваша' : 'ваш'} ${_name(role)}';
+  static String _yours(Role role) => _ownedObject(role, mine: true);
+
+  /// Kimga aylanadi: `ферзём`.
+  static String _become(Role role) => switch (role) {
+    Role.knight => 'конём',
+    Role.bishop => 'слоном',
+    Role.rook => 'ладьёй',
+    _ => 'ферзём',
+  };
+
+  /// `мой конь пойдёт на f7`.
+  static String _iPlay(MoveFacts facts) {
+    final MoveFacts(:piece, :to, :captured, :promotion) = facts;
+    if (facts.castlesShort != null) return 'я сделаю рокировку';
+    if (piece == null || to == null) return 'я сыграю ${facts.san}';
+    return [
+      _myPiece(piece),
+      captured == null
+          ? 'пойдёт на ${to.name}'
+          : 'возьмёт ${_yours(captured)} на ${to.name}',
+      if (promotion != null) 'и станет ${_become(promotion)}',
+      if (facts.isCheck && !facts.isCheckmate) 'с шахом',
+    ].join(' ');
+  }
+
+  /// `обе ваши ладьи`, nishonlar bir xil bo'lsa.
+  static String? _both(List<Role> targets) =>
+      targets.length != 2 || targets.first != targets.last
+      ? null
+      : switch (targets.first) {
+          Role.pawn => 'обе ваши пешки',
+          Role.knight => 'обоих ваших коней',
+          Role.bishop => 'обоих ваших слонов',
+          Role.rook => 'обе ваши ладьи',
+          _ => null,
+        };
+
+  /// Shu yurish nima beradi: `я нападу сразу на вашего короля и вашу ладью`.
+  static String? _then(MoveIdea idea) {
+    final MoveIdea(:targets, :piece) = idea;
+    return switch (idea.kind) {
+      IdeaKind.fork =>
+        'я нападу сразу на ${_both(targets) ?? distinctTargets(targets).map(_yours).join(' и ')}',
+      IdeaKind.discovered =>
+        'за этим ходом откроется ${_myPiece(piece!)} и нападёт на '
+            '${_yours(targets.first)}',
+      IdeaKind.mateThreat => 'следующим ходом я буду грозить матом',
+      IdeaKind.threat => 'потом я с шахом выиграю ${_yours(targets.first)}',
+      IdeaKind.pin =>
+        '${_yourPiece(targets.first)} окажется в связке: за '
+            '${_feminine(targets.first) ? 'ней' : 'ним'} стоит '
+            '${_yourPiece(targets.last)}',
+      IdeaKind.attack => 'я нападу на ${_yours(targets.first)}',
+      _ => null,
+    };
+  }
+
+  @override
+  String warning(CoachVerdict verdict) {
+    switch (verdict.end) {
+      case CoachEnd.stalemate:
+        return 'После этого хода мне некуда ходить: это пат, то есть ничья. А '
+            'вы ведь выигрываете.';
+      case CoachEnd.repetition:
+        return 'Позиция повторится в третий раз, и будет ничья. А вы ведь '
+            'выигрываете, поищите другой путь.';
+      case CoachEnd():
+        return 'После этого хода будет ничья. А вы ведь выигрываете.';
+      case null:
+    }
+    final reason = verdict.review.reason;
+    final reply = verdict.review.replyMove;
+    final material = _materialText(reason?.material ?? 0);
+    if (reason?.kind == ReasonKind.mateMissed) {
+      return 'Сейчас вы можете поставить ${_mateIn(reason!.mateIn!)}. '
+          'Посмотрите внимательно на моего короля.';
+    }
+    if (verdict.isChance) {
+      return 'Сейчас вы можете выиграть примерно $material. Посмотрите '
+          'внимательно на мои фигуры.';
+    }
+    if (reason == null || reply == null) {
+      return 'После этого хода ваше положение станет заметно хуже.';
+    }
+    final facts = MoveFacts.of(verdict.current.position, reply);
+    final play = _iPlay(facts);
+    if (reason.kind == ReasonKind.mateAllowed) {
+      return facts.isCheckmate
+          ? 'Сейчас $play, и вам мат.'
+          : 'Теперь у меня ${_mateIn(reason.mateIn!)}. Сейчас $play, и '
+                'спастись будет трудно.';
+    }
+    final loses = switch (reason.kind) {
+      ReasonKind.pieceLost ||
+      ReasonKind.fork ||
+      ReasonKind.materialLost => true,
+      _ => false,
+    };
+    final then = reason.kind == ReasonKind.fork
+        ? _then(MoveIdea(IdeaKind.fork, targets: reason.pieces))
+        : verdict.threats.map(_then).nonNulls.firstOrNull;
+    return [
+      if (reason.kind == ReasonKind.castlingLost)
+        'Вы больше не сможете сделать рокировку.',
+      if (then != null) ...[
+        'Если $play, $then.',
+        loses
+            ? 'Вы потеряете примерно $material.'
+            : 'Ваше положение станет заметно хуже.',
+      ] else if (reason.kind == ReasonKind.pieceLost)
+        'Сейчас $play, и вы потеряете примерно $material.'
+      else if (loses)
+        'Сейчас $play, и через несколько ходов вы потеряете примерно '
+            '$material.'
+      else
+        'Сейчас $play, и ваше положение станет заметно хуже.',
+    ].join(' ');
+  }
+
   @override
   String mistakeKind(ReasonKind kind) => switch (kind) {
     ReasonKind.mateAllowed => 'Не замечен мат соперника',

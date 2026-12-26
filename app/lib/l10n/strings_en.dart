@@ -1,5 +1,12 @@
 import 'package:analysis_core/analysis_core.dart'
-    show ChessPlayer, ChessSite, GamePhase, GameResult, GameSort, SiteException;
+    show
+        ChessPlayer,
+        CoachEnd,
+        ChessSite,
+        GamePhase,
+        GameResult,
+        GameSort,
+        SiteException;
 import 'package:dartchess/dartchess.dart' show Side;
 import 'package:material_ui/material_ui.dart';
 
@@ -966,6 +973,74 @@ class EnStrings implements Strings {
   static String _decimal(double value) =>
       value.toStringAsFixed(1).replaceFirst('.0', '');
 
+  @override
+  String get coachGame => 'Play with a coach';
+  @override
+  String get coachTileText => 'Warns you before punishing a mistake';
+  @override
+  String get coachIntro =>
+      'The computer plays at full strength, but when you make a mistake it '
+      'first tells you what it is about to do. You can take the move back and '
+      'think again. It shows the right move only when you ask.';
+  @override
+  String get coachSide => 'Which side will you play?';
+  @override
+  String get whiteSide => 'White';
+  @override
+  String get blackSide => 'Black';
+  @override
+  String get randomSide => 'Either';
+  @override
+  String get startGame => 'Start the game';
+  @override
+  String get yourMove => 'Your move';
+  @override
+  String get coachThinking => 'Thinking...';
+  @override
+  String get coachFirstMove => 'You move first.';
+  @override
+  String coachMoved(String move) => 'My move: $move.';
+  @override
+  String warningTitle({required bool chance}) =>
+      chance ? "Don't rush!" : 'Wait!';
+  @override
+  String get rethink => 'Think again';
+  @override
+  String get insist => 'Play it anyway';
+  @override
+  String get findAnother => 'Find another move';
+  @override
+  String get help => 'Help';
+  @override
+  String get showMove => 'Show the move';
+  @override
+  String coachAdvice(String move) => 'A strong move: $move.';
+  @override
+  String get takeBack => 'Take back';
+  @override
+  String get youWon => 'You won!';
+  @override
+  String get youLost => 'Checkmate';
+  @override
+  String get gameDrawn => 'Draw';
+  @override
+  String get youWonText => 'Well done! You beat the computer at full strength.';
+  @override
+  String get youLostText => 'You can take the move back and try another way.';
+  @override
+  String drawText(CoachEnd end) => switch (end) {
+    CoachEnd.stalemate => 'Stalemate: no legal moves, but no check either.',
+    CoachEnd.repetition => 'The same position came up three times.',
+    CoachEnd.fiftyMoves => '50 moves without a capture or a pawn move.',
+    _ => 'There are not enough pieces left to checkmate.',
+  };
+  @override
+  String warningCount(int count) =>
+      count == 0 ? 'You played without a warning.' : 'Warnings: $count.';
+  @override
+  String get coachFailed => 'The engine did not answer. Try again.';
+  @override
+  String get playAgain => 'Play again';
   @override
   String get statsTileTitle => 'Statistics';
   @override

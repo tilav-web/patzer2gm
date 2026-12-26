@@ -1,5 +1,12 @@
 import 'package:analysis_core/analysis_core.dart'
-    show ChessPlayer, ChessSite, GamePhase, GameResult, GameSort, SiteException;
+    show
+        ChessPlayer,
+        CoachEnd,
+        ChessSite,
+        GamePhase,
+        GameResult,
+        GameSort,
+        SiteException;
 import 'package:dartchess/dartchess.dart' show Side;
 import 'package:material_ui/material_ui.dart';
 
@@ -682,6 +689,53 @@ class Strings {
   static String _decimal(double value) =>
       value.toStringAsFixed(1).replaceFirst('.', ',').replaceFirst(',0', '');
 
+  // Ustoz bilan o'yin
+
+  String get coachGame => "Ustoz bilan o'yin";
+  String get coachTileText => "Xatoni jazolashdan oldin aytadi";
+  String get coachIntro =>
+      "Kompyuter to'liq kuchda o'ynaydi, lekin xato qilsangiz, jazolashdan "
+      "oldin nima qilmoqchiligini aytadi. Yurishni qaytarib, qayta o'ylab "
+      "ko'rasiz. To'g'ri yurishni faqat o'zingiz so'rasangiz ko'rsatadi.";
+  String get coachSide => "Qaysi rangda o'ynaysiz?";
+  String get whiteSide => 'Oqlar';
+  String get blackSide => 'Qoralar';
+  String get randomSide => "Farqi yo'q";
+  String get startGame => "O'yinni boshlash";
+  String get yourMove => 'Sizning navbatingiz';
+  String get coachThinking => "O'ylayapman...";
+  String get coachFirstMove => "O'yinni siz boshlaysiz.";
+  String coachMoved(String move) => 'Mening yurishim: $move.';
+
+  /// [chance]: foydalanuvchi yutuqli yurishni ko'rmadi, xavf esa yo'q.
+  String warningTitle({required bool chance}) =>
+      chance ? 'Shoshilmang!' : "To'xtang!";
+  String get rethink => "Qayta o'ylayman";
+  String get insist => 'Baribir yuraman';
+  String get findAnother => 'Boshqa yurish toping';
+  String get help => 'Yordam';
+  String get showMove => "Yurishni ko'rsating";
+  String coachAdvice(String move) => "Kuchli yurish: $move.";
+  String get takeBack => 'Yurishni qaytarish';
+  String get youWon => 'Siz yutdingiz!';
+  String get youLost => 'Mat';
+  String get gameDrawn => 'Durang';
+  String get youWonText => "Barakalla! To'liq kuchdagi kompyuterni yengdingiz.";
+  String get youLostText =>
+      "Yurishni qaytarib, boshqa yo'l qidirib ko'rsangiz bo'ladi.";
+  String drawText(CoachEnd end) => switch (end) {
+    CoachEnd.stalemate => "Pat: yurish qolmadi, lekin shoh kisht ostida emas.",
+    CoachEnd.repetition => 'Bir xil holat uch marta takrorlandi.',
+    CoachEnd.fiftyMoves =>
+      '50 yurish davomida dona olinmadi va piyoda surilmadi.',
+    _ => "Mat qilish uchun donalar yetmaydi.",
+  };
+  String warningCount(int count) =>
+      count == 0 ? "Tanbehsiz o'ynadingiz." : 'Tanbehlar: $count ta.';
+  String get coachFailed => 'Dvijok javob bermadi. Qayta urinib ko\'ring.';
+  String get playAgain => "Yana o'ynash";
+
+  // O'yinlar ro'yxati tepasi
   String get statsTileTitle => 'Statistika';
   String statsTile(int games) =>
       games == 0 ? "Hali bo'sh" : "$games ta o'yin asosida";

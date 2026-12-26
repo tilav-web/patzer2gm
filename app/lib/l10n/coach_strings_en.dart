@@ -296,6 +296,101 @@ class EnCoachStrings extends CoachStrings {
               'lose about $material.';
   }
 
+  /// `my knight goes to f7`.
+  static String _iPlay(MoveFacts facts) {
+    final MoveFacts(:piece, :to, :captured, :promotion) = facts;
+    if (facts.castlesShort != null) return 'I castle';
+    if (piece == null || to == null) return 'I play ${facts.san}';
+    return [
+      'my ${_name(piece)}',
+      captured == null
+          ? 'goes to ${to.name}'
+          : 'takes your ${_name(captured)} on ${to.name}',
+      if (promotion != null) 'and becomes a ${_name(promotion)}',
+      if (facts.isCheck && !facts.isCheckmate) 'with check',
+    ].join(' ');
+  }
+
+  /// Shu yurish nima beradi: `I attack your king and rook at once`.
+  static String? _then(MoveIdea idea) {
+    final MoveIdea(:targets, :piece) = idea;
+    return switch (idea.kind) {
+      IdeaKind.fork =>
+        targets.length == 2 && targets.first == targets.last
+            ? 'I attack both your ${_name(targets.first)}s at once'
+            : 'I attack your '
+                  '${distinctTargets(targets).map(_name).join(' and ')} at once',
+      IdeaKind.discovered =>
+        'it opens my ${_name(piece!)} behind it, which attacks your '
+            '${_name(targets.first)}',
+      IdeaKind.mateThreat => 'I threaten checkmate on the next move',
+      IdeaKind.threat => 'I then win your ${_name(targets.first)} with check',
+      IdeaKind.pin =>
+        'your ${_name(targets.first)} is pinned: your '
+            '${_name(targets.last)} stands behind it',
+      IdeaKind.attack => 'I attack your ${_name(targets.first)}',
+      _ => null,
+    };
+  }
+
+  @override
+  String warning(CoachVerdict verdict) {
+    switch (verdict.end) {
+      case CoachEnd.stalemate:
+        return 'After this move I have no legal moves: that is stalemate, a '
+            'draw. And you are winning.';
+      case CoachEnd.repetition:
+        return 'The position repeats for the third time and the game is a '
+            'draw. You are winning, so look for another way.';
+      case CoachEnd():
+        return 'After this move the game is a draw. And you are winning.';
+      case null:
+    }
+    final reason = verdict.review.reason;
+    final reply = verdict.review.replyMove;
+    final material = _materialText(reason?.material ?? 0);
+    if (reason?.kind == ReasonKind.mateMissed) {
+      return 'You can checkmate me in ${reason!.mateIn} right now. Look '
+          'closely at my king.';
+    }
+    if (verdict.isChance) {
+      return 'You can win about $material right now. Look closely at my '
+          'pieces.';
+    }
+    if (reason == null || reply == null) {
+      return 'After this move your position gets much worse.';
+    }
+    final facts = MoveFacts.of(verdict.current.position, reply);
+    final play = _iPlay(facts);
+    if (reason.kind == ReasonKind.mateAllowed) {
+      return facts.isCheckmate
+          ? 'Now $play and it is checkmate.'
+          : 'I can now checkmate you in ${reason.mateIn}. First $play, and it '
+                'is hard to escape.';
+    }
+    final loses = switch (reason.kind) {
+      ReasonKind.pieceLost ||
+      ReasonKind.fork ||
+      ReasonKind.materialLost => true,
+      _ => false,
+    };
+    final then = reason.kind == ReasonKind.fork
+        ? _then(MoveIdea(IdeaKind.fork, targets: reason.pieces))
+        : verdict.threats.map(_then).nonNulls.firstOrNull;
+    return [
+      if (reason.kind == ReasonKind.castlingLost) 'You can no longer castle.',
+      if (then != null) ...[
+        'If $play, $then.',
+        loses ? 'You lose about $material.' : 'Your position gets much worse.',
+      ] else if (reason.kind == ReasonKind.pieceLost)
+        'Now $play and you lose about $material.'
+      else if (loses)
+        'Now $play, and in a few moves you lose about $material.'
+      else
+        'Now $play, and your position gets much worse.',
+    ].join(' ');
+  }
+
   @override
   String mistakeKind(ReasonKind kind) => switch (kind) {
     ReasonKind.mateAllowed => "Missing the opponent's mate",

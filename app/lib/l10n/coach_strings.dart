@@ -74,6 +74,10 @@ class MoveFacts {
   final bool isCheckmate;
 }
 
+/// Vilka nishonlari: bir xil dona ikki marta aytilmasin. Hammasi bir xil
+/// bo'lsa (ikkita rux), bittasi qoladi.
+List<Role> distinctTargets(List<Role> targets) => targets.toSet().toList();
+
 /// Boshlovchilar uchun oddiy tildagi izohlar. Har til o'z gapini o'zi tuzadi:
 /// kelishik va sonlar hamma joyda har xil.
 ///
@@ -110,6 +114,10 @@ abstract class CoachStrings {
 
   /// Oddiy izoh: nima bo'lgani.
   String explanation(MoveReview review, GameStep step, {required bool mine});
+
+  /// Ustoz tanbehi: "men" kompyuter, "siz" foydalanuvchi. To'g'ri yurishni
+  /// aytib qo'ymaydi, faqat nima bo'lishini aytadi.
+  String warning(CoachVerdict verdict);
 
   String describeMove(Position before, Move played) =>
       move(MoveFacts.of(before, played));

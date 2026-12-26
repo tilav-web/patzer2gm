@@ -43,6 +43,18 @@ class CoachVerdict {
     explainAlways: true,
   );
 
+  /// Xavf yo'q, faqat yutuqli yurish ko'rilmadi.
+  bool get isChance => switch (review.reason?.kind) {
+    _ when end != null => false,
+    ReasonKind.mateMissed => true,
+    ReasonKind.materialMissed => threats.isEmpty,
+    _ => false,
+  };
+
+  /// Belgisi. Foiz deyarli o'zgarmasa ham dona yo'qotish xato bo'lib turadi.
+  MoveGlyph get glyph =>
+      isWarning && !_isError ? MoveGlyph.mistake : review.glyph;
+
   /// Yutib turib durangga yo'l qo'yildi.
   bool get throwsWin =>
       end != null && end != CoachEnd.checkmate && _isError && _lost >= 10;

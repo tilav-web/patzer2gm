@@ -2,12 +2,12 @@
 
 *Havaskordan grossmeystergacha.*
 
-Tugagan Lichess o'yinlarini qurilmaning o'zida, Stockfish yordamida tahlil qiladigan ilova. Windows, Android va iOS.
+Tugagan Lichess va Chess.com o'yinlarini qurilmaning o'zida, Stockfish yordamida tahlil qiladigan ilova. Windows, Android va iOS.
 
 | Papka | Vazifasi |
 |---|---|
 | `app/` | Flutter interfeysi |
-| `packages/analysis_core/` | Lichess API mijozi, yurish bahosi, aniqlik foizi |
+| `packages/analysis_core/` | Lichess va Chess.com mijozlari, yurish bahosi, aniqlik foizi |
 | `LICHESS_API.md` | Lichess API qo'llanmasi va arxitektura |
 
 ## Ishga tushirish
@@ -31,6 +31,10 @@ Windows'da `%LOCALAPPDATA%\Patzer2GM`, telefonda ilovaning ichki papkasida:
 ## Matnlar va tillar
 
 Barcha matnlar `app/lib/l10n/` da: ekranlarniki `strings.dart`, yurishlar haqidagi gaplar `coach_strings_uz.dart`. `analysis_core` matn qaytarmaydi, faqat faktlarni beradi. Yangi til `implements Strings` va `extends CoachStrings` sinflari bilan qo'shiladi, yetishmagan matn kompilyatsiya xatosi bo'ladi.
+
+## Shaxmat saytlari
+
+Har sayt `SiteClient` dan meros oladi va o'yinni bitta `ChessGame` ko'rinishiga keltiradi, qolgan kod saytni bilmaydi. Chess.com profili `users/chess.com@<username>/` papkasida, Lichess'niki `users/<username>/` da.
 
 ## Dvijok navbati
 

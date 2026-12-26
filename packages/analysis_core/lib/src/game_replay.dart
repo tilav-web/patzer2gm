@@ -1,6 +1,6 @@
 import 'package:dartchess/dartchess.dart';
 
-import 'lichess_game.dart';
+import 'chess_game.dart';
 
 /// O'yindagi bitta pozitsiya va unga olib kelgan yurish.
 class GameStep {
@@ -30,7 +30,7 @@ class GameStep {
 /// O'yinning barcha pozitsiyalari: boshlang'ich va har bir yurishdan keyingi.
 ///
 /// O'qib bo'lmaydigan yurish uchrasa, [FormatException] tashlaydi.
-List<GameStep> replayGame(LichessGame game) {
+List<GameStep> replayGame(ChessGame game) {
   final rule = Rule.values.firstWhere(
     (r) => r.name.toLowerCase() == game.variant.toLowerCase(),
     orElse: () => Rule.chess,

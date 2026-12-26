@@ -25,8 +25,8 @@ class GameList extends StatelessWidget {
   static const _maxWidth = 1200.0;
 
   /// Yangisidan eskisiga.
-  final List<LichessGame> games;
-  final LichessUser user;
+  final List<ChessGame> games;
+  final ChessProfile user;
   final AppServices services;
 
   /// Birinchi oydan oldin turadi, ro'yxat bilan birga aylanadi.
@@ -34,10 +34,10 @@ class GameList extends StatelessWidget {
   final Widget? footer;
 
   /// Berilsa, bosilgan o'yin ochilmaydi, belgilanadi.
-  final Set<LichessGame>? selected;
+  final Set<ChessGame>? selected;
 
   /// O'yinni belgilab bo'lmasa `null` qaytaradi.
-  final VoidCallback? Function(LichessGame game)? onToggle;
+  final VoidCallback? Function(ChessGame game)? onToggle;
 
   /// Keng oynada ro'yxat o'rtada turadi, aylantirish esa hamma joyda ishlaydi.
   static double sidePadding(double width) =>
@@ -45,7 +45,7 @@ class GameList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final months = <String, List<LichessGame>>{};
+    final months = <String, List<ChessGame>>{};
     for (final game in games) {
       (months[context.strings.month(game.createdAt)] ??= []).add(game);
     }
@@ -85,7 +85,7 @@ class GameList extends StatelessWidget {
                   itemCount: games.length,
                   itemBuilder: (context, i) {
                     final game = games[i];
-                    final side = game.sideOf(user.id);
+                    final side = game.sideOf(user.username);
                     return GameCard(
                       game: game,
                       side: side,

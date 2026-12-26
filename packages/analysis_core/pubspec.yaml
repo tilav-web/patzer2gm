@@ -1,5 +1,5 @@
 name: analysis_core
-description: Lichess API mijozi va o'yin tahlili mantig'i (interfeysga bog'liq emas).
+description: Lichess va Chess.com mijozlari, o'yin tahlili mantig'i (interfeysga bog'liq emas).
 version: 0.1.0
 publish_to: none
 

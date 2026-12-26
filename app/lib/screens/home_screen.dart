@@ -26,6 +26,7 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   final _controller = TextEditingController();
+  ChessSite _site = ChessSite.lichess;
   bool _loading = false;
   String? _error;
 
@@ -37,17 +38,20 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Future<void> _open() async {
     if (_loading) return;
-    final username = parseUsername(_controller.text);
-    if (username == null) {
+    final input = parseUsername(_controller.text);
+    if (input == null) {
       setState(() => _error = context.strings.usernameInvalid);
       return;
     }
+    // Havolada sayt aniq: tanlangani boshqa bo'lsa ham o'shanisi olinadi.
+    final site = input.site ?? _site;
     setState(() {
+      _site = site;
       _loading = true;
       _error = null;
     });
     try {
-      final user = await widget.services.client.user(username);
+      final user = await widget.services.clientOf(site).user(input.username);
       await widget.services.store.logIn(user);
       if (!mounted) return;
       // Orqaga qaytish yo'q: profildan menyu orqali chiqiladi.
@@ -61,7 +65,7 @@ class _HomeScreenState extends State<HomeScreen> {
       if (!mounted) return;
       setState(() {
         _loading = false;
-        _error = context.strings.networkError(e);
+        _error = context.strings.networkError(e, site);
       });
     }
   }
@@ -174,6 +178,21 @@ class _HomeScreenState extends State<HomeScreen> {
         const SizedBox(height: 12),
         Text(strings.homeText, style: text.bodyLarge),
         const SizedBox(height: 24),
+        SegmentedButton<ChessSite>(
+          showSelectedIcon: false,
+          segments: [
+            for (final site in ChessSite.values)
+              ButtonSegment(value: site, label: Text(site.title)),
+          ],
+          selected: {_site},
+          onSelectionChanged: _loading
+              ? null
+              : (selected) => setState(() {
+                  _site = selected.single;
+                  _error = null;
+                }),
+        ),
+        const SizedBox(height: 12),
         TextField(
           controller: _controller,
           autocorrect: false,
@@ -181,7 +200,7 @@ class _HomeScreenState extends State<HomeScreen> {
           textInputAction: TextInputAction.go,
           onSubmitted: (_) => _open(),
           decoration: InputDecoration(
-            labelText: strings.usernameLabel,
+            labelText: strings.usernameLabel(_site),
             prefixIcon: const Icon(Icons.person_outline),
             errorText: _error,
           ),

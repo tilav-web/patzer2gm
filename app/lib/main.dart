@@ -19,7 +19,7 @@ Future<void> main() async {
   runApp(
     Patzer2GmApp(
       services: AppServices(
-        client: LichessClient(),
+        clients: [LichessClient(), ChessComClient()],
         engineFactory: createEngine,
         store: store,
         strongNet: await StrongNet.open(),

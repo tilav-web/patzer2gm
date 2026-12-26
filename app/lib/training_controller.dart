@@ -9,7 +9,7 @@ import 'app_services.dart';
 import 'game_analysis.dart';
 
 /// Oldin tahlil qilingan, lekin hali mashqqa aylantirilmagan o'yinlardan
-/// mashq yasaydi. Yurishlar Lichess'dan olinadi: tahlilda ular yo'q.
+/// mashq yasaydi. Yurishlar saytdan olinadi: tahlilda ular yo'q.
 Future<void> prepareTraining(AppServices services) async {
   final store = services.store;
   final user = store.user;
@@ -18,9 +18,7 @@ Future<void> prepareTraining(AppServices services) async {
   final ids = await store.gamesWithoutTraining();
   if (ids.isEmpty) return;
   try {
-    final games = await services.client.gamesByIds(
-      ids.take(LichessClient.maxIds).toList(),
-    );
+    final games = await services.clientOf(user.site).gamesByIds(ids);
     for (final game in games) {
       if (store.user != user) return;
       final saved = await store.analysis(game.id);
@@ -29,7 +27,7 @@ Future<void> prepareTraining(AppServices services) async {
       await saveMistakes(
         store,
         game: game,
-        side: game.sideOf(user.id),
+        side: game.sideOf(user.username),
         steps: steps,
         analysis: analysis,
       );

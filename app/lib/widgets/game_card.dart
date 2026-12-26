@@ -28,7 +28,7 @@ class GameCard extends StatelessWidget {
   static const _footerHeight = 46.0;
   static const _boardSize = 92.0;
 
-  final LichessGame game;
+  final ChessGame game;
 
   /// Foydalanuvchi o'ynagan tomon.
   final Side side;
@@ -190,7 +190,7 @@ class GameCard extends StatelessWidget {
 class _Result extends StatelessWidget {
   const _Result({required this.game, required this.side});
 
-  final LichessGame game;
+  final ChessGame game;
   final Side side;
 
   @override

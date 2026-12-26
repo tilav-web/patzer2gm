@@ -12,7 +12,7 @@ void main() {
     const summary = GameSummary(white: side, black: side);
 
     final store = AppStore(FileStorage(directory));
-    const user = LichessUser(id: 'tester', username: 'Tester', gameCount: 1);
+    const user = ChessProfile(username: 'Tester', gameCount: 1);
     await store.loadProfiles();
     expect(store.user, isNull);
     await store.logIn(user);

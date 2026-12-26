@@ -16,7 +16,7 @@ class FavoritesScreen extends StatefulWidget {
   });
 
   final AppServices services;
-  final LichessUser user;
+  final ChessProfile user;
 
   @override
   State<FavoritesScreen> createState() => _FavoritesScreenState();

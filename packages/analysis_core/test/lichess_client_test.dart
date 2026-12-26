@@ -47,7 +47,7 @@ void main() {
     final failed = expectLater(
       client.game('aaaaaaaa'),
       throwsA(
-        isA<LichessException>().having((e) => e.isRateLimited, '429', isTrue),
+        isA<SiteException>().having((e) => e.isRateLimited, '429', isTrue),
       ),
     );
     final game = await client.game('q7ZvsdUF');

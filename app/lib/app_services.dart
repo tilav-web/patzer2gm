@@ -9,16 +9,19 @@ import 'strong_net.dart';
 /// Ekranlar uchun umumiy xizmatlar.
 class AppServices {
   AppServices({
-    required this.client,
+    required List<SiteClient> clients,
     required EngineFactory engineFactory,
     required this.store,
     required this.strongNet,
     required this.readDevice,
-  }) : engines = EngineHost(engineFactory);
+  }) : _clients = {for (final client in clients) client.site: client},
+       engines = EngineHost(engineFactory);
 
-  final LichessClient client;
+  final Map<ChessSite, SiteClient> _clients;
   final EngineHost engines;
   final AppStore store;
   final StrongNet strongNet;
   final DeviceStatusReader readDevice;
+
+  SiteClient clientOf(ChessSite site) => _clients[site]!;
 }

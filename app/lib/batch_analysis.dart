@@ -34,10 +34,10 @@ class BatchAnalysis extends ChangeNotifier {
   static const _minMoves = 4;
 
   final AppServices services;
-  final LichessUser user;
+  final ChessProfile user;
 
   BatchState _state = BatchState.idle;
-  List<LichessGame> _queue = const [];
+  List<ChessGame> _queue = const [];
   int _total = 0;
   bool _stopping = false;
   bool _waiting = false;
@@ -52,13 +52,13 @@ class BatchAnalysis extends ChangeNotifier {
   Completer<void>? _holding;
   Completer<void>? _running;
 
-  static bool accepts(LichessGame game) =>
+  static bool accepts(ChessGame game) =>
       game.isFinished &&
       game.status != 'aborted' &&
       game.moves.length >= _minMoves &&
       GameAnalyzer.supportedVariants.contains(game.variant);
 
-  static Duration timeFor(Iterable<LichessGame> games) =>
+  static Duration timeFor(Iterable<ChessGame> games) =>
       games.fold(Duration.zero, (sum, g) => sum + _timeOf(g.moves.length + 1));
 
   static Duration _timeOf(int positions) =>
@@ -115,7 +115,7 @@ class BatchAnalysis extends ChangeNotifier {
   Future<void> _saveQueue() =>
       services.store.saveBatchQueue(user.id, _queue, total: _total);
 
-  Future<void> start(List<LichessGame> games) async {
+  Future<void> start(List<ChessGame> games) async {
     if (isRunning || games.isEmpty) return;
     _queue = games.where(accepts).take(maxGames).toList();
     _total = _queue.length;
@@ -208,7 +208,7 @@ class BatchAnalysis extends ChangeNotifier {
   }
 
   /// Tugagan o'yin navbatdan chiqadi. `null` bo'lmasa, tahlil to'xtaydi.
-  Future<BatchState?> _analyse(LichessGame game) async {
+  Future<BatchState?> _analyse(ChessGame game) async {
     final List<GameStep> steps;
     try {
       steps = replayGame(game);
@@ -227,7 +227,7 @@ class BatchAnalysis extends ChangeNotifier {
       await saveGame(
         services.store,
         game: game,
-        side: game.sideOf(user.id),
+        side: game.sideOf(user.username),
         analyzer: analyzer,
       );
     }

@@ -5,7 +5,7 @@ import 'package:dartchess/dartchess.dart';
 import 'exercise.dart';
 import 'game_replay.dart';
 import 'game_summary.dart';
-import 'lichess_game.dart';
+import 'chess_game.dart';
 import 'material.dart';
 import 'move_review.dart';
 
@@ -46,7 +46,7 @@ class PlayedGame {
   });
 
   factory PlayedGame.of({
-    required LichessGame game,
+    required ChessGame game,
     required Side side,
     required List<GameStep> steps,
     required GameSummary summary,

@@ -53,29 +53,29 @@ void main() {
 
   test("o'yin yozuvi saqlanadi", () {
     final steps = replayGame(
-      LichessGame(
+      ChessGame(
         id: 'x',
         variant: 'standard',
         speed: 'blitz',
         rated: true,
         status: 'resign',
         createdAt: DateTime.utc(2026),
-        white: const LichessPlayer(name: 'Men'),
-        black: const LichessPlayer(),
+        white: const ChessPlayer(name: 'Men'),
+        black: const ChessPlayer(),
         moves: const ['e4', 'e5', 'Nf3'],
         winner: 'black',
       ),
     );
     final record = PlayedGame.of(
-      game: LichessGame(
+      game: ChessGame(
         id: 'x',
         variant: 'standard',
         speed: 'blitz',
         rated: true,
         status: 'resign',
         createdAt: DateTime.utc(2026),
-        white: const LichessPlayer(name: 'Men'),
-        black: const LichessPlayer(),
+        white: const ChessPlayer(name: 'Men'),
+        black: const ChessPlayer(),
         moves: const [],
         winner: 'black',
       ),

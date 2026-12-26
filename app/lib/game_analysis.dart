@@ -31,7 +31,7 @@ Future<Set<String>> loadOpeningBook() async {
 /// Tahlilni, to'liq bo'lsa mashqlari va statistikasi bilan birga saqlaydi.
 Future<void> saveGame(
   AppStore store, {
-  required LichessGame game,
+  required ChessGame game,
   required Side side,
   required GameAnalyzer analyzer,
 }) async {
@@ -54,7 +54,7 @@ Future<void> saveGame(
 /// Foydalanuvchi xatolari: mashq va statistika uchun.
 Future<void> saveMistakes(
   AppStore store, {
-  required LichessGame game,
+  required ChessGame game,
   required Side side,
   required List<GameStep> steps,
   required GameAnalysis analysis,

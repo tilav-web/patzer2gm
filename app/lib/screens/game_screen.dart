@@ -28,7 +28,7 @@ class GameScreen extends StatefulWidget {
     required this.services,
   });
 
-  final LichessGame game;
+  final ChessGame game;
   final Side userSide;
   final AppServices services;
 

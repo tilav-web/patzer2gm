@@ -2,9 +2,10 @@ import 'package:dartchess/dartchess.dart' show Side;
 
 import 'mistake_stats.dart' show GameResult;
 
-/// Lichess o'yini. Faqat ilovaga kerakli maydonlar.
-class LichessGame {
-  const LichessGame({
+/// Bitta o'yin. Faqat ilovaga kerakli maydonlar, nomlari va qiymatlari
+/// Lichess'nikidek.
+class ChessGame {
+  const ChessGame({
     required this.id,
     required this.variant,
     required this.speed,
@@ -21,10 +22,10 @@ class LichessGame {
     this.clocks = const [],
   });
 
-  factory LichessGame.fromJson(Map<String, dynamic> json) {
+  factory ChessGame.fromJson(Map<String, dynamic> json) {
     final players = json['players'] as Map<String, dynamic>;
     final moves = json['moves'] as String? ?? '';
-    return LichessGame(
+    return ChessGame(
       id: json['id'] as String,
       variant: json['variant'] as String,
       speed: json['speed'] as String,
@@ -34,8 +35,8 @@ class LichessGame {
         json['createdAt'] as int,
         isUtc: true,
       ),
-      white: LichessPlayer.fromJson(players['white'] as Map<String, dynamic>),
-      black: LichessPlayer.fromJson(players['black'] as Map<String, dynamic>),
+      white: ChessPlayer.fromJson(players['white'] as Map<String, dynamic>),
+      black: ChessPlayer.fromJson(players['black'] as Map<String, dynamic>),
       moves: moves.isEmpty ? const [] : moves.split(' '),
       winner: json['winner'] as String?,
       openingName:
@@ -71,9 +72,11 @@ class LichessGame {
   final String speed;
   final bool rated;
   final String status;
+
+  /// Lichess'da boshlangan, Chess.com'da tugagan vaqti.
   final DateTime createdAt;
-  final LichessPlayer white;
-  final LichessPlayer black;
+  final ChessPlayer white;
+  final ChessPlayer black;
 
   /// SAN yozuvida.
   final List<String> moves;
@@ -100,15 +103,17 @@ class LichessGame {
       ? GameResult.win
       : GameResult.loss;
 
-  /// [userId] (kichik harflarda) o'ynagan tomon.
-  Side sideOf(String userId) =>
-      black.name?.toLowerCase() == userId ? Side.black : Side.white;
+  /// [username] o'ynagan tomon. Katta-kichik harf farqsiz.
+  Side sideOf(String username) =>
+      black.name?.toLowerCase() == username.toLowerCase()
+      ? Side.black
+      : Side.white;
 }
 
-class LichessPlayer {
-  const LichessPlayer({this.name, this.rating, this.aiLevel});
+class ChessPlayer {
+  const ChessPlayer({this.name, this.rating, this.aiLevel});
 
-  factory LichessPlayer.fromJson(Map<String, dynamic> json) => LichessPlayer(
+  factory ChessPlayer.fromJson(Map<String, dynamic> json) => ChessPlayer(
     name: (json['user'] as Map<String, dynamic>?)?['name'] as String?,
     rating: json['rating'] as int?,
     aiLevel: json['aiLevel'] as int?,

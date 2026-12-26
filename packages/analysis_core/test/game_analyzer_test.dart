@@ -6,7 +6,7 @@ import 'package:dartchess/dartchess.dart' show Side;
 import 'package:test/test.dart';
 
 void main() {
-  final game = LichessGame.fromJson(
+  final game = ChessGame.fromJson(
     jsonDecode(File('test/fixtures/q7ZvsdUF.json').readAsStringSync())
         as Map<String, dynamic>,
   );
@@ -31,7 +31,7 @@ void main() {
           jsonDecode(jsonEncode(analyzer.toJson())) as Map<String, dynamic>;
       final restored = GameAnalyzer(steps: steps, saved: saved);
       expect(view(restored.current), view(fresh));
-      expect(LichessGame.fromJson(game.toJson()).toJson(), game.toJson());
+      expect(ChessGame.fromJson(game.toJson()).toJson(), game.toJson());
       expect(await restored.run(engine, quick).isEmpty, isTrue);
       expect(engine.calls, calls);
 

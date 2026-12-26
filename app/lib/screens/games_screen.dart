@@ -24,7 +24,7 @@ class GamesScreen extends StatefulWidget {
   const GamesScreen({super.key, required this.services, required this.user});
 
   final AppServices services;
-  final LichessUser user;
+  final ChessProfile user;
 
   @override
   State<GamesScreen> createState() => _GamesScreenState();
@@ -36,7 +36,7 @@ class _GamesScreenState extends State<GamesScreen> {
   /// Mag'lubiyat kam bo'lsa, ko'pi bilan shuncha sahifa ko'riladi.
   static const _searchPages = 5;
 
-  final _games = <LichessGame>[];
+  final _games = <ChessGame>[];
   final _ids = <String>{};
   late final _batch = BatchAnalysis(
     services: widget.services,
@@ -44,19 +44,21 @@ class _GamesScreenState extends State<GamesScreen> {
   );
 
   /// Tahlil uchun belgilanganlar. Belgilash rejimida bo'lmasa `null`.
-  Set<LichessGame>? _selected;
+  Set<ChessGame>? _selected;
   bool _choosing = false;
   Future<void>? _loadingPage;
   bool _loading = false;
   bool _hasMore = true;
   String? _error;
-  late int _gameCount = widget.user.gameCount;
+  late int? _gameCount = widget.user.gameCount;
 
   @override
   void initState() {
     super.initState();
     _loadMore();
-    if (_gameCount == 0) _refreshGameCount();
+    if (_gameCount == null && widget.user.site == ChessSite.lichess) {
+      _refreshGameCount();
+    }
     prepareTraining(widget.services);
     _batch.restore();
   }
@@ -70,7 +72,9 @@ class _GamesScreenState extends State<GamesScreen> {
   /// Saqlangan profil bilan ochilganda o'yinlar soni hali noma'lum.
   Future<void> _refreshGameCount() async {
     try {
-      final user = await widget.services.client.user(widget.user.username);
+      final user = await widget.services
+          .clientOf(widget.user.site)
+          .user(widget.user.username);
       if (mounted) setState(() => _gameCount = user.gameCount);
     } on Exception {
       // Ro'yxatning o'zi xatoni ko'rsatadi.
@@ -85,6 +89,7 @@ class _GamesScreenState extends State<GamesScreen> {
       context,
       title: context.strings.logOutTitle(widget.user.username),
       text: context.strings.logOutText(
+        site: widget.user.site,
         analyses: analyses,
         exercises: store.exercises.length,
         favorites: store.favorites.length,
@@ -117,7 +122,7 @@ class _GamesScreenState extends State<GamesScreen> {
     _open(HomeScreen(services: widget.services, adding: true));
   }
 
-  Future<void> _switchTo(LichessUser user) async {
+  Future<void> _switchTo(ChessProfile user) async {
     if (user.id == widget.user.id || !await _leaveBatch()) return;
     await widget.services.store.logIn(user);
     _showCurrentProfile();
@@ -169,20 +174,21 @@ class _GamesScreenState extends State<GamesScreen> {
     );
   }
 
-  bool _canAnalyse(LichessGame game) =>
+  bool _canAnalyse(ChessGame game) =>
       BatchAnalysis.accepts(game) &&
       widget.services.store.summary(game.id) == null;
 
   /// Hali tahlil qilinmagan eng yangi o'yinlar. Yetmasa, eskiroqlari
   /// yuklanadi.
-  Future<List<LichessGame>> _findGames({required bool lossesOnly}) async {
+  Future<List<ChessGame>> _findGames({required bool lossesOnly}) async {
     for (var pages = 0; ; pages++) {
       final found = _games
           .where(
             (g) =>
                 _canAnalyse(g) &&
                 (!lossesOnly ||
-                    g.resultFor(g.sideOf(widget.user.id)) == GameResult.loss),
+                    g.resultFor(g.sideOf(widget.user.username)) ==
+                        GameResult.loss),
           )
           .take(BatchAnalysis.maxGames)
           .toList();
@@ -196,7 +202,7 @@ class _GamesScreenState extends State<GamesScreen> {
     }
   }
 
-  VoidCallback? _toggleFor(LichessGame game) {
+  VoidCallback? _toggleFor(ChessGame game) {
     final selected = _selected!;
     final isSelected = selected.contains(game);
     final isFull = selected.length == BatchAnalysis.maxGames;
@@ -223,24 +229,28 @@ class _GamesScreenState extends State<GamesScreen> {
       _error = null;
     });
     try {
-      final page = await widget.services.client.userGames(
-        widget.user.id,
-        max: _pageSize,
-        until: _games.isEmpty
-            ? null
-            : _games.last.createdAt.subtract(const Duration(milliseconds: 1)),
-      );
+      final page = await widget.services
+          .clientOf(widget.user.site)
+          .userGames(
+            widget.user.username,
+            max: _pageSize,
+            until: _games.isEmpty
+                ? null
+                : _games.last.createdAt.subtract(
+                    const Duration(milliseconds: 1),
+                  ),
+          );
       if (!mounted) return;
       setState(() {
         _games.addAll(page.where((g) => _ids.add(g.id)));
-        _hasMore = page.length == _pageSize;
+        _hasMore = page.length >= _pageSize;
       });
       await widget.services.store.loadSummaries(page.map((g) => g.id));
       if (mounted) setState(() => _loading = false);
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _error = context.strings.networkError(e);
+        _error = context.strings.networkError(e, widget.user.site);
         _loading = false;
       });
     }
@@ -391,6 +401,7 @@ class _GamesScreenState extends State<GamesScreen> {
             child: _MenuRow(
               _Avatar(user.username, radius: 16),
               user.username,
+              subtitle: user.site.title,
               selected: user.id == widget.user.id,
             ),
           ),
@@ -442,11 +453,12 @@ class _GamesScreenState extends State<GamesScreen> {
                       const Icon(Icons.expand_more, color: cream),
                     ],
                   ),
-                  if (_gameCount > 0)
-                    Text(
-                      context.strings.totalGames(_gameCount),
-                      style: const TextStyle(color: creamMuted, fontSize: 14),
-                    ),
+                  Text(
+                    context.strings.profileInfo(widget.user.site, _gameCount),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(color: creamMuted, fontSize: 14),
+                  ),
                 ],
               ),
             ),
@@ -492,10 +504,16 @@ class _GamesScreenState extends State<GamesScreen> {
 }
 
 class _MenuRow extends StatelessWidget {
-  const _MenuRow(this.leading, this.text, {this.selected = false});
+  const _MenuRow(
+    this.leading,
+    this.text, {
+    this.subtitle,
+    this.selected = false,
+  });
 
   final Widget leading;
   final String text;
+  final String? subtitle;
   final bool selected;
 
   @override
@@ -503,7 +521,22 @@ class _MenuRow extends StatelessWidget {
     children: [
       SizedBox(width: 32, child: Center(child: leading)),
       const SizedBox(width: 12),
-      Flexible(child: Text(text, overflow: TextOverflow.ellipsis)),
+      Flexible(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(text, overflow: TextOverflow.ellipsis),
+            if (subtitle case final subtitle?)
+              Text(
+                subtitle,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+              ),
+          ],
+        ),
+      ),
       if (selected) ...[
         const SizedBox(width: 8),
         Icon(Icons.check, size: 20, semanticLabel: context.strings.openProfile),

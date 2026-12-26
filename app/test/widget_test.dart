@@ -90,6 +90,43 @@ class _FakeLichess {
   );
 }
 
+/// `Tester` ning bitta o'yini bor soxta Chess.com.
+final _chessCom = MockClient((request) async {
+  const player = '/pub/player/tester';
+  return switch (request.url.path) {
+    player => http.Response(
+      '{"username":"tester","url":"https://www.chess.com/member/Tester"}',
+      200,
+    ),
+    '$player/games/archives' => http.Response(
+      '{"archives":["https://api.chess.com$player/games/2026/12"]}',
+      200,
+    ),
+    '$player/games/2026/12' => http.Response(
+      jsonEncode({
+        'games': [
+          {
+            'uuid': 'cc-1',
+            'end_time': 1797773696,
+            'rated': true,
+            'time_class': 'rapid',
+            'rules': 'chess',
+            'pgn': '1. f3 e5 2. g4 Qh4# 0-1',
+            'white': {
+              'username': 'Tester',
+              'rating': 900,
+              'result': 'checkmated',
+            },
+            'black': {'username': 'Boshqa', 'rating': 950, 'result': 'win'},
+          },
+        ],
+      }),
+      200,
+    ),
+    _ => http.Response('', 404),
+  };
+});
+
 /// `f3 e5 g4 Qh4#` uchun tayyor javoblar: 2-oq yurish qo'pol xato.
 class _FakeEngine implements ChessEngine {
   int calls = 0;
@@ -150,7 +187,10 @@ Future<Widget> _app(
   await store.loadProfiles();
   return Patzer2GmApp(
     services: AppServices(
-      client: lichess.client,
+      clients: [
+        lichess.client,
+        ChessComClient(httpClient: _chessCom),
+      ],
       engineFactory: ({netPath}) async => engine,
       store: store,
       strongNet: StrongNet(
@@ -188,7 +228,7 @@ void main() {
   testWidgets("barcha o'yinlar sahifalab yuklanadi", (tester) async {
     final lichess = _FakeLichess();
     await _openGames(tester, lichess);
-    expect(find.text("Jami: 70 ta o'yin"), findsOneWidget);
+    expect(find.text("Lichess · 70 ta o'yin"), findsOneWidget);
     expect(find.text('Raqib0 (1500)'), findsOneWidget);
     expect(find.text("G'alaba"), findsWidgets);
     expect(lichess.gameRequests, hasLength(1));
@@ -400,7 +440,7 @@ void main() {
     for (var i = 0; i < 10; i++) {
       await tester.pump(const Duration(milliseconds: 100));
     }
-    expect(find.text("Jami: 70 ta o'yin"), findsOneWidget);
+    expect(find.text("Lichess · 70 ta o'yin"), findsOneWidget);
     expect(find.byTooltip("Qo'pol xato"), findsOneWidget);
     await tester.tap(find.text('Tester (1510)').first);
     await tester.pumpAndSettle();
@@ -638,7 +678,10 @@ void main() {
     await tester.enterText(find.byType(TextField), 'yoq_odam');
     await tester.tap(find.byType(FilledButton));
     await tester.pumpAndSettle();
-    expect(find.text('Bunday foydalanuvchi topilmadi.'), findsOneWidget);
+    expect(
+      find.text("Lichess'da bunday foydalanuvchi topilmadi."),
+      findsOneWidget,
+    );
 
     await _openGames(tester, lichess);
     expect(find.text('Qayta urinish'), findsOneWidget);
@@ -783,5 +826,52 @@ void main() {
     expect(find.text('Raqib0'), findsOneWidget);
     expect(await storage.list('users/tester'), isEmpty);
     expect(await storage.list('users/tester/analyses'), isEmpty);
+  });
+
+  testWidgets('Chess.com profili', (tester) async {
+    final storage = MemoryStorage();
+    final engine = _FakeEngine();
+    await _openGames(tester, _FakeLichess(), engine: engine, storage: storage);
+    await openMenu(tester, "Profil qo'shish");
+    await tester.tap(find.text('Chess.com'));
+    await tester.pump();
+    await tester.enterText(find.byType(TextField), 'yoq_odam');
+    await tester.tap(find.byType(FilledButton));
+    await tester.pumpAndSettle();
+    expect(
+      find.text("Chess.com'da bunday foydalanuvchi topilmadi."),
+      findsOneWidget,
+    );
+
+    // Lichess tanlangan bo'lsa ham, havola qaysi saytligini bildiradi.
+    await tester.tap(find.text('Lichess'));
+    await tester.enterText(
+      find.byType(TextField),
+      'https://www.chess.com/member/Tester',
+    );
+    await tester.tap(find.byType(FilledButton));
+    await tester.pumpAndSettle();
+    expect(find.text('Chess.com'), findsOneWidget);
+    expect(find.text('Boshqa (950)'), findsOneWidget);
+    expect(find.text("Mag'lubiyat"), findsOneWidget);
+    await tester.tap(find.text('Boshqa (950)'));
+    await tester.pumpAndSettle();
+    expect(engine.calls, 8);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text('1 ta mashq tayyor'), findsOneWidget);
+
+    // Username bir xil, lekin ma'lumotlari alohida.
+    expect(await storage.list('users/chess.com@tester/analyses'), hasLength(1));
+    expect(await storage.list('users/tester/analyses'), isEmpty);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(
+      await _app(_FakeLichess(), engine: engine, storage: storage),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Boshqa (950)'), findsOneWidget);
+    await openMenu(tester, 'Lichess');
+    expect(find.text("Lichess · 70 ta o'yin"), findsOneWidget);
+    expect(find.text('Raqib0 (1500)'), findsOneWidget);
   });
 }

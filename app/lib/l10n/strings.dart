@@ -1,5 +1,5 @@
 import 'package:analysis_core/analysis_core.dart'
-    show GamePhase, LichessException, LichessPlayer;
+    show ChessPlayer, ChessSite, GamePhase, SiteException;
 import 'package:material_ui/material_ui.dart';
 
 import '../formatting.dart';
@@ -74,12 +74,13 @@ class Strings {
         : '~${(seconds / 60).ceil()} daqiqa';
   }
 
-  String networkError(Object error) => switch (error) {
-    LichessException(isNotFound: true) => 'Bunday foydalanuvchi topilmadi.',
-    LichessException(isRateLimited: true) =>
+  String networkError(Object error, ChessSite site) => switch (error) {
+    SiteException(isNotFound: true) =>
+      "${site.title}'da bunday foydalanuvchi topilmadi.",
+    SiteException(isRateLimited: true) =>
       "So'rovlar juda ko'p. Bir daqiqadan keyin qayta urinib ko'ring.",
-    LichessException(:final statusCode) => 'Lichess xatosi: $statusCode.',
-    _ => "Lichess'ga ulanib bo'lmadi. Internetni tekshiring.",
+    SiteException(:final statusCode) => '${site.title} xatosi: $statusCode.',
+    _ => "${site.title}'ga ulanib bo'lmadi. Internetni tekshiring.",
   };
 
   // Kirish sahifasi
@@ -88,9 +89,9 @@ class Strings {
   String get slogan => 'Havaskordan grossmeystergacha';
   String get homeTitle => "O'yiningizda nima xato ketganini tushuning";
   String get homeText =>
-      "Lichess o'yinlaringiz bepul tahlil qilinadi. Har bir xato oddiy "
+      "Lichess va Chess.com o'yinlaringiz bepul tahlil qilinadi. Har bir xato oddiy "
       "tilda tushuntiriladi va to'g'ri yurish doskada ko'rsatiladi.";
-  String get usernameLabel => 'Lichess username yoki havola';
+  String usernameLabel(ChessSite site) => '${site.title} username yoki havola';
   String get usernameInvalid => 'Username yoki profil havolasini kiriting.';
   String get loading => 'Yuklanmoqda...';
   String get showMyGames => "O'yinlarimni ko'rsat";
@@ -106,6 +107,7 @@ class Strings {
   String get logOutAction => 'Chiqish va tozalash';
   String logOutTitle(String username) => '$username profilidan chiqilsinmi?';
   String logOutText({
+    required ChessSite site,
     required int analyses,
     required int exercises,
     required int favorites,
@@ -114,8 +116,11 @@ class Strings {
       '${analysing ? "Hozir ketayotgan tahlil to'xtaydi. " : ''}'
       "Shu profilning qurilmadagi barcha ma'lumoti o'chadi: $analyses ta "
       "tahlil, $exercises ta mashq va $favorites ta sevimli o'yin. "
-      "Lichess'dagi o'yinlaringiz o'z joyida qoladi.";
-  String totalGames(int count) => "Jami: $count ta o'yin";
+      "${site.title}'dagi o'yinlaringiz o'z joyida qoladi.";
+
+  /// `Lichess · 120 ta o'yin`. Soni noma'lum bo'lsa, faqat sayt nomi.
+  String profileInfo(ChessSite site, int? games) =>
+      [site.title, if (games != null) "$games ta o'yin"].join(' · ');
   String get noGames => "O'yinlar yo'q.";
   String get allGamesLoaded => "Barcha o'yinlar yuklandi.";
 
@@ -131,7 +136,7 @@ class Strings {
 
   // O'yin kartasi
 
-  String playerName(LichessPlayer player) => switch (player.aiLevel) {
+  String playerName(ChessPlayer player) => switch (player.aiLevel) {
     final level? => 'Kompyuter ($level-daraja)',
     null => player.name ?? 'Anonim',
   };

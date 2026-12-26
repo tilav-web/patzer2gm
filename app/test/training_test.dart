@@ -70,9 +70,7 @@ void main() {
   }) async {
     store = AppStore(MemoryStorage());
     await store.loadProfiles();
-    await store.logIn(
-      const LichessUser(id: 'men', username: 'Men', gameCount: 1),
-    );
+    await store.logIn(const ChessProfile(username: 'Men', gameCount: 1));
     for (final e in exercises) {
       await store.saveExercises(e.gameId, [e]);
     }
@@ -84,9 +82,11 @@ void main() {
       MaterialApp(
         home: TrainingScreen(
           services: AppServices(
-            client: LichessClient(
-              httpClient: MockClient((_) async => http.Response('', 404)),
-            ),
+            clients: [
+              LichessClient(
+                httpClient: MockClient((_) async => http.Response('', 404)),
+              ),
+            ],
             engineFactory: ({netPath}) async =>
                 engines[opened++ % engines.length],
             store: store,

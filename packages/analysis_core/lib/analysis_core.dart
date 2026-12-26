@@ -1,3 +1,6 @@
+export 'src/chess_com_client.dart' show ChessComClient, parseChessComGame;
+export 'src/chess_game.dart';
+export 'src/chess_profile.dart';
 export 'src/engine.dart';
 export 'src/evaluation.dart';
 export 'src/exercise.dart';
@@ -5,9 +8,8 @@ export 'src/game_analyzer.dart';
 export 'src/game_replay.dart';
 export 'src/game_summary.dart';
 export 'src/lichess_client.dart';
-export 'src/lichess_game.dart';
-export 'src/lichess_user.dart';
 export 'src/mistake_stats.dart';
 export 'src/move_ideas.dart';
 export 'src/move_review.dart';
+export 'src/site_client.dart';
 export 'src/uci_engine.dart';

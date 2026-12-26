@@ -155,15 +155,15 @@ void main() {
 
   test('kitob faqat uzluksiz nazariya davomida amal qiladi', () async {
     final steps = replayGame(
-      LichessGame(
+      ChessGame(
         id: 'x',
         variant: 'standard',
         speed: 'blitz',
         rated: true,
         status: 'resign',
         createdAt: DateTime(2026),
-        white: const LichessPlayer(),
-        black: const LichessPlayer(),
+        white: const ChessPlayer(),
+        black: const ChessPlayer(),
         moves: const ['e4', 'e5', 'Nf3', 'Nc6'],
       ),
     );

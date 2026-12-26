@@ -11,15 +11,15 @@ import 'package:patzer2gm/batch_analysis.dart';
 import 'package:patzer2gm/device_status.dart';
 import 'package:patzer2gm/strong_net.dart';
 
-LichessGame _game(int i, {String status = 'mate'}) => LichessGame(
+ChessGame _game(int i, {String status = 'mate'}) => ChessGame(
   id: 'g$i',
   variant: 'standard',
   speed: 'blitz',
   rated: true,
   status: status,
   createdAt: DateTime.utc(2026, 1, 1 + i),
-  white: const LichessPlayer(name: 'Men'),
-  black: const LichessPlayer(name: 'Raqib'),
+  white: const ChessPlayer(name: 'Men'),
+  black: const ChessPlayer(name: 'Raqib'),
   moves: const ['f3', 'e5', 'g4', 'Qh4#'],
   winner: 'black',
 );
@@ -66,7 +66,7 @@ class _Log {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  const user = LichessUser(id: 'men', username: 'Men', gameCount: 5);
+  const user = ChessProfile(username: 'Men', gameCount: 5);
 
   Future<(BatchAnalysis, _Log)> create({
     DeviceStatus Function()? device,
@@ -79,9 +79,11 @@ void main() {
     final batch = BatchAnalysis(
       user: user,
       services: AppServices(
-        client: LichessClient(
-          httpClient: MockClient((_) async => http.Response('', 404)),
-        ),
+        clients: [
+          LichessClient(
+            httpClient: MockClient((_) async => http.Response('', 404)),
+          ),
+        ],
         engineFactory: ({netPath}) async {
           if (!hasEngine) return null;
           log.open++;
@@ -212,9 +214,7 @@ void main() {
     final store = batch.services.store;
     log.onCall = (call) async {
       if (call == 6) {
-        await store.logIn(
-          const LichessUser(id: 'boshqa', username: 'Boshqa', gameCount: 1),
-        );
+        await store.logIn(const ChessProfile(username: 'Boshqa', gameCount: 1));
       }
     };
     await batch.start([_game(1)]);

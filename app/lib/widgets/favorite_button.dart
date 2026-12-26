@@ -10,7 +10,7 @@ class FavoriteButton extends StatelessWidget {
   const FavoriteButton({super.key, required this.store, required this.game});
 
   final AppStore store;
-  final LichessGame game;
+  final ChessGame game;
 
   @override
   Widget build(BuildContext context) {

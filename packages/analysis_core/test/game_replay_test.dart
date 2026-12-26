@@ -11,7 +11,7 @@ void main() {
   ) as Map<String, dynamic>;
 
   test("butun o'yin qayta o'ynaladi", () {
-    final steps = replayGame(LichessGame.fromJson(json));
+    final steps = replayGame(ChessGame.fromJson(json));
     expect(steps, hasLength(126));
     expect(steps.first.move, isNull);
     expect(steps[1].san, 'd4');
@@ -26,7 +26,7 @@ void main() {
 
   test("nostandart boshlang'ich pozitsiyada qora boshlashi mumkin", () {
     final steps = replayGame(
-      LichessGame.fromJson({
+      ChessGame.fromJson({
         ...json,
         'variant': 'fromPosition',
         'initialFen': '4k3/4p3/8/8/8/8/4P3/4K3 b - - 0 1',
@@ -38,7 +38,7 @@ void main() {
 
   test('buzilgan yurish xato beradi', () {
     expect(
-      () => replayGame(LichessGame.fromJson({...json, 'moves': 'e4 Qh9'})),
+      () => replayGame(ChessGame.fromJson({...json, 'moves': 'e4 Qh9'})),
       throwsFormatException,
     );
   });
@@ -50,10 +50,10 @@ void main() {
       'https://lichess.org/@/Some_User-1',
       'lichess.org/@/Some_User-1/download',
     ]) {
-      expect(parseUsername(input), 'Some_User-1', reason: input);
+      expect(parseUsername(input)?.username, 'Some_User-1', reason: input);
     }
     for (final input in ['', 'a', 'ikki soz', 'https://example.com/x']) {
-      expect(parseUsername(input), isNull, reason: input);
+      expect(parseUsername(input)?.username, isNull, reason: input);
     }
   });
 }

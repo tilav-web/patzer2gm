@@ -152,24 +152,21 @@ class AppStore extends ChangeNotifier {
 
   /// Statistika uchun o'yin yozuvlari, mashqlar bilan bitta faylda.
   final _played = <String, PlayedGame>{};
-  List<LichessUser> _users = const [];
-  LichessUser? _user;
-  List<LichessGame> _favorites = const [];
+  List<ChessProfile> _users = const [];
+  ChessProfile? _user;
+  List<ChessGame> _favorites = const [];
 
   /// Qo'shilgan profillar, qo'shilish tartibida.
-  List<LichessUser> get users => _users;
+  List<ChessProfile> get users => _users;
 
   /// Ochiq profil. Hech kim kirmagan bo'lsa `null`.
-  LichessUser? get user => _user;
+  ChessProfile? get user => _user;
 
   /// Ochiq profilning sevimli o'yinlari, oxirgi qo'shilgani birinchi. O'yinning
   /// o'zi saqlanadi, shuning uchun ular internetsiz ham ochiladi.
-  List<LichessGame> get favorites => _favorites;
+  List<ChessGame> get favorites => _favorites;
 
   bool isFavorite(String gameId) => _favorites.any((g) => g.id == gameId);
-
-  static LichessUser _savedUser(String username) =>
-      LichessUser(id: username.toLowerCase(), username: username, gameCount: 0);
 
   Future<void> loadProfiles() async {
     await _migrate();
@@ -177,7 +174,9 @@ class AppStore extends ChangeNotifier {
       'users': final List<dynamic> names,
       'current': final String current,
     }) {
-      _users = [for (final name in names.whereType<String>()) _savedUser(name)];
+      _users = [
+        for (final key in names.whereType<String>()) ChessProfile.fromKey(key),
+      ];
       for (final user in _users) {
         if (user.id == current) await _open(user);
       }
@@ -207,7 +206,7 @@ class AppStore extends ChangeNotifier {
   }
 
   /// Profilni qo'shadi yoki qo'shilganiga o'tadi.
-  Future<void> logIn(LichessUser user) async {
+  Future<void> logIn(ChessProfile user) async {
     if (!_users.any((u) => u.id == user.id)) _users = [..._users, user];
     await _open(user);
     await _saveProfiles();
@@ -231,9 +230,9 @@ class AppStore extends ChangeNotifier {
     }
   }
 
-  Future<void> _open(LichessUser? user) async {
+  Future<void> _open(ChessProfile? user) async {
     final favorites = user == null
-        ? const <LichessGame>[]
+        ? const <ChessGame>[]
         : await _readFavorites(user.id);
     _user = user;
     _favorites = favorites;
@@ -244,11 +243,11 @@ class AppStore extends ChangeNotifier {
   }
 
   Future<void> _saveProfiles() => _write('profiles', {
-    'users': [for (final user in _users) user.username],
+    'users': [for (final user in _users) user.key],
     'current': _user?.id ?? '',
   });
 
-  Future<void> toggleFavorite(LichessGame game) async {
+  Future<void> toggleFavorite(ChessGame game) async {
     if (_user == null) return;
     _favorites = isFavorite(game.id)
         ? [
@@ -262,12 +261,12 @@ class AppStore extends ChangeNotifier {
     });
   }
 
-  Future<List<LichessGame>> _readFavorites(String userId) async {
+  Future<List<ChessGame>> _readFavorites(String userId) async {
     final json = await _readJson('users/$userId/favorites');
     try {
       return [
         for (final game in json?['games'] as List? ?? const [])
-          LichessGame.fromJson(game as Map<String, dynamic>),
+          ChessGame.fromJson(game as Map<String, dynamic>),
       ];
     } on TypeError {
       return const [];
@@ -492,14 +491,14 @@ class AppStore extends ChangeNotifier {
 
   /// Bir nechta o'yin tahlilining tugamagan navbati. [userId] profili ochiq
   /// bo'lmasa ham o'z papkasida turadi.
-  Future<({List<LichessGame> games, int total})?> batchQueue(
+  Future<({List<ChessGame> games, int total})?> batchQueue(
     String userId,
   ) async {
     final json = await _readJson('users/$userId/batch');
     try {
       final games = [
         for (final game in json?['games'] as List? ?? const [])
-          LichessGame.fromJson(game as Map<String, dynamic>),
+          ChessGame.fromJson(game as Map<String, dynamic>),
       ];
       if (games.isEmpty) return null;
       return (games: games, total: json!['total'] as int);
@@ -511,7 +510,7 @@ class AppStore extends ChangeNotifier {
   /// Navbat tugagan bo'lsa, [games] bo'sh.
   Future<void> saveBatchQueue(
     String userId,
-    List<LichessGame> games, {
+    List<ChessGame> games, {
     required int total,
   }) => _write('users/$userId/batch', {
     'total': total,

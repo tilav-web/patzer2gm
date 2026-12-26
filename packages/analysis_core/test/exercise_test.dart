@@ -6,15 +6,15 @@ import 'package:test/test.dart';
 
 /// `f3 e5 g4 Qh4#`: oqlarning ikkinchi yurishi qo'pol xato.
 Exercise _exercise() {
-  final game = LichessGame(
+  final game = ChessGame(
     id: 'abc',
     variant: 'standard',
     speed: 'blitz',
     rated: true,
     status: 'mate',
     createdAt: DateTime.utc(2026, 12, 1),
-    white: const LichessPlayer(name: 'Men'),
-    black: const LichessPlayer(name: 'Raqib'),
+    white: const ChessPlayer(name: 'Men'),
+    black: const ChessPlayer(name: 'Raqib'),
     moves: const ['f3', 'e5', 'g4', 'Qh4#'],
     winner: 'black',
   );

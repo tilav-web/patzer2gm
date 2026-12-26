@@ -57,7 +57,7 @@ class GameController extends ChangeNotifier {
   static const _previewDelay = Duration(milliseconds: 900);
   static const _previewPlies = 5;
 
-  final LichessGame game;
+  final ChessGame game;
   final Side userSide;
   final AppServices services;
   AppStore get _store => services.store;

@@ -6,7 +6,7 @@ import 'engine.dart';
 import 'evaluation.dart';
 import 'game_analyzer.dart';
 import 'game_replay.dart';
-import 'lichess_game.dart';
+import 'chess_game.dart';
 import 'material.dart';
 import 'move_ideas.dart';
 import 'move_review.dart';
@@ -399,7 +399,7 @@ List<Exercise> uniqueExercises(Iterable<Exercise> exercises) {
 
 /// [side] ning o'rganishga arziydigan xatolari.
 List<Exercise> findExercises({
-  required LichessGame game,
+  required ChessGame game,
   required Side side,
   required List<GameStep> steps,
   required GameAnalysis analysis,

@@ -13,7 +13,7 @@ class SelectionBar extends StatelessWidget {
     required this.onStart,
   });
 
-  final List<LichessGame> selected;
+  final List<ChessGame> selected;
   final VoidCallback onCancel;
   final VoidCallback onStart;
 

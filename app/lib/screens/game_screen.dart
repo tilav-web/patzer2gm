@@ -141,6 +141,9 @@ class _GameScreenState extends State<GameScreen> {
     );
   }
 
+  /// Izoh ostidagi grafik, jadvalning kamida uch qatori va tugmalar.
+  static const _belowDetails = 260.0;
+
   Widget _buildWide(BoxConstraints box) {
     final c = _controller;
     const padding = 16.0;
@@ -169,16 +172,18 @@ class _GameScreenState extends State<GameScreen> {
             height: height,
             child: Column(
               children: [
-                // Izoh uzun-qisqaligidan grafik va jadval joyidan siljimaydi.
-                Expanded(
-                  flex: 3,
-                  child: _buildDetails([if (!roomy) ..._buildChart()]),
-                ),
                 if (roomy) ...[
+                  // Izoh to'liq ko'rinadi, qolgan joy jadvalniki. Faqat juda
+                  // uzun izoh jadvalni butunlay siqib chiqarmaydi.
+                  ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxHeight: height - _belowDetails,
+                    ),
+                    child: _buildDetails(const []),
+                  ),
                   ..._buildChart(),
                   const SizedBox(height: 8),
                   Expanded(
-                    flex: 2,
                     child: MoveTable(
                       steps: c.steps,
                       ply: c.ply,
@@ -186,8 +191,10 @@ class _GameScreenState extends State<GameScreen> {
                       onSelect: c.goTo,
                     ),
                   ),
-                ] else
+                ] else ...[
+                  Expanded(child: _buildDetails(_buildChart())),
                   _buildStrip(),
+                ],
                 const SizedBox(height: 8),
                 _Controls(controller: c),
               ],

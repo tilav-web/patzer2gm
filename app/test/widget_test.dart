@@ -6,6 +6,8 @@ import 'package:patzer2gm/app_store.dart';
 import 'package:patzer2gm/device_status.dart';
 import 'package:patzer2gm/main.dart';
 import 'package:patzer2gm/strong_net.dart';
+import 'package:patzer2gm/widgets/coach_card.dart';
+import 'package:patzer2gm/widgets/eval_chart.dart';
 import 'package:patzer2gm/widgets/glyph_badge.dart';
 import 'package:patzer2gm/widgets/move_list.dart';
 import 'package:chessground/chessground.dart';
@@ -421,11 +423,26 @@ void main() {
           .map((a) => '${a.orig.name}${a.dest.name}'),
       ['d8h4'],
     );
-    // Grafik va jadval izoh uzunligidan siljimaydi.
-    final table = tester.getRect(find.byType(MoveTable));
+    // Izoh to'liq ko'rinadi, grafik darhol ostida, qolgan joy jadvalniki.
+    Rect rect(Type type) => tester.getRect(find.byType(type));
+    void expectNoGap() {
+      expect(
+        rect(EvalChart).top - rect(CoachCard).bottom,
+        inInclusiveRange(0, 20),
+      );
+      expect(
+        rect(MoveTable).top - rect(EvalChart).bottom,
+        inInclusiveRange(0, 20),
+      );
+    }
+
+    expectNoGap();
+    final table = rect(MoveTable);
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
     await tester.pumpAndSettle();
-    expect(tester.getRect(find.byType(MoveTable)), table);
+    expectNoGap();
+    expect(rect(MoveTable).bottom, table.bottom);
+    expect(rect(MoveTable).height, isNot(table.height));
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
     await tester.pumpAndSettle();
 

@@ -47,11 +47,12 @@ jobs:
             os: ubuntu-latest
             command: flutter build apk --release
             output: app/build/app/outputs/flutter-apk/app-release.apk
-          - target: ios
-            os: macos-latest
-            # Imzosiz: Apple akkaunti bo'lmasa ham yig'iladi.
-            command: flutter build ios --release --no-codesign
-            output: app/build/ios/iphoneos
+          # iOS hozircha yig'ilmaydi. Qaytarish uchun izohdan chiqaring.
+          # - target: ios
+          #   os: macos-latest
+          #   # Imzosiz: Apple akkaunti bo'lmasa ham yig'iladi.
+          #   command: flutter build ios --release --no-codesign
+          #   output: app/build/ios/iphoneos
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7

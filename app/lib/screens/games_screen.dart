@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:analysis_core/analysis_core.dart';
+import 'package:dartchess/dartchess.dart' show Side;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -11,6 +14,7 @@ import '../training_controller.dart';
 import '../widgets/batch_sheet.dart';
 import '../widgets/brand_mark.dart';
 import '../widgets/confirm_dialog.dart';
+import '../widgets/filter_bar.dart';
 import '../widgets/game_list.dart';
 import '../widgets/games_header.dart';
 import '../widgets/selection_bar.dart';
@@ -33,7 +37,7 @@ class GamesScreen extends StatefulWidget {
 class _GamesScreenState extends State<GamesScreen> {
   static const _pageSize = 50;
 
-  /// Mag'lubiyat kam bo'lsa, ko'pi bilan shuncha sahifa ko'riladi.
+  /// Mos o'yin uchramasa, so'ramasdan ko'pi bilan shuncha sahifa ko'riladi.
   static const _searchPages = 5;
 
   final _games = <ChessGame>[];
@@ -46,6 +50,13 @@ class _GamesScreenState extends State<GamesScreen> {
   /// Tahlil uchun belgilanganlar. Belgilash rejimida bo'lmasa `null`.
   Set<ChessGame>? _selected;
   bool _choosing = false;
+  final _search = TextEditingController();
+  final _scroll = ScrollController();
+  Timer? _searchDelay;
+  GameFilter _filter = const GameFilter();
+
+  /// Ketma-ket yuklangan, birorta ham mos o'yini yo'q sahifalar.
+  int _emptyPages = 0;
   Future<void>? _loadingPage;
   bool _loading = false;
   bool _hasMore = true;
@@ -61,12 +72,75 @@ class _GamesScreenState extends State<GamesScreen> {
     }
     prepareTraining(widget.services);
     _batch.restore();
+    widget.services.store.addListener(_onStoreChanged);
   }
 
   @override
   void dispose() {
+    widget.services.store.removeListener(_onStoreChanged);
+    _searchDelay?.cancel();
+    _search.dispose();
+    _scroll.dispose();
     _batch.dispose();
     super.dispose();
+  }
+
+  /// Yangi tahlil filtr natijasini o'zgartirishi mumkin.
+  void _onStoreChanged() {
+    if (_filter.analysed != null || _filter.sort == GameSort.lowestAccuracy) {
+      setState(() {});
+    }
+  }
+
+  GameEntry _entry(ChessGame game) {
+    final side = game.sideOf(widget.user.username);
+    return (
+      game: game,
+      side: side,
+      opponent: context.strings.playerName(
+        side == Side.white ? game.black : game.white,
+      ),
+      summary: widget.services.store.summary(game.id),
+    );
+  }
+
+  List<ChessGame> get _shown =>
+      _filter.isActive ? _filter.apply(_games.map(_entry)) : _games;
+
+  void _setFilter(GameFilter filter) {
+    // Natijalar boshidan ko'rinsin.
+    if (_scroll.hasClients) _scroll.jumpTo(0);
+    setState(() {
+      _filter = filter;
+      _emptyPages = 0;
+    });
+  }
+
+  void _clearFilter() {
+    _searchDelay?.cancel();
+    _search.clear();
+    _setFilter(const GameFilter());
+  }
+
+  /// Har harfda emas, yozish to'xtaganda qidiriladi.
+  void _onQuery(String query) {
+    _searchDelay?.cancel();
+    _searchDelay = Timer(
+      Duration(milliseconds: query.isEmpty ? 0 : 300),
+      () => _setFilter(_filter.copyWith(query: query)),
+    );
+  }
+
+  Future<void> _chooseFilter() async {
+    final filter = await showFilterSheet(
+      context,
+      filter: _filter,
+      site: widget.user.site,
+    );
+    // Oyna ochiq paytda qidiruv matni qo'llangan bo'lishi mumkin.
+    if (filter != null && mounted) {
+      _setFilter(filter.copyWith(query: _search.text));
+    }
   }
 
   /// Saqlangan profil bilan ochilganda o'yinlar soni hali noma'lum.
@@ -246,7 +320,13 @@ class _GamesScreenState extends State<GamesScreen> {
         _hasMore = page.length >= _pageSize;
       });
       await widget.services.store.loadSummaries(page.map((g) => g.id));
-      if (mounted) setState(() => _loading = false);
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _emptyPages = page.map(_entry).any(_filter.matches)
+            ? 0
+            : _emptyPages + 1;
+      });
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -258,15 +338,16 @@ class _GamesScreenState extends State<GamesScreen> {
 
   @override
   Widget build(BuildContext context) => PopScope(
-    // Belgilash paytida "orqaga" ilovadan chiqarmaydi.
-    canPop: _selected == null,
+    // Belgilash yoki qidiruv paytida "orqaga" ilovadan chiqarmaydi.
+    canPop: _selected == null && !_filter.isActive,
     onPopInvokedWithResult: (didPop, _) {
-      if (!didPop) setState(() => _selected = null);
+      if (didPop) return;
+      _selected != null ? setState(() => _selected = null) : _clearFilter();
     },
-    child: _buildPage(),
+    child: _buildPage(_shown),
   );
 
-  Widget _buildPage() => Scaffold(
+  Widget _buildPage(List<ChessGame> shown) => Scaffold(
     bottomNavigationBar: switch (_selected) {
       null => null,
       final selected => SelectionBar(
@@ -282,27 +363,52 @@ class _GamesScreenState extends State<GamesScreen> {
           child: SafeArea(
             top: false,
             child: GameList(
-              games: _games,
+              games: shown,
+              controller: _scroll,
+              byMonth: _filter.sort == GameSort.newest,
               user: widget.user,
               services: widget.services,
               selected: _selected,
               onToggle: _toggleFor,
               header: _games.isEmpty
                   ? null
-                  : _selected != null
-                  ? Text(context.strings.selectionHint(BatchAnalysis.maxGames))
-                  : GamesHeader(
-                      services: widget.services,
-                      batch: _batch,
-                      choosing: _choosing,
-                      onBatch: _startBatch,
-                      onStats: _openStats,
+                  : Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      spacing: 14,
+                      children: [
+                        if (_selected != null)
+                          Text(
+                            context.strings.selectionHint(
+                              BatchAnalysis.maxGames,
+                            ),
+                          )
+                        // Qidiruvda natijalar tepada tursin.
+                        else if (!_filter.isActive)
+                          GamesHeader(
+                            services: widget.services,
+                            batch: _batch,
+                            choosing: _choosing,
+                            onBatch: _startBatch,
+                            onStats: _openStats,
+                          ),
+                        FilterBar(
+                          key: const ValueKey('filter'),
+                          controller: _search,
+                          filter: _filter,
+                          found: shown.length,
+                          total: _games.length,
+                          onQuery: _onQuery,
+                          onChanged: _setFilter,
+                          onOptions: _chooseFilter,
+                        ),
+                      ],
                     ),
-              // Faqat ekranga yaqinlashganda quriladi.
+              // Faqat ekranga yaqinlashganda quriladi. Chegara ikki karta
+              // orasiga tushsa ham, shu oraliqcha joy qolgandek ko'rinadi.
               footer: SliverLayoutBuilder(
                 builder: (_, constraints) => SliverToBoxAdapter(
-                  child: constraints.remainingCacheExtent > 0
-                      ? _buildFooter()
+                  child: constraints.remainingCacheExtent > GameList.spacing
+                      ? _buildFooter(found: shown.isNotEmpty)
                       : const SizedBox(height: 1),
                 ),
               ),
@@ -468,7 +574,7 @@ class _GamesScreenState extends State<GamesScreen> {
     );
   }
 
-  Widget _buildFooter() {
+  Widget _buildFooter({required bool found}) {
     final Widget child;
     if (_error case final error?) {
       child = Column(
@@ -481,6 +587,24 @@ class _GamesScreenState extends State<GamesScreen> {
           ),
         ],
       );
+    } else if (_hasMore &&
+        !_loading &&
+        (_emptyPages >= _searchPages && _filter.isActive ||
+            // Yangi sahifa bunday tartibni aralashtirib yuboradi.
+            found && _filter.sort != GameSort.newest)) {
+      child = Column(
+        spacing: 8,
+        children: [
+          if (!found) Text(context.strings.noMatchesYet),
+          OutlinedButton(
+            onPressed: () {
+              _emptyPages = 0;
+              _loadMore();
+            },
+            child: Text(context.strings.searchFurther),
+          ),
+        ],
+      );
     } else if (_hasMore) {
       // Ro'yxat oxiri ko'rindi: keyingi sahifani so'raymiz.
       if (!_loading) {
@@ -489,6 +613,17 @@ class _GamesScreenState extends State<GamesScreen> {
         });
       }
       child = const CircularProgressIndicator();
+    } else if (_filter.isActive && !found && _games.isNotEmpty) {
+      child = Column(
+        spacing: 8,
+        children: [
+          Text(context.strings.noMatches),
+          OutlinedButton(
+            onPressed: _clearFilter,
+            child: Text(context.strings.clearAll),
+          ),
+        ],
+      );
     } else {
       child = Text(
         _games.isEmpty

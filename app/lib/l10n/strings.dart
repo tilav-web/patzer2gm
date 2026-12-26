@@ -1,5 +1,6 @@
 import 'package:analysis_core/analysis_core.dart'
-    show ChessPlayer, ChessSite, GamePhase, SiteException;
+    show ChessPlayer, ChessSite, GamePhase, GameResult, GameSort, SiteException;
+import 'package:dartchess/dartchess.dart' show Side;
 import 'package:material_ui/material_ui.dart';
 
 import '../formatting.dart';
@@ -55,13 +56,16 @@ class Strings {
     return '${_months[d.month - 1]} ${d.year}';
   }
 
-  /// `Bugun 17:10`, `Kecha 09:05` yoki `24-dekabr 17:10`. Yil oy sarlavhasida.
-  String day(DateTime date, {DateTime? now}) {
+  /// `Bugun 17:10`, `Kecha 09:05` yoki `24-dekabr 17:10`, [withYear] bilan
+  /// `24-dekabr 2025 17:10`.
+  String day(DateTime date, {DateTime? now, bool withYear = false}) {
     final d = date.toLocal();
     final day = switch (daysBetween(d, now ?? DateTime.now())) {
       0 => 'Bugun',
       1 => 'Kecha',
-      _ => '${d.day}-${_months[d.month - 1].toLowerCase()}',
+      _ =>
+        '${d.day}-${_months[d.month - 1].toLowerCase()}'
+            '${withYear ? ' ${d.year}' : ''}',
     };
     return '$day ${formatTime(d)}';
   }
@@ -133,6 +137,39 @@ class Strings {
   String get noFavoritesText =>
       "O'yin yonidagi yulduzchani bosing. O'yin shu yerda turadi, "
       "eski tahlillar tozalanganda ham tahlili o'chmaydi.";
+
+  // Qidirish va saralash
+
+  String get searchHint => 'Raqib yoki debyut';
+  String get clearSearch => 'Qidiruvni tozalash';
+  String get filterTooltip => 'Saralash va filtr';
+  String get removeFilter => 'Olib tashlash';
+  String get sortTitle => 'Tartib';
+  String gameSort(GameSort sort) => switch (sort) {
+    GameSort.newest => 'Avval yangilari',
+    GameSort.strongestOpponent => 'Avval kuchli raqiblar',
+    GameSort.lowestAccuracy => 'Avval aniqligi past',
+  };
+  String get resultTitle => 'Natija';
+  String gameResult(GameResult result) => switch (result) {
+    GameResult.win => won,
+    GameResult.draw => drawn,
+    GameResult.loss => lost,
+  };
+  String get sideTitle => 'Mening rangim';
+  String playedSide(Side side) => side == Side.white ? white : black;
+  String get speedTitle => "O'yin turi";
+  String get analysisTitle => 'Tahlil';
+  String analysedState(bool analysed) =>
+      analysed ? 'Tahlil qilingan' : 'Tahlil qilinmagan';
+  String get clearFilter => 'Tozalash';
+  String get applyFilter => "Ko'rsatish";
+  String foundGames(int found, int total) =>
+      "$total ta o'yin ko'rildi, $found tasi mos.";
+  String get searchFurther => "Eskiroqlarini ham ko'rish";
+  String get noMatches => "Mos o'yin topilmadi.";
+  String get noMatchesYet => "Hozircha mos o'yin topilmadi.";
+  String get clearAll => 'Qidiruv va filtrni tozalash';
 
   // O'yin kartasi
 

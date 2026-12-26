@@ -40,7 +40,9 @@ Map<String, dynamic> _game(int i) => {
 
 /// 70 ta o'yini bor soxta Lichess.
 class _FakeLichess {
-  _FakeLichess({this.moves});
+  _FakeLichess({this.moves, this.count = 70});
+
+  final int count;
 
   /// Berilsa, barcha o'yinlar shu yurishlardan iborat.
   final String? moves;
@@ -77,7 +79,7 @@ class _FakeLichess {
         if (gamesStatus != 200) return http.Response('', gamesStatus);
         final query = request.url.queryParameters;
         final until = int.parse(query['until'] ?? '9999999999999');
-        final games = [for (var i = 0; i < 70; i++) _game(i)]
+        final games = [for (var i = 0; i < count; i++) _game(i)]
             .where((g) => (g['createdAt'] as int) <= until)
             .take(int.parse(query['max']!));
         return http.Response(
@@ -267,6 +269,10 @@ void main() {
         username: 'Raqib0',
       );
       // Yonboshlagan telefonda birinchi karta pastroqda.
+      if (find.text('Tester (1510)').evaluate().isEmpty) {
+        await tester.drag(find.byType(CustomScrollView), const Offset(0, -200));
+        await tester.pump();
+      }
       await tester.ensureVisible(find.text('Tester (1510)').first);
       await tester.pumpAndSettle();
       await tester.tap(find.text('Tester (1510)').first);
@@ -826,6 +832,78 @@ void main() {
     expect(find.text('Raqib0'), findsOneWidget);
     expect(await storage.list('users/tester'), isEmpty);
     expect(await storage.list('users/tester/analyses'), isEmpty);
+  });
+
+  testWidgets("qidirish, filtr va tartib", (tester) async {
+    final lichess = _FakeLichess();
+    await _openGames(tester, lichess);
+    Future<void> settle() async {
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    // Birinchi sahifada yo'q o'yin ham topiladi.
+    await tester.ensureVisible(find.byType(TextField));
+    await tester.enterText(find.byType(TextField), 'raqib6');
+    await settle();
+    expect(find.text('Raqib6 (1500)'), findsOneWidget);
+    expect(find.text("70 ta o'yin ko'rildi, 11 tasi mos."), findsOneWidget);
+    expect(find.text('Statistika'), findsNothing);
+    expect(lichess.gameRequests, hasLength(2));
+
+    // "Orqaga" avval qidiruvni tozalaydi.
+    await tester.binding.handlePopRoute();
+    await settle();
+    expect(find.text('Statistika'), findsOneWidget);
+    expect(find.text('raqib6'), findsNothing);
+
+    // Tester hammasini yutgan.
+    await tester.ensureVisible(find.byTooltip('Saralash va filtr'));
+    await tester.tap(find.byTooltip('Saralash va filtr'));
+    await settle();
+    await tester.tap(find.widgetWithText(ChoiceChip, "Mag'lubiyat"));
+    await tester.pump();
+    await tester.tap(find.text("Ko'rsatish"));
+    await settle();
+    expect(find.text("Mos o'yin topilmadi."), findsOneWidget);
+    await tester.tap(find.widgetWithText(InputChip, "Mag'lubiyat"));
+    await settle();
+    expect(find.text('Raqib0 (1500)'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets("oyna balandligi o'zgarsa, ortiqcha sahifa yuklanmaydi", (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(411, 914);
+    addTearDown(tester.view.reset);
+    final lichess = _FakeLichess(count: 1000);
+    await _openGames(tester, lichess);
+    // Klaviatura chiqqandagidek, har bir pikselda.
+    for (var inset = 0.0; inset < 200; inset++) {
+      tester.view.viewInsets = FakeViewPadding(bottom: inset);
+      await tester.pump();
+    }
+    expect(lichess.gameRequests, hasLength(1));
+  });
+
+  testWidgets("mos o'yin bo'lmasa, qidiruv cheksiz yuklamaydi", (tester) async {
+    final lichess = _FakeLichess(count: 1000);
+    await _openGames(tester, lichess);
+    await tester.ensureVisible(find.byType(TextField));
+    await tester.enterText(find.byType(TextField), "yo'q odam");
+    for (var i = 0; i < 40; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(lichess.gameRequests, hasLength(6));
+    expect(find.text("Hozircha mos o'yin topilmadi."), findsOneWidget);
+    await tester.tap(find.text("Eskiroqlarini ham ko'rish"));
+    for (var i = 0; i < 40; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(lichess.gameRequests, hasLength(11));
   });
 
   testWidgets('Chess.com profili', (tester) async {

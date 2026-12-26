@@ -20,12 +20,21 @@ class GameList extends StatelessWidget {
     this.selected,
     this.onToggle,
     this.footer,
+    this.byMonth = true,
+    this.controller,
   });
 
   static const _maxWidth = 1200.0;
 
-  /// Yangisidan eskisiga.
+  /// Kartalar orasi.
+  static const spacing = 12.0;
+
+  /// [byMonth] bo'lsa, yangisidan eskisiga.
   final List<ChessGame> games;
+
+  /// Oylarga bo'lib, sarlavhalar bilan.
+  final bool byMonth;
+  final ScrollController? controller;
   final ChessProfile user;
   final AppServices services;
 
@@ -47,13 +56,16 @@ class GameList extends StatelessWidget {
   Widget build(BuildContext context) {
     final months = <String, List<ChessGame>>{};
     for (final game in games) {
-      (months[context.strings.month(game.createdAt)] ??= []).add(game);
+      (months[byMonth ? context.strings.month(game.createdAt) : ''] ??= []).add(
+        game,
+      );
     }
     return LayoutBuilder(
       builder: (context, box) {
         final padding = sidePadding(box.maxWidth);
         return CustomScrollView(
           key: const PageStorageKey('games'),
+          controller: controller,
           slivers: [
             if (header case final header?)
               SliverPadding(
@@ -65,11 +77,13 @@ class GameList extends StatelessWidget {
               SliverPadding(
                 padding: EdgeInsets.fromLTRB(padding, 18, padding, 10),
                 sliver: SliverToBoxAdapter(
-                  child: Text(
-                    month,
-                    style: Theme.of(context).textTheme.titleMedium
-                        ?.copyWith(fontWeight: FontWeight.w800),
-                  ),
+                  child: !byMonth
+                      ? null
+                      : Text(
+                          month,
+                          style: Theme.of(context).textTheme.titleMedium
+                              ?.copyWith(fontWeight: FontWeight.w800),
+                        ),
                 ),
               ),
               SliverPadding(
@@ -79,8 +93,8 @@ class GameList extends StatelessWidget {
                     maxCrossAxisExtent: 620,
                     mainAxisExtent: MediaQuery.textScalerOf(context)
                         .scale(GameCard.height),
-                    mainAxisSpacing: 12,
-                    crossAxisSpacing: 12,
+                    mainAxisSpacing: spacing,
+                    crossAxisSpacing: spacing,
                   ),
                   itemCount: games.length,
                   itemBuilder: (context, i) {
@@ -91,6 +105,7 @@ class GameList extends StatelessWidget {
                       side: side,
                       store: services.store,
                       selected: selected?.contains(game),
+                      showsYear: !byMonth,
                       onOpen: selected != null
                           ? onToggle!(game)
                           : () => Navigator.of(context).push(

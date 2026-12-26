@@ -97,6 +97,9 @@ class ChessGame {
   /// Halol o'yin qoidasi: faqat tugagan o'yin tahlil qilinadi.
   bool get isFinished => status != 'created' && status != 'started';
 
+  /// Bekor qilingan yoki boshlanmagan o'yinda natija yo'q.
+  bool get wasPlayed => status != 'aborted' && status != 'noStart';
+
   GameResult resultFor(Side side) => winner == null
       ? GameResult.draw
       : winner == side.name

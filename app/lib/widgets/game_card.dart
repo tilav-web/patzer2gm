@@ -21,6 +21,7 @@ class GameCard extends StatelessWidget {
     required this.store,
     required this.onOpen,
     this.selected,
+    this.showsYear = false,
   });
 
   /// Matn kattalashtirilmagandagi balandlik.
@@ -40,6 +41,9 @@ class GameCard extends StatelessWidget {
   /// O'yinlar belgilanayotgan bo'lsa, shu o'yin belgilanganmi. Aks holda
   /// `null`.
   final bool? selected;
+
+  /// Ro'yxat oylarga bo'linmagan bo'lsa, yil kartaning o'zida turadi.
+  final bool showsYear;
 
   @override
   Widget build(BuildContext context) {
@@ -165,7 +169,7 @@ class GameCard extends StatelessWidget {
                   if (game.variant != 'standard') game.variant,
                   if (!game.rated) strings.unrated,
                   strings.moveCount((game.moves.length + 1) ~/ 2),
-                  strings.day(game.createdAt),
+                  strings.day(game.createdAt, withYear: showsYear),
                 ].join(' · '),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
@@ -199,10 +203,7 @@ class _Result extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     final neutral = (colors.surfaceContainerHighest, colors.onSurface);
     final (result, (background, foreground)) = switch (game.winner) {
-      null when game.status == 'aborted' || game.status == 'noStart' => (
-        context.strings.notPlayed,
-        neutral,
-      ),
+      null when !game.wasPlayed => (context.strings.notPlayed, neutral),
       null => (context.strings.drawn, neutral),
       final winner when winner == side.name => (
         context.strings.won,

@@ -52,6 +52,7 @@ class _GamesScreenState extends State<GamesScreen> {
   bool _choosing = false;
   final _search = TextEditingController();
   final _scroll = ScrollController();
+  final _refresher = GlobalKey<RefreshIndicatorState>();
   Timer? _searchDelay;
   GameFilter _filter = const GameFilter();
 
@@ -336,6 +337,63 @@ class _GamesScreenState extends State<GamesScreen> {
     }
   }
 
+  /// Tugma yoki F5 bosilganda, pastga tortilgandagidek.
+  void _startRefresh() {
+    if (_selected != null) return;
+    if (_scroll.hasClients) _scroll.jumpTo(0);
+    _refresher.currentState?.show();
+  }
+
+  Future<void> _refresh() async {
+    // Sahifa yuklanayotgan bo'lsa, ro'yxatni ikkalasi birdan o'zgartirmasin.
+    while (_loadingPage != null) {
+      await _loadingPage;
+    }
+    if (!mounted) return;
+    await (_loadingPage = _loadNewest().whenComplete(
+      () => _loadingPage = null,
+    ));
+  }
+
+  Future<void> _loadNewest() async {
+    String message;
+    try {
+      final page = await widget.services
+          .clientOf(widget.user.site)
+          .userGames(widget.user.username, max: _pageSize);
+      if (!mounted) return;
+      await widget.services.store.loadSummaries(page.map((g) => g.id));
+      if (!mounted) return;
+      final fresh = page.where((g) => !_ids.contains(g.id)).toList();
+      final isFull = page.length >= _pageSize;
+      setState(() {
+        _error = null;
+        // Umumiy o'yin yo'q: orada yuklanmaganlari qolgan bo'lishi mumkin,
+        // shuning uchun ro'yxat boshidan yig'iladi.
+        if (fresh.length == page.length && (isFull || _games.isEmpty)) {
+          _games.clear();
+          _ids.clear();
+          _hasMore = isFull;
+          _emptyPages = 0;
+        }
+        _games
+          ..addAll(fresh)
+          ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+        _ids.addAll(fresh.map((g) => g.id));
+      });
+      if (fresh.isNotEmpty && widget.user.site == ChessSite.lichess) {
+        unawaited(_refreshGameCount());
+      }
+      message = context.strings.newGames(fresh.length);
+    } catch (e) {
+      if (!mounted) return;
+      message = context.strings.networkError(e, widget.user.site);
+    }
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+  }
+
   @override
   Widget build(BuildContext context) => PopScope(
     // Belgilash yoki qidiruv paytida "orqaga" ilovadan chiqarmaydi.
@@ -344,7 +402,10 @@ class _GamesScreenState extends State<GamesScreen> {
       if (didPop) return;
       _selected != null ? setState(() => _selected = null) : _clearFilter();
     },
-    child: _buildPage(_shown),
+    child: CallbackShortcuts(
+      bindings: {const SingleActivator(LogicalKeyboardKey.f5): _startRefresh},
+      child: Focus(autofocus: true, child: _buildPage(_shown)),
+    ),
   );
 
   Widget _buildPage(List<ChessGame> shown) => Scaffold(
@@ -362,54 +423,60 @@ class _GamesScreenState extends State<GamesScreen> {
         Expanded(
           child: SafeArea(
             top: false,
-            child: GameList(
-              games: shown,
-              controller: _scroll,
-              byMonth: _filter.sort == GameSort.newest,
-              user: widget.user,
-              services: widget.services,
-              selected: _selected,
-              onToggle: _toggleFor,
-              header: _games.isEmpty
-                  ? null
-                  : Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      spacing: 14,
-                      children: [
-                        if (_selected != null)
-                          Text(
-                            context.strings.selectionHint(
-                              BatchAnalysis.maxGames,
+            child: RefreshIndicator(
+              key: _refresher,
+              onRefresh: _refresh,
+              // Belgilash paytida ro'yxat almashib qolmasin.
+              notificationPredicate: (n) => _selected == null && n.depth == 0,
+              child: GameList(
+                games: shown,
+                controller: _scroll,
+                byMonth: _filter.sort == GameSort.newest,
+                user: widget.user,
+                services: widget.services,
+                selected: _selected,
+                onToggle: _toggleFor,
+                header: _games.isEmpty
+                    ? null
+                    : Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        spacing: 14,
+                        children: [
+                          if (_selected != null)
+                            Text(
+                              context.strings.selectionHint(
+                                BatchAnalysis.maxGames,
+                              ),
+                            )
+                          // Qidiruvda natijalar tepada tursin.
+                          else if (!_filter.isActive)
+                            GamesHeader(
+                              services: widget.services,
+                              batch: _batch,
+                              choosing: _choosing,
+                              onBatch: _startBatch,
+                              onStats: _openStats,
                             ),
-                          )
-                        // Qidiruvda natijalar tepada tursin.
-                        else if (!_filter.isActive)
-                          GamesHeader(
-                            services: widget.services,
-                            batch: _batch,
-                            choosing: _choosing,
-                            onBatch: _startBatch,
-                            onStats: _openStats,
+                          FilterBar(
+                            key: const ValueKey('filter'),
+                            controller: _search,
+                            filter: _filter,
+                            found: shown.length,
+                            total: _games.length,
+                            onQuery: _onQuery,
+                            onChanged: _setFilter,
+                            onOptions: _chooseFilter,
                           ),
-                        FilterBar(
-                          key: const ValueKey('filter'),
-                          controller: _search,
-                          filter: _filter,
-                          found: shown.length,
-                          total: _games.length,
-                          onQuery: _onQuery,
-                          onChanged: _setFilter,
-                          onOptions: _chooseFilter,
-                        ),
-                      ],
-                    ),
-              // Faqat ekranga yaqinlashganda quriladi. Chegara ikki karta
-              // orasiga tushsa ham, shu oraliqcha joy qolgandek ko'rinadi.
-              footer: SliverLayoutBuilder(
-                builder: (_, constraints) => SliverToBoxAdapter(
-                  child: constraints.remainingCacheExtent > GameList.spacing
-                      ? _buildFooter(found: shown.isNotEmpty)
-                      : const SizedBox(height: 1),
+                        ],
+                      ),
+                // Faqat ekranga yaqinlashganda quriladi. Chegara ikki karta
+                // orasiga tushsa ham, shu oraliqcha joy qolgandek ko'rinadi.
+                footer: SliverLayoutBuilder(
+                  builder: (_, constraints) => SliverToBoxAdapter(
+                    child: constraints.remainingCacheExtent > GameList.spacing
+                        ? _buildFooter(found: shown.isNotEmpty)
+                        : const SizedBox(height: 1),
+                  ),
                 ),
               ),
             ),
@@ -448,6 +515,15 @@ class _GamesScreenState extends State<GamesScreen> {
                       ),
                     ),
                     const SizedBox(width: 12),
+                    if (wide) ...[
+                      IconButton(
+                        tooltip: context.strings.refreshGames,
+                        color: cream,
+                        onPressed: _selected == null ? _startRefresh : null,
+                        icon: const Icon(Icons.refresh),
+                      ),
+                      const SizedBox(width: 8),
+                    ],
                     _buildFavoritesButton(wide: wide),
                   ],
                 ),
@@ -519,6 +595,13 @@ class _GamesScreenState extends State<GamesScreen> {
           ),
         ),
         const PopupMenuDivider(),
+        PopupMenuItem(
+          value: _startRefresh,
+          child: _MenuRow(
+            const Icon(Icons.refresh),
+            context.strings.refreshGames,
+          ),
+        ),
         PopupMenuItem(
           value: () => _open(StorageScreen(services: widget.services)),
           child: _MenuRow(const Icon(Icons.storage), context.strings.storage),

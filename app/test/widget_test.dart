@@ -50,6 +50,9 @@ class _FakeLichess {
   final exportedIds = <String>[];
   int gamesStatus = 200;
 
+  /// Ro'yxat ochilgandan keyin o'ynalgan yangi o'yinlar soni.
+  int newer = 0;
+
   late final client = LichessClient(
     httpClient: MockClient((request) async {
       final path = request.url.path;
@@ -79,7 +82,7 @@ class _FakeLichess {
         if (gamesStatus != 200) return http.Response('', gamesStatus);
         final query = request.url.queryParameters;
         final until = int.parse(query['until'] ?? '9999999999999');
-        final games = [for (var i = 0; i < count; i++) _game(i)]
+        final games = [for (var i = -newer; i < count; i++) _game(i)]
             .where((g) => (g['createdAt'] as int) <= until)
             .take(int.parse(query['max']!));
         return http.Response(
@@ -870,6 +873,55 @@ void main() {
     await tester.tap(find.widgetWithText(InputChip, "Mag'lubiyat"));
     await settle();
     expect(find.text('Raqib0 (1500)'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets("pastga tortib yangi o'yinlar yuklanadi", (tester) async {
+    final lichess = _FakeLichess(count: 1000);
+    await _openGames(tester, lichess);
+    Future<void> settle() async {
+      for (var i = 0; i < 20; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    Future<void> pull() async {
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, 400));
+      await settle();
+    }
+
+    await pull();
+    expect(find.text("Yangi o'yin yo'q."), findsOneWidget);
+    expect(lichess.gameRequests, hasLength(2));
+
+    lichess.newer = 2;
+    await pull();
+    expect(find.text("2 ta yangi o'yin qo'shildi."), findsOneWidget);
+    // Kartalar ikki ustunda: avval qator, keyin ustun.
+    double place(String name) {
+      final at = tester.getTopLeft(
+        find.text('$name (1500)', skipOffstage: false),
+      );
+      return at.dy * 1000 + at.dx;
+    }
+
+    expect(place('Raqib-2'), lessThan(place('Raqib-1')));
+    expect(place('Raqib-1'), lessThan(place('Raqib0')));
+
+    // Xatoda eski ro'yxat joyida qoladi.
+    lichess.gamesStatus = 500;
+    await pull();
+    expect(find.text('Lichess xatosi: 500.'), findsOneWidget);
+    expect(find.text('Raqib-2 (1500)', skipOffstage: false), findsOneWidget);
+    lichess.gamesStatus = 200;
+
+    // Bir sahifadan ko'p yangi o'yin: orada bo'shliq qolmaydi. F5 ham ishlaydi.
+    lichess.newer = 120;
+    await tester.sendKeyEvent(LogicalKeyboardKey.f5);
+    await settle();
+    await tester.enterText(find.byType(TextField), 'raqib-60');
+    await settle();
+    expect(find.text('Raqib-60 (1500)', skipOffstage: false), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

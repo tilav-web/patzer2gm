@@ -125,6 +125,9 @@ class Strings {
   /// `Lichess · 120 ta o'yin`. Soni noma'lum bo'lsa, faqat sayt nomi.
   String profileInfo(ChessSite site, int? games) =>
       [site.title, if (games != null) "$games ta o'yin"].join(' · ');
+  String get refreshGames => "O'yinlarni yangilash";
+  String newGames(int count) =>
+      count == 0 ? "Yangi o'yin yo'q." : "$count ta yangi o'yin qo'shildi.";
   String get noGames => "O'yinlar yo'q.";
   String get allGamesLoaded => "Barcha o'yinlar yuklandi.";
 

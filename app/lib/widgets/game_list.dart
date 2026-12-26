@@ -66,6 +66,8 @@ class GameList extends StatelessWidget {
         return CustomScrollView(
           key: const PageStorageKey('games'),
           controller: controller,
+          // O'yin kam bo'lsa ham pastga tortib yangilanadi.
+          physics: const AlwaysScrollableScrollPhysics(),
           slivers: [
             if (header case final header?)
               SliverPadding(

@@ -139,6 +139,7 @@ class EnStrings implements Strings {
     required int favorites,
     required int imported,
     required bool coach,
+    required bool friends,
     required bool analysing,
   }) =>
       '${analysing ? 'The running analysis will stop. ' : ''}'
@@ -148,6 +149,7 @@ class EnStrings implements Strings {
       '${enCount(favorites, 'favourite game')}. '
       '${imported == 0 ? '' : '${enCount(imported, 'game')} added from PGN will go too. '}'
       '${coach ? 'Your games with the coach will go too. ' : ''}'
+      "${friends ? "Opponents in your friends' style will go too. " : ''}"
       'Your games on ${site.title} '
       'stay where they are.';
 
@@ -976,6 +978,119 @@ class EnStrings implements Strings {
   static String _decimal(double value) =>
       value.toStringAsFixed(1).replaceFirst('.0', '');
 
+  // Do'st uslubidagi raqib
+
+  @override
+  String get friendsTitle => "Opponent in a friend's style";
+  @override
+  String get friendsTileText => 'Prepare for a game with a friend';
+  @override
+  String get friendsIntro =>
+      "The app learns your friend's openings and strength from their public "
+      'games. Then you can practise against an opponent who plays in their '
+      'style.';
+  @override
+  String get friendsPrivacy =>
+      'Only public games are used, and they stay on this device.';
+  @override
+  String get addFriend => 'Add a friend';
+  @override
+  String get add => 'Add';
+  @override
+  String get frequentOpponents => 'People you often play';
+  @override
+  String friendsFull(int max) =>
+      'You can keep up to $max friends. Remove one to add another.';
+  @override
+  String get noFriendGames =>
+      'This player has no public games of standard chess.';
+  @override
+  String friendStyle(String name) => 'In the style of $name';
+  @override
+  String friendBasis(int games, int mutual) =>
+      'Learned from ${enCount(games, 'public game')}'
+      '${mutual > 0 ? ', $mutual of them with you' : ''}.';
+  @override
+  String studying(int percent) => 'Learning their strength: $percent%';
+  @override
+  String get studyingNote =>
+      'You can already play: the openings are ready, and the strength is that '
+      'of an average amateur for now.';
+  @override
+  String get studyWaiting => 'Learning their strength is waiting its turn';
+  @override
+  String get studyLowBattery =>
+      'Low battery: learning their strength is paused.';
+  @override
+  String get studyFailed => 'Could not learn their strength.';
+  @override
+  String get continueStudy => 'Continue';
+  @override
+  String get likenessTitle => 'What is alike?';
+  @override
+  String get likenessOpening =>
+      'Openings: in positions from their games, the moves are their own.';
+  @override
+  String get likenessStrength =>
+      'Strength: mistakes are as frequent and as big as theirs.';
+  @override
+  String get likenessRest =>
+      'The rest is approximate: in a new position it plays like an ordinary '
+      'person of their strength, not like them.';
+  @override
+  String get coachWarns => 'Let the coach warn me';
+  @override
+  String get coachWarnsText =>
+      'If you make a mistake, the coach stops you and says so. The opponent '
+      'may well miss it.';
+  @override
+  String get weakOpenings => 'Openings they struggle with';
+  @override
+  String get weakOpeningsHint =>
+      'They score less than usual here. Try starting from this position.';
+  @override
+  String get noWeakOpenings =>
+      'No clearly weak opening found: the results are all about the same.';
+  @override
+  String weakOpening(Side side, int games, int percent) =>
+      '${side == Side.white ? 'As White' : 'As Black'} · '
+      '${enCount(games, 'game')} · $percent% of points';
+  @override
+  String get play => 'Play';
+  @override
+  String get friendPhasesHint => 'Serious mistakes per 100 of their moves';
+  @override
+  String get friendMistakes => 'What mistakes they make';
+  @override
+  String friendMistakesBasis(int moves) =>
+      'Based on ${enCount(moves, 'move')} sampled from their games';
+  @override
+  String get removeFriend => 'Remove friend';
+  @override
+  String removeFriendTitle(String name) => 'Remove $name?';
+  @override
+  String get removeFriendText =>
+      'Everything learned about them and your games against an opponent in '
+      'their style will be deleted from this device.';
+  @override
+  String friendMoved(String name, String move) => "$name's move: $move.";
+  @override
+  String friendHistory(int same, int all) => same == all
+      ? 'In their games they always play this here (${enCount(all, 'time')}).'
+      : 'In their games they played this here $same out of $all times.';
+  @override
+  String get friendImprovised =>
+      'This position never came up in their games, so the move is a guess.';
+  @override
+  String friendThinking(String name) => '$name is thinking...';
+  @override
+  String friendBeaten(String name) =>
+      'Well done! You beat an opponent in the style of $name.';
+  @override
+  String strongestReply(String move) => 'The most dangerous reply: $move.';
+
+  // Ustoz bilan o'yin
+
   @override
   String get coachGame => 'Play with a coach';
   @override
@@ -1113,6 +1228,8 @@ class EnStrings implements Strings {
   String get youTitle => 'You';
   @override
   String get meTitle => 'Me';
+  @override
+  String get opponentTitle => 'Opponent';
   @override
   String get slipNote =>
       'Your last move was a little loose, there was a better one.';

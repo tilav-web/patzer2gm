@@ -22,6 +22,7 @@ class FactorPanel extends StatelessWidget {
     required this.before,
     required this.side,
     required this.note,
+    this.isMine = true,
   });
 
   final PositionFactors now;
@@ -32,6 +33,9 @@ class FactorPanel extends StatelessWidget {
 
   /// O'zgarish nimaga nisbatan ekani.
   final String note;
+
+  /// Raqib ustozning o'zimi. Aks holda "men" deb yozilmaydi.
+  final bool isMine;
 
   @override
   Widget build(BuildContext context) {
@@ -53,7 +57,9 @@ class FactorPanel extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  context.strings.meTitle,
+                  isMine
+                      ? context.strings.meTitle
+                      : context.strings.opponentTitle,
                   style: theme.textTheme.titleSmall?.copyWith(
                     color: _readable(theirColor, theme),
                   ),

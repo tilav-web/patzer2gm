@@ -169,6 +169,7 @@ class RuStrings implements Strings {
     required int favorites,
     required int imported,
     required bool coach,
+    required bool friends,
     required bool analysing,
   }) =>
       '${analysing ? 'Текущий анализ остановится. ' : ''}'
@@ -177,6 +178,7 @@ class RuStrings implements Strings {
       '${ruCount(favorites, 'избранная партия', 'избранные партии', 'избранных партий')}. '
       '${imported == 0 ? '' : 'Партии, добавленные из PGN ($imported), тоже удалятся. '}'
       '${coach ? 'Партии с наставником тоже удалятся. ' : ''}'
+      '${friends ? 'Соперники в стиле друзей тоже удалятся. ' : ''}'
       'Ваши партии на ${site.title} останутся на месте.';
 
   @override
@@ -1012,6 +1014,121 @@ class RuStrings implements Strings {
   static String _decimal(double value) =>
       value.toStringAsFixed(1).replaceFirst('.', ',').replaceFirst(',0', '');
 
+  // Do'st uslubidagi raqib
+
+  @override
+  String get friendsTitle => 'Соперник в стиле друга';
+  @override
+  String get friendsTileText => 'Подготовьтесь к игре с другом';
+  @override
+  String get friendsIntro =>
+      'По открытым партиям друга приложение изучит дебюты и силу игры. Затем '
+      'вы сможете тренироваться с соперником, который играет в стиле друга.';
+  @override
+  String get friendsPrivacy =>
+      'Берутся только открытые партии, и они остаются на этом устройстве.';
+  @override
+  String get addFriend => 'Добавить друга';
+  @override
+  String get add => 'Добавить';
+  @override
+  String get frequentOpponents => 'С кем вы часто играете';
+  @override
+  String friendsFull(int max) =>
+      'Можно хранить не больше $max друзей. Чтобы добавить нового, удалите '
+      'кого-нибудь.';
+  @override
+  String get noFriendGames =>
+      'У этого игрока нет открытых партий в обычные шахматы.';
+  @override
+  String friendStyle(String name) => 'В стиле $name';
+  @override
+  String friendBasis(int games, int mutual) =>
+      'Изучено по открытым партиям: $games'
+      '${mutual > 0 ? ', из них с вами: $mutual' : ''}.';
+  @override
+  String studying(int percent) => 'Изучаем силу игры: $percent%';
+  @override
+  String get studyingNote =>
+      'Играть можно уже сейчас: дебюты готовы, а сила пока как у среднего '
+      'любителя.';
+  @override
+  String get studyWaiting => 'Изучение силы игры ждёт очереди';
+  @override
+  String get studyLowBattery =>
+      'Мало заряда: изучение силы игры приостановлено.';
+  @override
+  String get studyFailed => 'Не удалось изучить силу игры.';
+  @override
+  String get continueStudy => 'Продолжить';
+  @override
+  String get likenessTitle => 'В чём сходство?';
+  @override
+  String get likenessOpening =>
+      'Дебют: в позициях из партий друга повторяются те же самые ходы.';
+  @override
+  String get likenessStrength =>
+      'Сила: ошибки такие же частые и такие же крупные.';
+  @override
+  String get likenessRest =>
+      'Остальное приблизительно: в незнакомой позиции соперник играет просто '
+      'как человек такой же силы.';
+  @override
+  String get coachWarns => 'Наставник предупреждает';
+  @override
+  String get coachWarnsText =>
+      'Если вы ошибётесь, наставник остановит и скажет об этом. А соперник '
+      'может вашу ошибку и не заметить.';
+  @override
+  String get weakOpenings => 'Трудные дебюты';
+  @override
+  String get weakOpeningsHint =>
+      'Очков набрано меньше обычного. Попробуйте начать отсюда.';
+  @override
+  String get noWeakOpenings =>
+      'Явно слабых дебютов не нашлось: результаты почти одинаковые.';
+  @override
+  String weakOpening(Side side, int games, int percent) =>
+      '${side == Side.white ? 'Белыми' : 'Чёрными'} · ${_games(games)} · '
+      '$percent% очков';
+  @override
+  String get play => 'Играть';
+  @override
+  String get friendPhasesHint => 'Серьёзных ошибок на 100 ходов';
+  @override
+  String get friendMistakes => 'Какие бывают ошибки';
+  @override
+  String friendMistakesBasis(int moves) =>
+      'По выборке из партий, ходов: $moves';
+  @override
+  String get removeFriend => 'Удалить друга';
+  @override
+  String removeFriendTitle(String name) => 'Удалить $name?';
+  @override
+  String get removeFriendText =>
+      'С этого устройства удалится всё изученное и ваши партии с соперником '
+      'в этом стиле.';
+  @override
+  String friendMoved(String name, String move) => 'Ход $name: $move.';
+  @override
+  String friendHistory(int same, int all) => same == all
+      ? 'В этой позиции в партиях друга всегда так '
+            '(${ruCount(all, 'раз', 'раза', 'раз')}).'
+      : 'В этой позиции в партиях друга так было '
+            '${ruCount(same, 'раз', 'раза', 'раз')} из $all.';
+  @override
+  String get friendImprovised =>
+      'Такой позиции в партиях друга не было, поэтому ход приблизительный.';
+  @override
+  String friendThinking(String name) => '$name думает...';
+  @override
+  String friendBeaten(String name) =>
+      'Отлично! Вы победили соперника в стиле $name.';
+  @override
+  String strongestReply(String move) => 'Самый опасный ответ: $move.';
+
+  // Ustoz bilan o'yin
+
   @override
   String get coachGame => 'Игра с наставником';
   @override
@@ -1148,6 +1265,8 @@ class RuStrings implements Strings {
   String get youTitle => 'Вы';
   @override
   String get meTitle => 'Я';
+  @override
+  String get opponentTitle => 'Соперник';
   @override
   String get slipNote => 'Ваш последний ход неточный, был вариант получше.';
   @override

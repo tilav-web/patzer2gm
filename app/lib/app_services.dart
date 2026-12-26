@@ -5,6 +5,7 @@ import 'app_store.dart';
 import 'device_status.dart';
 import 'engine_factory.dart';
 import 'engine_host.dart';
+import 'friend_studies.dart';
 import 'strong_net.dart';
 
 /// Ekranlar uchun umumiy xizmatlar.
@@ -26,6 +27,14 @@ class AppServices {
   final AppSettings settings;
   final StrongNet strongNet;
   final DeviceStatusReader readDevice;
+
+  /// Ekran yopilsa ham davom etadi, shuning uchun hamma joyga bitta.
+  late final friends = FriendStudies(
+    store: store,
+    engines: engines,
+    clientOf: clientOf,
+    readDevice: readDevice,
+  );
 
   SiteClient clientOf(ChessSite site) => _clients[site]!;
 }

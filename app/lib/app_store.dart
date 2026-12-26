@@ -2,8 +2,11 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:analysis_core/analysis_core.dart';
+import 'package:dartchess/dartchess.dart' show Side;
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
+
+import 'friend.dart';
 
 /// Nomlangan matnlar ombori.
 abstract interface class TextStorage {
@@ -144,7 +147,9 @@ class AppStore extends ChangeNotifier {
 
   static const recentCount = 20;
 
-  /// Ustoz bilan tugagan o'yinlardan oxirgilari saqlanadi.
+  static const maxFriends = 5;
+
+  /// Har raqib bilan tugagan o'yinlardan oxirgilari saqlanadi.
   static const _maxCoachGames = 30;
 
   final TextStorage _storage;
@@ -161,6 +166,10 @@ class AppStore extends ChangeNotifier {
   List<ChessGame> _imported = const [];
   List<ChessGame> _coachGames = const [];
   CoachGame? _coachGame;
+  List<Friend> _friends = const [];
+
+  /// Do'st uslubidagi raqib bilan tugamagan o'yinlar, do'st bo'yicha.
+  final _friendGames = <String, CoachGame>{};
 
   /// Qo'shilgan profillar, qo'shilish tartibida.
   List<ChessProfile> get users => _users;
@@ -175,11 +184,31 @@ class AppStore extends ChangeNotifier {
   /// Ochiq profilga PGN'dan qo'shilgan o'yinlar, yangisidan eskisiga.
   List<ChessGame> get imported => _imported;
 
-  /// Ustoz bilan tugagan o'yinlar, yangisidan eskisiga.
-  List<ChessGame> get coachGames => _coachGames;
+  /// Ustoz yoki [friend] uslubidagi raqib bilan tugagan o'yinlar, yangisidan
+  /// eskisiga.
+  List<ChessGame> coachGames([ChessProfile? friend]) {
+    final name = friend == null ? null : CoachGame.botName(friend);
+    return [
+      for (final game in _coachGames)
+        if (name == null ? !_isWithFriend(game) : _opponentOf(game) == name)
+          game,
+    ];
+  }
+
+  static String? _opponentOf(ChessGame game) =>
+      (game.ownSide == Side.white ? game.black : game.white).name;
+  bool _isWithFriend(ChessGame game) =>
+      _opponentOf(game) != CoachGame(side: Side.white).opponent;
+
+  /// Uslubi o'rganilgan yoki o'rganilayotgan do'stlar. Avval [loadFriends]
+  /// chaqiriladi.
+  List<Friend> get friends => _friends;
+  Friend? friend(String id) =>
+      _friends.where((f) => f.profile.id == id).firstOrNull;
 
   /// Ustoz bilan boshlangan, lekin tugamagan o'yin. Bittasi saqlanadi.
   CoachGame? get coachGame => _coachGame;
+  CoachGame? friendGame(ChessProfile friend) => _friendGames[friend.id];
 
   bool isFavorite(String gameId) => _favorites.any((g) => g.id == gameId);
 
@@ -264,7 +293,75 @@ class AppStore extends ChangeNotifier {
     _summaries.clear();
     _training.clear();
     _played.clear();
+    _friends = const [];
+    _friendGames.clear();
     notifyListeners();
+  }
+
+  Future<void> loadFriends() async {
+    final user = _user;
+    if (user == null) return;
+    final root = _root;
+    final loaded = await Future.wait([
+      for (final entry in await _storage.list('$root/friends'))
+        _readJson('$root/friends/${entry.name}').then(Friend.tryParse),
+    ]);
+    final friends = loaded.nonNulls.toList()
+      ..sort((a, b) => a.addedAt.compareTo(b.addedAt));
+    final games = await Future.wait([
+      for (final friend in friends)
+        _readJson('$root/friend_games/${friend.profile.id}')
+            .then(CoachGame.tryParse),
+    ]);
+    // Shu orada boshqa profil ochilgan yoki do'st qo'shilgan bo'lishi mumkin.
+    if (_user != user) return;
+    for (final (i, friend) in friends.indexed) {
+      if (this.friend(friend.profile.id) != null) continue;
+      _friends = [..._friends, friend];
+      if (games[i] case final game?) _friendGames[friend.profile.id] = game;
+    }
+    notifyListeners();
+  }
+
+  /// Yangi do'stni qo'shadi yoki borini yangilaydi.
+  Future<void> saveFriend(Friend friend) async {
+    if (_user == null) return;
+    final id = friend.profile.id;
+    final isKnown = this.friend(id) != null;
+    _friends = isKnown
+        ? [for (final f in _friends) f.profile.id == id ? friend : f]
+        : [..._friends, friend];
+    notifyListeners();
+    await _write('$_root/friends/$id', friend.toJson());
+  }
+
+  /// Do'stning o'yinlari va u bilan o'ynalganlar ham o'chadi.
+  Future<void> removeFriend(ChessProfile friend) async {
+    if (_user == null) return;
+    final root = _root, played = {for (final g in coachGames(friend)) g.id};
+    _friends = [
+      for (final f in _friends)
+        if (f.profile.id != friend.id) f,
+    ];
+    _friendGames.remove(friend.id);
+    _coachGames = [
+      for (final game in _coachGames)
+        if (!played.contains(game.id)) game,
+    ];
+    notifyListeners();
+    await _delete('$root/friends/${friend.id}');
+    await _delete('$root/friend_games/${friend.id}');
+    if (played.isEmpty) return;
+    await _writeGames('$root/coach_games', _coachGames);
+    await deleteAnalyses(played);
+  }
+
+  Future<void> _delete(String name) async {
+    try {
+      await _storage.delete(name);
+    } on FileSystemException catch (e) {
+      debugPrint("O'chirib bo'lmadi: $e");
+    }
   }
 
   Future<void> _saveProfiles() => _write('profiles', {
@@ -336,7 +433,9 @@ class AppStore extends ChangeNotifier {
   Future<void> saveCoachGame(CoachGame game) async {
     final user = _user;
     if (user == null) return;
-    final root = _root;
+    final root = _root, friend = game.friend;
+    // O'chirilgan do'st bilan ochiq qolgan o'yin saqlanmaydi.
+    if (friend != null && this.friend(friend.id) == null) return;
     final isOver = game.end != null;
     // Birorta yurish qilinmagan o'yinda davom ettiradigan narsa yo'q.
     final keeps = !isOver && game.ply > game.startPly;
@@ -346,17 +445,31 @@ class AppStore extends ChangeNotifier {
       for (final g in _coachGames)
         if (g.id != game.id) g,
     ];
-    _coachGame = keeps ? game : null;
-    _coachGames = games.take(_maxCoachGames).toList();
-    notifyListeners();
-    if (keeps) {
-      await _write('$root/coach', game.toJson());
+    final counts = <String?, int>{};
+    final dropped = <ChessGame>[];
+    final kept = <ChessGame>[];
+    for (final g in games) {
+      final count = counts.update(
+        _opponentOf(g),
+        (n) => n + 1,
+        ifAbsent: () => 1,
+      );
+      (count > _maxCoachGames ? dropped : kept).add(g);
+    }
+    _coachGames = kept;
+    if (friend == null) {
+      _coachGame = keeps ? game : null;
+    } else if (keeps) {
+      _friendGames[friend.id] = game;
     } else {
-      try {
-        await _storage.delete('$root/coach');
-      } on FileSystemException catch (e) {
-        debugPrint("O'chirib bo'lmadi: $e");
-      }
+      _friendGames.remove(friend.id);
+    }
+    notifyListeners();
+    final name = friend == null ? 'coach' : 'friend_games/${friend.id}';
+    if (keeps) {
+      await _write('$root/$name', game.toJson());
+    } else {
+      await _delete('$root/$name');
     }
     if (isOver || known) {
       await _writeGames('$root/coach_games', _coachGames);
@@ -364,7 +477,7 @@ class AppStore extends ChangeNotifier {
       if (_user == user) {
         await deleteAnalyses([
           if (known) game.id,
-          for (final g in games.skip(_maxCoachGames)) g.id,
+          for (final g in dropped) g.id,
         ]);
       }
     }

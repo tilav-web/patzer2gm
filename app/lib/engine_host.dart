@@ -20,6 +20,9 @@ class EngineHost {
   Completer<void>? _allClosed;
 
   /// Fondagi ishdan dvijokni so'raydi. Bo'shatilgach tugaydi.
+  ///
+  /// Fonda bir vaqtda bitta ish bo'ladi: yangisi o'zini shu yerga yozib,
+  /// oldingisidan dvijokni so'raydi. Oldingisi esa shu joy bo'shashini kutadi.
   Future<void> Function()? background;
 
   /// Dvijok hozir ekranga kerakmi.

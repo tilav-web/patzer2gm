@@ -7,7 +7,8 @@ import '../screens/coach_screen.dart';
 import 'batch_card.dart';
 import 'training_card.dart';
 
-/// Ro'yxat tepasi: mashq, ustoz bilan o'yin, statistika va bir nechta o'yin tahlili.
+/// Ro'yxat tepasi: mashq, ustoz yoki do'st uslubidagi raqib
+/// bilan o'yin, statistika va bir nechta o'yin tahlili.
 class GamesHeader extends StatelessWidget {
   const GamesHeader({
     super.key,
@@ -16,6 +17,7 @@ class GamesHeader extends StatelessWidget {
     required this.choosing,
     required this.onBatch,
     required this.onStats,
+    required this.onFriends,
   });
 
   static const _wide = 760.0;
@@ -30,6 +32,7 @@ class GamesHeader extends StatelessWidget {
   final bool choosing;
   final VoidCallback onBatch;
   final VoidCallback onStats;
+  final VoidCallback onFriends;
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
@@ -61,6 +64,12 @@ class GamesHeader extends StatelessWidget {
             : strings.unfinishedGame,
         onTap: () => openCoach(context, services: services),
       );
+      final friends = _Tile(
+        icon: Icons.people_alt_rounded,
+        title: strings.friendsTitle,
+        text: strings.friendsTileText,
+        onTap: onFriends,
+      );
       return LayoutBuilder(
         builder: (context, box) => Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -68,16 +77,19 @@ class GamesHeader extends StatelessWidget {
             if (box.maxWidth >= _wide) ...[
               _row([(training, 1), (coach, 1)]),
               const SizedBox(height: 12),
-              _row([for (final tile in tiles) (tile, 1)]),
+              _row([
+                for (final tile in [friends, ...tiles]) (tile, 1),
+              ]),
             ] else ...[
               training,
               const SizedBox(height: 12),
-              coach,
-              const SizedBox(height: 12),
-              if (box.maxWidth >= MediaQuery.textScalerOf(context).scale(_pair))
-                _row([for (final tile in tiles) (tile, 1)])
-              else
-                Column(spacing: 12, children: tiles),
+              if (box.maxWidth >=
+                  MediaQuery.textScalerOf(context).scale(_pair)) ...[
+                _row([(coach, 1), (friends, 1)]),
+                const SizedBox(height: 12),
+                _row([for (final tile in tiles) (tile, 1)]),
+              ] else
+                Column(spacing: 12, children: [coach, friends, ...tiles]),
             ],
             if (batch.state != BatchState.idle) ...[
               const SizedBox(height: 12),

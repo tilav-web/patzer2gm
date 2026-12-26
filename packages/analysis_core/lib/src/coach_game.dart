@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:dartchess/dartchess.dart';
 
 import 'chess_game.dart';
+import 'chess_profile.dart';
 import 'engine.dart';
 import 'evaluation.dart';
 import 'exercise.dart';
@@ -164,14 +165,37 @@ class CoachVerdict {
 ///
 /// Faqat qoidalar: dvijokni chaqirish va kutish ekran tomonda.
 class CoachGame {
-  CoachGame({required this.side, List<GameStep>? start, DateTime? createdAt})
-    : steps = [
-        ...start ?? const [GameStep(position: Chess.initial)],
-      ],
-      startPly = (start?.length ?? 1) - 1,
-      createdAt = createdAt ?? DateTime.now().toUtc();
+  CoachGame({
+    required this.side,
+    List<GameStep>? start,
+    DateTime? createdAt,
+    this.friend,
+    this.warns = true,
+  }) : steps = [
+         ...start ?? const [GameStep(position: Chess.initial)],
+       ],
+       startPly = (start?.length ?? 1) - 1,
+       createdAt = createdAt ?? DateTime.now().toUtc();
 
   static const _formatVersion = 1;
+
+  /// Raqib shu odam uslubida o'ynaydi. `null` bo'lsa, to'liq kuchdagi ustoz.
+  final ChessProfile? friend;
+
+  /// Xatolar aytiladimi. Ustozning o'zi bilan o'yinda doim aytiladi.
+  final bool warns;
+
+  /// Raqibning o'yinlar ro'yxatidagi nomi. Haqiqiy odam emasligi ko'rinsin.
+  String get opponent => friend == null ? 'Stockfish' : botName(friend!);
+  static String botName(ChessProfile friend) => '${friend.username} (bot)';
+
+  /// Shu sharoitda yana bir o'yin.
+  CoachGame again() => CoachGame(
+    side: side,
+    start: steps.sublist(0, startPly + 1),
+    friend: friend,
+    warns: warns,
+  );
 
   final DateTime createdAt;
   late final String id =
@@ -296,7 +320,7 @@ class CoachGame {
     _add(verdict.current);
   }
 
-  /// Kompyuter yurishi.
+  /// Raqib yurishi yoki foydalanuvchining tekshirilmagan yurishi.
   void reply(Move move) => _add(_step(move));
 
   /// [ply] yurishdan keyingi pozitsiyaga qaytadi.
@@ -378,7 +402,7 @@ class CoachGame {
   /// Tugagan o'yin, boshqa o'yinlar kabi ochib ko'rish uchun.
   ChessGame toGame({required String username}) {
     final me = ChessPlayer(name: username);
-    const computer = ChessPlayer(name: 'Stockfish');
+    final computer = ChessPlayer(name: opponent);
     final standard = initialFen == Chess.initial.fen;
     return ChessGame(
       id: id,
@@ -414,6 +438,8 @@ class CoachGame {
       for (final MapEntry(:key, :value) in _chances.entries) '$key': value,
     },
     if (_declineTold) 'declineTold': true,
+    'friend': ?friend?.key,
+    if (!warns) 'warns': false,
     'warnings': [for (final warning in warnings) warning.toJson()],
   };
 
@@ -452,6 +478,11 @@ class CoachGame {
             createdAt,
             isUtc: true,
           ),
+          friend: switch (json['friend']) {
+            final String key => ChessProfile.fromKey(key),
+            _ => null,
+          },
+          warns: json['warns'] != false,
         );
         played.steps.skip(startPly + 1).forEach(game._add);
         game

@@ -31,7 +31,10 @@ Future<void> openCoach(
   required AppServices services,
   CoachGame? game,
 }) async {
-  if (game != null && !await _mayReplace(context, services)) return;
+  if (game != null &&
+      !await confirmNewGame(context, unfinished: services.store.coachGame)) {
+    return;
+  }
   if (!context.mounted) return;
   openWindow(
     context,
@@ -42,8 +45,28 @@ Future<void> openCoach(
   );
 }
 
-Future<bool> _mayReplace(BuildContext context, AppServices services) async {
-  if (services.store.coachGame == null) return true;
+/// [game] ni do'st uslubidagi raqib bilan ochadi, kompyuterda alohida oynada.
+void openFriendGame(
+  BuildContext context, {
+  required AppServices services,
+  required CoachGame game,
+}) {
+  final friend = game.friend!;
+  openWindow(
+    context,
+    id: 'friend-${friend.id}',
+    title: context.strings.friendStyle(friend.username),
+    screen: CoachScreen(services: services, game: game),
+    replace: true,
+  );
+}
+
+/// Tugamagan o'yin bo'lsa, u o'chishini so'raydi.
+Future<bool> confirmNewGame(
+  BuildContext context, {
+  required CoachGame? unfinished,
+}) async {
+  if (unfinished == null) return true;
   return confirm(
     context,
     title: context.strings.newGameTitle,
@@ -52,7 +75,8 @@ Future<bool> _mayReplace(BuildContext context, AppServices services) async {
   );
 }
 
-/// Ustoz bilan o'yin: avval rang tanlanadi, keyin o'yin boshlanadi.
+/// Ustoz bilan o'yin: avval rang tanlanadi, keyin o'yin boshlanadi. Do'st
+/// uslubidagi raqib bilan o'yin ham shu yerda, u doim [game] bilan ochiladi.
 class CoachScreen extends StatefulWidget {
   const CoachScreen({super.key, required this.services, this.game, this.times});
 
@@ -74,18 +98,30 @@ class _CoachScreenState extends State<CoachScreen> {
     null => null,
   };
 
+  late final PlayerModel? _friend = switch (widget.game?.friend) {
+    final friend? =>
+      widget.services.store
+              .friend(friend.id)
+              ?.model(user: widget.services.store.user) ??
+          PlayerModel(username: friend.username, games: const []),
+    null => null,
+  };
+
   CoachController _open(CoachGame game) => CoachController(
     services: widget.services,
     game: game,
     times: widget.times,
     loadBook: loadOpeningBook,
+    friend: _friend,
   );
 
   void _start(CoachGame game) => setState(() => _controller = _open(game));
 
   void _playAgain() {
     final old = _controller;
-    setState(() => _controller = null);
+    // Do'st bilan darhol yana o'sha sharoitda, ustoz bilan rang tanlanadi.
+    final again = _friend == null ? null : old?.game.again();
+    setState(() => _controller = again == null ? null : _open(again));
     old?.dispose();
   }
 
@@ -98,9 +134,12 @@ class _CoachScreenState extends State<CoachScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
-      title: Text(context.strings.coachGame),
+      title: Text(switch (_friend) {
+        final friend? => context.strings.friendStyle(friend.username),
+        null => context.strings.coachGame,
+      }),
       actions: [
-        if (_controller != null)
+        if (_controller?.game.warns ?? false)
           IconButton(
             onPressed: () => showAboutAdvantage(context),
             tooltip: context.strings.aboutAdvantage,
@@ -136,14 +175,17 @@ class _SetupState extends State<_Setup> {
   Side? _side = Side.white;
 
   Future<void> _startNew() async {
-    if (!await _mayReplace(context, widget.services) || !mounted) return;
+    final unfinished = widget.services.store.coachGame;
+    if (!await confirmNewGame(context, unfinished: unfinished) || !mounted) {
+      return;
+    }
     final side = _side ?? (math.Random().nextBool() ? Side.white : Side.black);
     widget.onStart(CoachGame(side: side));
   }
 
   void _openPast(ChessProfile user) => Navigator.of(context).push(
     MaterialPageRoute<void>(
-      builder: (_) => _PastGames(services: widget.services, user: user),
+      builder: (_) => PastGamesScreen(services: widget.services, user: user),
     ),
   );
 
@@ -153,7 +195,7 @@ class _SetupState extends State<_Setup> {
     final text = Theme.of(context).textTheme;
     final store = widget.services.store;
     final unfinished = store.coachGame;
-    final past = store.coachGames.length;
+    final past = store.coachGames().length;
     final user = store.user;
     return Center(
       child: SingleChildScrollView(
@@ -232,34 +274,46 @@ class _SetupState extends State<_Setup> {
   }
 }
 
-/// Ustoz bilan tugagan o'yinlar.
-class _PastGames extends StatefulWidget {
-  const _PastGames({required this.services, required this.user});
+/// Ustoz yoki [friend] uslubidagi raqib bilan tugagan o'yinlar.
+class PastGamesScreen extends StatefulWidget {
+  const PastGamesScreen({
+    super.key,
+    required this.services,
+    required this.user,
+    this.friend,
+  });
 
   final AppServices services;
   final ChessProfile user;
+  final ChessProfile? friend;
 
   @override
-  State<_PastGames> createState() => _PastGamesState();
+  State<PastGamesScreen> createState() => _PastGamesScreenState();
 }
 
-class _PastGamesState extends State<_PastGames> {
+class _PastGamesScreenState extends State<PastGamesScreen> {
   late final _store = widget.services.store;
+  List<ChessGame> get _games => _store.coachGames(widget.friend);
 
   @override
   void initState() {
     super.initState();
-    _store.loadSummaries(_store.coachGames.map((g) => g.id));
+    _store.loadSummaries(_games.map((g) => g.id));
   }
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(context.strings.coachGame)),
+    appBar: AppBar(
+      title: Text(switch (widget.friend) {
+        final friend? => context.strings.friendStyle(friend.username),
+        null => context.strings.coachGame,
+      }),
+    ),
     body: SafeArea(
       child: ListenableBuilder(
         listenable: _store,
         builder: (context, _) => GameList(
-          games: _store.coachGames,
+          games: _games,
           user: widget.user,
           services: widget.services,
         ),
@@ -395,11 +449,17 @@ class _GameState extends State<_Game> {
   Widget _layout(BuildContext context) => LayoutBuilder(
     builder: (context, box) {
       const padding = 12.0;
-      const barGap = 8.0;
       final wide =
           box.maxWidth >= wideBreakpoint || box.maxWidth > box.maxHeight * 1.2;
       final panelWidth = (box.maxWidth * 0.38).clamp(280.0, 460.0);
-      final barWidth = wide ? 18.0 : 10.0;
+      // Ustoz jim o'yinda baho ham ko'rinmaydi: bu haqiqiy o'yindek mashq.
+      final warns = _c.game.warns;
+      final barWidth = !warns
+          ? 0.0
+          : wide
+          ? 18.0
+          : 10.0;
+      final barGap = warns ? 8.0 : 0.0;
       final size = wide
           ? math.min(
               box.maxWidth - panelWidth - 4 * padding - barWidth - barGap,
@@ -416,7 +476,7 @@ class _GameState extends State<_Game> {
         null => null,
       };
       final explains = _c.isLineOpen || _c.phase == CoachPhase.warned;
-      final showsMap = _settings.showTerritory;
+      final showsMap = warns && _settings.showTerritory;
       final lost = _c.isLineOpen || explains && showsMap
           ? now.control.lostSince(before!.control, side)
           : SquareSet.empty;
@@ -446,22 +506,26 @@ class _GameState extends State<_Game> {
       final board = Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          EvalBar(
-            score: _c.score,
-            orientation: side,
-            height: size,
-            width: barWidth,
-          ),
-          const SizedBox(width: barGap),
+          if (warns)
+            EvalBar(
+              score: _c.score,
+              orientation: side,
+              height: size,
+              width: barWidth,
+            ),
+          SizedBox(width: barGap),
           drawing,
         ],
       );
-      final standing = _Standing(
-        score: _c.score,
-        side: side,
-        settings: _settings,
-        showsLost: lost.isNotEmpty,
-      );
+      final standing = warns
+          ? _Standing(
+              score: _c.score,
+              side: side,
+              settings: _settings,
+              showsLost: lost.isNotEmpty,
+              isMine: _c.friend == null,
+            )
+          : const SizedBox.shrink();
       final info = SingleChildScrollView(
         // Yangi matn doim boshidan ko'rinsin.
         key: ValueKey((_c.phase, _c.lineStep)),
@@ -471,14 +535,16 @@ class _GameState extends State<_Game> {
           spacing: 10,
           children: [
             _InfoCard(controller: _c, now: now, before: before),
-            FactorPanel(
-              now: now,
-              before: before,
-              side: side,
-              note: explains
-                  ? context.strings.changeSinceMistake
-                  : context.strings.changeSinceTurn,
-            ),
+            if (warns)
+              FactorPanel(
+                now: now,
+                before: before,
+                side: side,
+                isMine: _c.friend == null,
+                note: explains
+                    ? context.strings.changeSinceMistake
+                    : context.strings.changeSinceTurn,
+              ),
           ],
         ),
       );
@@ -529,12 +595,16 @@ class _Standing extends StatelessWidget {
     required this.side,
     required this.settings,
     required this.showsLost,
+    required this.isMine,
   });
 
   final Score? score;
   final Side side;
   final AppSettings settings;
   final bool showsLost;
+
+  /// Raqib ustozning o'zimi.
+  final bool isMine;
 
   @override
   Widget build(BuildContext context) {
@@ -549,7 +619,9 @@ class _Standing extends StatelessWidget {
               child: Text(
                 score == null
                     ? strings.calculating
-                    : strings.standing(Advantage.of(score, side)),
+                    : isMine
+                    ? strings.standing(Advantage.of(score, side))
+                    : strings.coach.advantage(Advantage.of(score, side)),
                 style: Theme.of(context).textTheme.titleMedium,
               ),
             ),
@@ -568,6 +640,7 @@ class _Standing extends StatelessWidget {
             child: TerritoryLegend(
               showsMap: settings.showTerritory,
               showsLost: showsLost,
+              isMine: isMine,
             ),
           ),
       ],
@@ -636,7 +709,12 @@ class _LineCard extends StatelessWidget {
               _Text(strings.yourBestReply(move))
             else ...[
               // `mat!` dan keyin nuqta ortiqcha.
-              _Text(strings.coachMoved(move).replaceFirst('!.', '!')),
+              _Text(
+                (c.friend == null
+                        ? strings.coachMoved(move)
+                        : strings.strongestReply(move))
+                    .replaceFirst('!.', '!'),
+              ),
               for (final idea in c.lineIdeas) _Text(strings.coach.myIdea(idea)),
             ],
             if (lost.isNotEmpty || taken.isNotEmpty) ...[
@@ -753,7 +831,11 @@ class _InfoCard extends StatelessWidget {
       ),
       CoachPhase.checking || CoachPhase.replying => (
         null,
-        strings.coachThinking,
+        switch (c.friend) {
+          final friend? when c.phase == CoachPhase.replying =>
+            strings.friendThinking(friend.username),
+          _ => strings.coachThinking,
+        },
         const [LinearProgressIndicator()],
       ),
       CoachPhase.warned => (
@@ -772,13 +854,21 @@ class _InfoCard extends StatelessWidget {
           _Text(switch (c.game.winner) {
             null => strings.drawText(c.game.end!),
             final winner =>
-              winner == c.game.side ? strings.youWonText : strings.youLostText,
+              winner != c.game.side
+                  ? strings.youLostText
+                  : switch (c.friend) {
+                      final friend? => strings.friendBeaten(friend.username),
+                      null => strings.youWonText,
+                    },
           }),
         ],
       ),
       CoachPhase.failed => (
         null,
-        strings.coachGame,
+        switch (c.friend) {
+          final friend? => strings.friendStyle(friend.username),
+          null => strings.coachGame,
+        },
         [_Text(strings.coachFailed)],
       ),
     };
@@ -815,7 +905,8 @@ class _InfoCard extends StatelessWidget {
             Text(
               [
                 c.game.side == Side.white ? strings.youWhite : strings.youBlack,
-                if (c.game.warnings.isNotEmpty || c.phase == CoachPhase.over)
+                if (c.game.warns &&
+                    (c.game.warnings.isNotEmpty || c.phase == CoachPhase.over))
                   strings.warningCount(c.game.warnings.length),
               ].join(' · '),
               style: theme.textTheme.bodySmall?.copyWith(
@@ -892,7 +983,22 @@ class _InfoCard extends StatelessWidget {
               ? strings.coach.warning(rejected)
               : '${strings.costlyNote} ${_chanceChange(strings, rejected)}.',
         )
-      else if (c.lastReply case (final before, final move)?) ...[
+      else if ((c.friend, c.lastReply) case (
+        final friend?,
+        (final before, final move),
+      )) ...[
+        _Text(
+          strings.friendMoved(
+            friend.username,
+            strings.coach.suggestMove(before, move),
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(switch (c.replyHistory) {
+          (same: 0, all: _) => strings.friendImprovised,
+          (:final same, :final all) => strings.friendHistory(same, all),
+        }, style: Theme.of(context).textTheme.bodySmall),
+      ] else if (c.lastReply case (final before, final move)?) ...[
         _Text(strings.coachMoved(strings.coach.suggestMove(before, move))),
         if (c.showsWhy)
           _Why(c.replyIdeas)
@@ -1013,6 +1119,7 @@ class _Actions extends StatelessWidget {
       CoachPhase.failed => [
         FilledButton(onPressed: c.retry, child: _Label(strings.tryAgain)),
       ],
+      _ when !c.game.warns => [takeBack],
       _ => [
         takeBack,
         FilledButton(

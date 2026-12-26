@@ -10,6 +10,7 @@ import '../l10n/strings.dart';
 import '../theme.dart';
 import '../widgets/mistake_charts.dart';
 import '../widgets/opening_list.dart';
+import '../widgets/section_card.dart';
 import 'opening_games_screen.dart';
 import 'training_screen.dart';
 
@@ -117,7 +118,7 @@ class StatsScreen extends StatelessWidget {
     final numbers = _buildNumbers(context, stats);
     final kinds = stats.kinds.isEmpty ? null : _buildKinds(context, stats);
     final phases = _buildPhases(context, stats);
-    final games = _Section(
+    final games = SectionCard(
       title: strings.mistakesByGame,
       child: GameMistakesChart(stats: stats),
     );
@@ -196,7 +197,7 @@ class StatsScreen extends StatelessWidget {
     final strings = context.strings;
     final kind = stats.mainWeakness ?? stats.kinds.firstOrNull?.kind;
     if (kind == null) {
-      return _Section(title: strings.noMistakes, child: const SizedBox());
+      return SectionCard(title: strings.noMistakes, child: const SizedBox());
     }
     final count = stats.kinds.firstWhere((k) => k.kind == kind).count;
     final exercises = services.store.exercisesOfKind(kind).length;
@@ -315,7 +316,7 @@ class StatsScreen extends StatelessWidget {
   Widget _buildKinds(BuildContext context, MistakeStats stats) {
     final strings = context.strings;
     final max = stats.kinds.first.count;
-    return _Section(
+    return SectionCard(
       title: strings.mistakeKinds,
       hint: strings.mistakeKindsHint,
       child: Column(
@@ -345,7 +346,7 @@ class StatsScreen extends StatelessWidget {
         },
     };
     final max = rates.values.nonNulls.fold(0.0, math.max);
-    return _Section(
+    return SectionCard(
       title: strings.phases,
       hint: strings.phasesHint,
       child: Column(
@@ -458,46 +459,6 @@ class _OpeningsState extends State<_Openings>
           ),
         );
       },
-    );
-  }
-}
-
-class _Section extends StatelessWidget {
-  const _Section({required this.title, required this.child, this.hint});
-
-  final String title;
-  final String? hint;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Text(title, style: theme.textTheme.titleMedium),
-            ),
-            if (hint case final hint?)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 2, 16, 0),
-                child: Text(
-                  hint,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ),
-            const SizedBox(height: 8),
-            child,
-          ],
-        ),
-      ),
     );
   }
 }

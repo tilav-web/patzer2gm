@@ -142,10 +142,14 @@ class TerritoryLegend extends StatelessWidget {
     super.key,
     required this.showsMap,
     required this.showsLost,
+    this.isMine = true,
   });
 
   final bool showsMap;
   final bool showsLost;
+
+  /// Raqib ustozning o'zimi. Aks holda "men" deb yozilmaydi.
+  final bool isMine;
 
   @override
   Widget build(BuildContext context) {
@@ -164,7 +168,10 @@ class TerritoryLegend extends StatelessWidget {
       children: [
         if (showsMap) ...[
           item(const ColoredBox(color: yourColor), strings.yourSquares),
-          item(const ColoredBox(color: theirColor), strings.mySquares),
+          item(
+            const ColoredBox(color: theirColor),
+            isMine ? strings.mySquares : strings.opponentTitle,
+          ),
         ],
         if (showsLost)
           item(const CustomPaint(painter: _LostSwatch()), strings.lostSquares),

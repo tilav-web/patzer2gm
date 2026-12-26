@@ -178,7 +178,9 @@ class BatchAnalysis extends ChangeNotifier {
   bool get _mustYield => _mustStop || services.engines.isBusy;
 
   Future<BatchState> _analyseAll() async {
+    final other = services.engines.background;
     services.engines.background = () => _holding?.future ?? Future.value();
+    await other?.call();
     unawaited(keepScreenOn(true));
     _book ??= await loadOpeningBook();
     while (_queue.isNotEmpty) {

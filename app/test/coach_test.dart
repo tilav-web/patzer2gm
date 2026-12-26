@@ -185,13 +185,13 @@ void main() {
     await c.insist();
     await Future<void>.delayed(const Duration(milliseconds: 5));
     expect(store.coachGame, isNull);
-    expect(store.coachGames.single.id, id);
-    expect(store.coachGames.single.moves.last, 'Qh4#');
+    expect(store.coachGames().single.id, id);
+    expect(store.coachGames().single.moves.last, 'Qh4#');
 
     c.takeBack();
     await Future<void>.delayed(const Duration(milliseconds: 5));
     expect(store.coachGame!.moves, hasLength(2));
-    expect(store.coachGames, isEmpty);
+    expect(store.coachGames(), isEmpty);
   });
 
   test("ustoz bilan o'yin tahlili mashq va statistikaga tegmaydi", () async {

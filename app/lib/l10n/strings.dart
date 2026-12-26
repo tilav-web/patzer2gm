@@ -135,6 +135,7 @@ class Strings {
     required int favorites,
     required int imported,
     required bool coach,
+    required bool friends,
     required bool analysing,
   }) =>
       '${analysing ? "Hozir ketayotgan tahlil to'xtaydi. " : ''}'
@@ -142,6 +143,7 @@ class Strings {
       "tahlil, $exercises ta mashq va $favorites ta sevimli o'yin. "
       "${imported == 0 ? '' : "PGN'dan qo'shgan $imported ta o'yiningiz ham o'chadi. "}"
       "${coach ? "Ustoz bilan o'yinlaringiz ham o'chadi. " : ''}"
+      "${friends ? "Do'st uslubidagi raqiblar ham o'chadi. " : ''}"
       "${site.title}'dagi o'yinlaringiz o'z joyida qoladi.";
 
   /// `Lichess · 120 ta o'yin`. Soni noma'lum bo'lsa, faqat sayt nomi.
@@ -692,6 +694,76 @@ class Strings {
   static String _decimal(double value) =>
       value.toStringAsFixed(1).replaceFirst('.', ',').replaceFirst(',0', '');
 
+  // Do'st uslubidagi raqib
+
+  String get friendsTitle => "Do'st uslubidagi raqib";
+  String get friendsTileText => "Do'stingizga qarshi tayyorlaning";
+  String get friendsIntro =>
+      "Do'stingizning ochiq o'yinlaridan debyutlari va kuchi o'rganiladi. "
+      "Keyin uning uslubida o'ynaydigan raqib bilan mashq qilasiz.";
+  String get friendsPrivacy =>
+      "Faqat ochiq o'yinlar olinadi va ular shu qurilmada qoladi.";
+  String get addFriend => "Do'st qo'shish";
+  String get add => "Qo'shish";
+  String get frequentOpponents => "Ko'p o'ynagan raqiblaringiz";
+  String friendsFull(int max) =>
+      "Ko'pi bilan $max ta do'st saqlanadi. Yangisi uchun birini o'chiring.";
+  String get noFriendGames =>
+      "Bu o'yinchining oddiy shaxmatdan ochiq o'yini topilmadi.";
+  String friendStyle(String name) => '$name uslubida';
+  String friendBasis(int games, int mutual) =>
+      "$games ta ochiq o'yinidan o'rganildi"
+      "${mutual > 0 ? ", $mutual tasi siz bilan" : ''}.";
+  String studying(int percent) => "Kuchi o'rganilmoqda: $percent%";
+  String get studyingNote =>
+      "Hozir ham o'ynash mumkin: debyutlari tayyor, kuchi esa hozircha "
+      "o'rtacha havaskornikidek.";
+  String get studyWaiting => "Kuchini o'rganish navbat kutmoqda";
+  String get studyLowBattery =>
+      "Zaryad kam: kuchini o'rganish to'xtab turibdi.";
+  String get studyFailed => "Kuchini o'rganib bo'lmadi.";
+  String get continueStudy => 'Davom ettirish';
+  String get likenessTitle => "Nimasi o'xshaydi?";
+  String get likenessOpening =>
+      "Debyuti: o'yinlarida uchragan holatlarda aynan o'zi qilgan yurishlar.";
+  String get likenessStrength =>
+      "Kuchi: xatolari uningdek tez-tez va uningdek katta.";
+  String get likenessRest =>
+      "Qolgani taxminiy: notanish holatda u emas, uning kuchidagi oddiy odam "
+      "o'ynagandek bo'ladi.";
+  String get coachWarns => 'Ustoz ogohlantirib tursin';
+  String get coachWarnsText =>
+      "Xato qilsangiz, ustoz to'xtatib aytadi. Raqib esa xatoyingizni "
+      "ko'rmay qolishi ham mumkin.";
+  String get weakOpenings => 'Qiynaladigan debyutlari';
+  String get weakOpeningsHint =>
+      "Odatdagidan kam ochko olgan. Shu joydan boshlab o'ynab ko'ring.";
+  String get noWeakOpenings =>
+      "Yaqqol zaif debyuti topilmadi: hammasida natijasi deyarli bir xil.";
+  String weakOpening(Side side, int games, int percent) =>
+      "${side == Side.white ? 'Oqlarda' : 'Qoralarda'} · $games ta o'yin · "
+      '$percent% ochko';
+  String get play => "O'ynash";
+  String get friendPhasesHint => 'Har 100 yurishida nechta jiddiy xato';
+  String get friendMistakes => 'Qanday xatolar qiladi';
+  String friendMistakesBasis(int moves) =>
+      "O'yinlaridan tanlab olingan $moves ta yurish bo'yicha";
+  String get removeFriend => "Do'stni o'chirish";
+  String removeFriendTitle(String name) => "$name o'chirilsinmi?";
+  String get removeFriendText =>
+      "Undan o'rganilgani va uning uslubidagi raqib bilan o'yinlaringiz shu "
+      "qurilmadan o'chadi.";
+  String friendMoved(String name, String move) => '$name yurishi: $move.';
+  String friendHistory(int same, int all) => same == all
+      ? "O'yinlarida bu holatda doim shunday yurgan ($all marta)."
+      : "O'yinlarida bu holatda $all martadan $same marta shunday yurgan.";
+  String get friendImprovised =>
+      "Bu holat o'yinlarida uchramagan, shuning uchun taxminiy yurdi.";
+  String friendThinking(String name) => "$name o'ylayapti...";
+  String friendBeaten(String name) =>
+      "Barakalla! $name uslubidagi raqibni yengdingiz.";
+  String strongestReply(String move) => 'Eng xavfli javob: $move.';
+
   // Ustoz bilan o'yin
 
   String get coachGame => "Ustoz bilan o'yin";
@@ -795,6 +867,7 @@ class Strings {
   String get meTitle => 'Men';
 
   /// O'yinni to'xtatmaydigan, lekin yaxshisi bor yurish.
+  String get opponentTitle => 'Raqib';
   String get slipNote =>
       "Oxirgi yurishingiz biroz sust bo'ldi, yaxshirog'i bor edi.";
   String get costlyNote => "Shu yerda eng ko'p yo'qotgan edingiz.";

@@ -6,6 +6,7 @@ import 'package:dartchess/dartchess.dart';
 import 'package:flutter/foundation.dart';
 
 import 'app_services.dart';
+import 'friend_studies.dart';
 
 enum CoachPhase {
   /// Foydalanuvchi yurishi kutilmoqda.
@@ -68,7 +69,8 @@ class CoachTimes {
   final Duration glance;
 }
 
-/// Ustoz bilan o'yin: dvijokni boshqaradi, qoidalar [CoachGame] da.
+/// Ustoz yoki do'st uslubidagi raqib bilan o'yin: dvijokni boshqaradi,
+/// qoidalar [CoachGame] da.
 class CoachController extends ChangeNotifier {
   CoachController({
     required this.services,
@@ -76,6 +78,7 @@ class CoachController extends ChangeNotifier {
     CoachTimes? times,
     math.Random? random,
     Future<Set<String>> Function()? loadBook,
+    this.friend,
   }) : _times = times ?? CoachTimes.ofDevice(),
        _random = random ?? math.Random() {
     loadBook?.call().then((book) => game.book = book).ignore();
@@ -87,6 +90,9 @@ class CoachController extends ChangeNotifier {
 
   final AppServices services;
   final CoachGame game;
+
+  /// Berilsa, raqib shu odamga o'xshab yuradi. Ustoz esa faqat ogohlantiradi.
+  final PlayerModel? friend;
   final CoachTimes _times;
   final math.Random _random;
 
@@ -194,6 +200,17 @@ class CoachController extends ChangeNotifier {
     return (steps[steps.length - 2].position, steps.last.move!);
   }
 
+  /// Do'st oxirgi yurishidan oldingi pozitsiyada o'zi nimalar yurgan: shu
+  /// yurishni necha marta va jami necha marta.
+  ({int same, int all}) get replyHistory {
+    final (before, move) = lastReply!;
+    final known = friend!.knownMoves(before);
+    return (
+      same: known[before.normalizeMove(move)] ?? 0,
+      all: known.values.fold(0, (sum, n) => sum + n),
+    );
+  }
+
   /// Foydalanuvchi oxirgi yurishining sababini so'radimi.
   bool get showsWhy => _why && lastReply != null;
 
@@ -259,12 +276,12 @@ class CoachController extends ChangeNotifier {
     if (game.end != null) {
       _set(CoachPhase.over);
     } else if (game.isMyTurn) {
-      _ponder();
+      if (game.warns) _ponder();
       _costly = game.declinedFrom;
       if (_costly != null) game.tellDecline();
       _set(_costly == null ? CoachPhase.thinking : CoachPhase.declined);
     } else {
-      _set(CoachPhase.checking);
+      _set(friend == null ? CoachPhase.checking : CoachPhase.replying);
       unawaited(_guard(_open));
     }
   }
@@ -276,6 +293,7 @@ class CoachController extends ChangeNotifier {
 
   /// Kompyuter foydalanuvchidan oldin yuradi.
   Future<void> _open(bool Function() isStale) async {
+    if (friend != null) return _friendReplies(isStale);
     final lines = await _analyse(
       [],
       time: _times.reply,
@@ -283,6 +301,28 @@ class CoachController extends ChangeNotifier {
     );
     if (isStale()) return;
     _reply(game.chooseReply(lines, _random));
+  }
+
+  /// Do'st o'zi shu yerda qilgan yurishini takrorlaydi, notanish joyda esa
+  /// uning kuchidagi odamdek yuradi.
+  Future<void> _friendReplies(bool Function() isStale) async {
+    final friend = this.friend!;
+    Future<Move?> choose() async {
+      final known = friend.recall(game.position, _random);
+      if (known != null) return known;
+      final lines = await _analyse(
+        [],
+        time: FriendStudies.moveTime,
+        multiPv: SkillStudy.allMoves,
+      );
+      return friend.improvise(game.steps, lines, _random);
+    }
+
+    final pause = Future<void>.delayed(_times.pause);
+    final move = await choose();
+    await pause;
+    if (isStale()) return;
+    _reply(move);
   }
 
   /// Foydalanuvchi o'ylayotganda uning pozitsiyasi oldindan hisoblanadi.
@@ -345,6 +385,11 @@ class CoachController extends ChangeNotifier {
 
   Future<void> play(Move move) async {
     if (_phase != CoachPhase.thinking || isLineOpen) return;
+    if (!game.warns) {
+      game.reply(move);
+      _continue();
+      return;
+    }
     _played = game.position.normalizeMove(move);
     _set(CoachPhase.checking);
     await _guard(_check);
@@ -397,7 +442,9 @@ class CoachController extends ChangeNotifier {
   Future<void> _accept(CoachVerdict verdict, {bool asTold = false}) async {
     final turn = _turn;
     // O'yin boshida har xil yuradi, lekin aytganini doim aynan bajaradi.
-    final reply = asTold
+    final reply = friend != null
+        ? null
+        : asTold
         ? verdict.review.replyMove
         : verdict.end == null
         ? game.chooseReply(verdict.after, _random)
@@ -412,6 +459,10 @@ class CoachController extends ChangeNotifier {
       return;
     }
     _set(CoachPhase.replying);
+    if (friend != null) {
+      await _friendReplies(() => _disposed || turn != _turn);
+      return;
+    }
     await Future<void>.delayed(_times.pause);
     if (_disposed || turn != _turn) return;
     _reply(reply);
@@ -441,7 +492,7 @@ class CoachController extends ChangeNotifier {
   Future<void> insist() async {
     final verdict = _verdict;
     if (_phase != CoachPhase.warned || verdict == null) return;
-    await _accept(verdict, asTold: true);
+    await _guard((_) => _accept(verdict, asTold: true));
   }
 
   /// Xatoning davomini xato yurishning o'zidan boshlab ko'rsatadi.
@@ -472,7 +523,7 @@ class CoachController extends ChangeNotifier {
   /// Avval qaysi dona, yana so'ralsa to'liq yurish.
   Future<void> askHelp() async {
     if (_phase == CoachPhase.warned) rethink();
-    if (_phase != CoachPhase.thinking || _help >= 2) return;
+    if (_phase != CoachPhase.thinking || _help >= 2 || !game.warns) return;
     _help++;
     notifyListeners();
     if (_known != null) return;

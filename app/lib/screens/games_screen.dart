@@ -19,6 +19,7 @@ import '../widgets/game_list.dart';
 import '../widgets/games_header.dart';
 import '../widgets/selection_bar.dart';
 import 'favorites_screen.dart';
+import 'friends_screen.dart';
 import 'home_screen.dart';
 import 'imported_screen.dart';
 import 'settings_screen.dart';
@@ -76,6 +77,7 @@ class _GamesScreenState extends State<GamesScreen> {
       _refreshGameCount();
     }
     prepareTraining(widget.services);
+    widget.services.friends.load();
     _batch.restore();
     widget.services.store.addListener(_onStoreChanged);
   }
@@ -173,7 +175,8 @@ class _GamesScreenState extends State<GamesScreen> {
         exercises: store.exercises.length,
         favorites: store.favorites.length,
         imported: store.imported.length,
-        coach: store.coachGames.isNotEmpty || store.coachGame != null,
+        coach: store.coachGames().isNotEmpty || store.coachGame != null,
+        friends: store.friends.isNotEmpty,
         analysing: _batch.isRunning,
       ),
       action: context.strings.logOutAction,
@@ -251,6 +254,10 @@ class _GamesScreenState extends State<GamesScreen> {
     }
     return [..._games.take(_statsGames), ...widget.services.store.imported];
   }
+
+  /// Tavsiya uchun raqiblar oxirgi o'yinlardan olinadi, kutib o'tirilmaydi.
+  void _openFriends() =>
+      _open(FriendsScreen(services: widget.services, recent: [..._games]));
 
   Future<void> _startBatch() async {
     final choice = await showBatchSheet(context);
@@ -493,6 +500,7 @@ class _GamesScreenState extends State<GamesScreen> {
                               choosing: _choosing,
                               onBatch: _startBatch,
                               onStats: _openStats,
+                              onFriends: _openFriends,
                             ),
                           FilterBar(
                             key: const ValueKey('filter'),

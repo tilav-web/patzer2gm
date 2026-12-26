@@ -24,6 +24,7 @@ class UciEngine implements ChessEngine {
   late final StreamSubscription<String> _output;
   void Function(String line)? _listener;
   Completer<void>? _pending;
+  bool _searching = false;
   bool _closed = false;
   bool _disposed = false;
 
@@ -84,7 +85,7 @@ class UciEngine implements ChessEngine {
       'position fen $initialFen'
       '${moves.isEmpty ? '' : ' moves ${moves.join(' ')}'}',
     );
-    await _request(
+    final done = _request(
       'go movetime ${moveTime.inMilliseconds}',
       until: 'bestmove',
       timeout: moveTime + _replyTimeout,
@@ -94,10 +95,24 @@ class UciEngine implements ChessEngine {
         }
       },
     );
+    _searching = true;
+    try {
+      await done;
+    } finally {
+      _searching = false;
+    }
     if (!lines.containsKey(1)) {
       throw const EngineException('Dvijok baho qaytarmadi');
     }
     return [for (var i = 1; lines.containsKey(i); i++) lines[i]!];
+  }
+
+  @override
+  void stop() {
+    // Qidiruvdan tashqari yuborilgan `stop` keyingisiga xalal bermasin.
+    if (!_searching || _closed) return;
+    _searching = false;
+    _send('stop');
   }
 
   @override

@@ -82,5 +82,8 @@ class _ScreenEngine implements ChessEngine {
   );
 
   @override
+  void stop() => _engine.stop();
+
+  @override
   Future<void> dispose() => _engine.dispose().whenComplete(_onClosed);
 }

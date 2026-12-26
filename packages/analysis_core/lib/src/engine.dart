@@ -17,6 +17,10 @@ abstract interface class ChessEngine {
     int multiPv = 2,
   });
 
+  /// Ketayotgan [analyse] ni vaqtidan oldin tugatadi: u shu paytgacha topgan
+  /// natijasini qaytaradi. Dvijok bo'sh bo'lsa hech narsa qilmaydi.
+  void stop();
+
   Future<void> dispose();
 }
 

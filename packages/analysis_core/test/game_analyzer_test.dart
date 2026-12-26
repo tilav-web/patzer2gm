@@ -143,6 +143,9 @@ class _Steady implements ChessEngine {
   }
 
   @override
+  void stop() {}
+
+  @override
   Future<void> dispose() async {}
 }
 
@@ -170,6 +173,9 @@ class _Engine implements ChessEngine {
       ),
     ];
   }
+
+  @override
+  void stop() {}
 
   @override
   Future<void> dispose() async {}

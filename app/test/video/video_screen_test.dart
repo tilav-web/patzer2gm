@@ -64,6 +64,9 @@ class _FakeEngine implements ChessEngine {
   }
 
   @override
+  void stop() {}
+
+  @override
   Future<void> dispose() async {}
 }
 

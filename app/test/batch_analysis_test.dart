@@ -54,6 +54,9 @@ class _Engine implements ChessEngine {
   }
 
   @override
+  void stop() {}
+
+  @override
   Future<void> dispose() async => log.open--;
 }
 

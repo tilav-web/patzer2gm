@@ -58,6 +58,9 @@ class _Engine implements ChessEngine {
       : [EngineLine(score: score!, depth: 10, pv: const [])];
 
   @override
+  void stop() {}
+
+  @override
   Future<void> dispose() async => disposed = true;
 }
 

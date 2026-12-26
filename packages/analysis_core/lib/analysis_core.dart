@@ -1,6 +1,7 @@
 export 'src/chess_com_client.dart' show ChessComClient, parseChessComGame;
 export 'src/chess_game.dart';
 export 'src/chess_profile.dart';
+export 'src/coach_game.dart';
 export 'src/engine.dart';
 export 'src/evaluation.dart';
 export 'src/exercise.dart';

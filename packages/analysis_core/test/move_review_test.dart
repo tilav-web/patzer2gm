@@ -245,5 +245,8 @@ class _FlatEngine implements ChessEngine {
   }) async => [line(0, 'a2a3')];
 
   @override
+  void stop() {}
+
+  @override
   Future<void> dispose() async {}
 }

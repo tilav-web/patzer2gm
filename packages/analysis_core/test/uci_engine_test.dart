@@ -45,6 +45,45 @@ void main() {
     expect(closed, 1);
   });
 
+  test("stop qidiruvni tugatadi, bo'sh dvijokka yuborilmaydi", () async {
+    final output = StreamController<String>.broadcast();
+    final sent = <String>[];
+    final engine = await UciEngine.connect(
+      output.stream,
+      send: (line) {
+        sent.add(line);
+        final reply = switch (line.split(' ').first) {
+          'uci' => ['uciok'],
+          'isready' => ['readyok'],
+          'go' => ['info depth 9 multipv 1 score cp 30 pv e2e4'],
+          'stop' => ['bestmove e2e4'],
+          _ => const <String>[],
+        };
+        reply.forEach(output.add);
+      },
+      close: () async {},
+    );
+    engine.stop();
+    expect(sent, isNot(contains('stop')));
+
+    final search = engine.analyse(
+      initialFen: Chess.initial.fen,
+      moves: const [],
+      turn: Side.white,
+      moveTime: const Duration(minutes: 1),
+    );
+    await Future<void>.delayed(Duration.zero);
+    engine
+      ..stop()
+      ..stop();
+    expect((await search).single.pv, ['e2e4']);
+    expect(sent.where((s) => s == 'stop'), hasLength(1));
+    engine.stop();
+    expect(sent.where((s) => s == 'stop'), hasLength(1));
+    await engine.dispose();
+    engine.stop();
+  });
+
   test('javob bermagan dvijok ham yopiladi', () async {
     var closed = false;
     await expectLater(

@@ -113,7 +113,7 @@ class MoveReview {
   final MoveGlyph glyph;
   final bool isBest;
 
-  /// Faqat xato yurishlar uchun.
+  /// Odatda faqat xato yurishlar uchun.
   final MoveReason? reason;
 
   /// Yutish ehtimoli eng yaxshi yurishdagidan qancha kam, foiz punkti.
@@ -149,6 +149,7 @@ const _sacrifice = 2;
 /// [before] va [after] shu pozitsiyalarning dvijok natijalari. O'yin tugagan
 /// pozitsiyada [after] bitta, davomsiz qatordan iborat. [opponentGlyph]
 /// raqibning oldingi yurishi bahosi, [inBook] yurish debyut nazariyasida bormi.
+/// [explainAlways] bo'lsa, xato hisoblanmagan yurishning ham sababi topiladi.
 MoveReview reviewMove({
   required GameStep previous,
   required GameStep current,
@@ -156,6 +157,7 @@ MoveReview reviewMove({
   required List<EngineLine> after,
   MoveGlyph? opponentGlyph,
   bool inBook = false,
+  bool explainAlways = false,
 }) {
   final position = previous.position;
   final mover = position.turn;
@@ -218,7 +220,7 @@ MoveReview reviewMove({
     };
   }
 
-  final reason = glyph.isError
+  final reason = glyph.isError || explainAlways && !isBest
       ? _explainError(
           position: position,
           current: current,

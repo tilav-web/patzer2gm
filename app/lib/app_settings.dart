@@ -59,6 +59,10 @@ class AppSettings extends ChangeNotifier {
   bool get autoAnalyse => _values['autoAnalyse'] != false;
   set autoAnalyse(bool value) => _set('autoAnalyse', value);
 
+  /// Ustoz bilan o'yinda doska kim nazorat qilishiga qarab bo'yaladi.
+  bool get showTerritory => _values['showTerritory'] == true;
+  set showTerritory(bool value) => _set('showTerritory', value);
+
   /// Faqat kompyuterda.
   EnginePower get enginePower =>
       _choice('enginePower', EnginePower.values) ?? EnginePower.normal;

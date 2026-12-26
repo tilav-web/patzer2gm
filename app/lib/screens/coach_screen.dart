@@ -3,18 +3,24 @@ import 'dart:math' as math;
 import 'package:analysis_core/analysis_core.dart';
 import 'package:chessground/chessground.dart';
 import 'package:dartchess/dartchess.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../app_services.dart';
+import '../app_settings.dart';
 import '../coach_controller.dart';
+import '../l10n/coach_strings.dart';
 import '../l10n/strings.dart';
 import '../theme.dart';
 import '../widgets/confirm_dialog.dart';
 import '../widgets/drawing_board.dart';
+import '../widgets/eval_bar.dart';
+import '../widgets/factor_panel.dart';
 import '../widgets/game_board.dart';
 import '../widgets/game_list.dart';
 import '../widgets/glyph_badge.dart';
 import '../widgets/idea_text.dart';
+import '../widgets/territory.dart';
 
 /// [game] ni ustoz bilan o'ynashni boshlaydi. Tugamagan o'yin bo'lsa, u
 /// o'chishini oldin so'raydi.
@@ -85,7 +91,17 @@ class _CoachScreenState extends State<CoachScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(context.strings.coachGame)),
+    appBar: AppBar(
+      title: Text(context.strings.coachGame),
+      actions: [
+        if (_controller != null)
+          IconButton(
+            onPressed: () => showAboutAdvantage(context),
+            tooltip: context.strings.aboutAdvantage,
+            icon: const Icon(Icons.info_outline),
+          ),
+      ],
+    ),
     body: SafeArea(
       child: switch (_controller) {
         null => _Setup(services: widget.services, onStart: _start),
@@ -260,6 +276,7 @@ class _GameState extends State<_Game> {
   late final _board = ChessboardController(game: _game());
 
   CoachController get _c => widget.controller;
+  AppSettings get _settings => _c.services.settings;
 
   @override
   void initState() {
@@ -278,7 +295,7 @@ class _GameState extends State<_Game> {
 
   GameData _game() {
     final GameStep(:position, :move) = _c.board;
-    final mine = _c.phase == CoachPhase.thinking;
+    final mine = _c.phase == CoachPhase.thinking && !_c.isLineOpen;
     return GameData(
       fen: position.fen,
       lastMove: move,
@@ -296,6 +313,17 @@ class _GameState extends State<_Game> {
   }
 
   Set<Shape> _shapes() {
+    if (_c.lineStep case final step?) {
+      final line = _c.punishment!;
+      final GameStep(:move, :mover) = line.steps[step];
+      final before = line.before(step);
+      return {
+        if (step == 0)
+          glyphShape(shownTarget(before, move!), _c.mistake!.glyph)
+        else if (mover != _c.game.side)
+          ...ideaArrows(_c.lineIdeas),
+      };
+    }
     if (_c.verdict case final verdict?) {
       return {
         // Boy berilgan imkoniyatda xavf yo'q, javob yurishi chalg'itadi.
@@ -331,19 +359,49 @@ class _GameState extends State<_Game> {
   }
 
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
+  Widget build(BuildContext context) => CallbackShortcuts(
+    bindings: {
+      const SingleActivator(LogicalKeyboardKey.arrowLeft): _c.previousInLine,
+      const SingleActivator(LogicalKeyboardKey.arrowRight): _c.nextInLine,
+    },
+    child: Focus(
+      autofocus: true,
+      child: ListenableBuilder(
+        listenable: _settings,
+        builder: (context, _) => _layout(context),
+      ),
+    ),
+  );
+
+  Widget _layout(BuildContext context) => LayoutBuilder(
     builder: (context, box) {
       const padding = 12.0;
+      const barGap = 8.0;
       final wide =
           box.maxWidth >= wideBreakpoint || box.maxWidth > box.maxHeight * 1.2;
       final panelWidth = (box.maxWidth * 0.38).clamp(280.0, 460.0);
+      final barWidth = wide ? 18.0 : 10.0;
       final size = wide
           ? math.min(
-              box.maxWidth - panelWidth - 4 * padding,
+              box.maxWidth - panelWidth - 4 * padding - barWidth - barGap,
               box.maxHeight - 2 * padding,
             )
-          : math.min(box.maxWidth - 2 * padding, box.maxHeight * 0.58);
-      final board = DrawingBoard(
+          : math.min(
+              box.maxWidth - 2 * padding - barWidth - barGap,
+              box.maxHeight * (box.maxHeight < 600 ? 0.5 : 0.55),
+            );
+      final side = _c.game.side;
+      final now = PositionFactors.of(_c.board.position);
+      final before = switch (_c.baseline) {
+        final baseline? => PositionFactors.of(baseline),
+        null => null,
+      };
+      final explains = _c.isLineOpen || _c.phase == CoachPhase.warned;
+      final showsMap = _settings.showTerritory;
+      final lost = _c.isLineOpen || explains && showsMap
+          ? now.control.lostSince(before!.control, side)
+          : SquareSet.empty;
+      final drawing = DrawingBoard(
         orientation: _c.game.side,
         position: _c.board.position.fen,
         builder: (drawn) => Chessboard(
@@ -354,15 +412,56 @@ class _GameState extends State<_Game> {
           onMove: (move, {viaDragAndDrop}) => _c.play(move),
           shapes: {..._shapes(), ...drawn},
           settings: ChessboardSettings(
-            colorScheme: context.boardTheme.colors,
+            colorScheme: territoryColors(
+              context.boardTheme.colors,
+              side: side,
+              control: now.control,
+              showsMap: showsMap,
+              lost: lost,
+            ),
             enablePremoves: false,
             borderRadius: const BorderRadius.all(Radius.circular(8)),
           ),
         ),
       );
+      final board = Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          EvalBar(
+            score: _c.score,
+            orientation: side,
+            height: size,
+            width: barWidth,
+          ),
+          const SizedBox(width: barGap),
+          drawing,
+        ],
+      );
+      final standing = _Standing(
+        score: _c.score,
+        side: side,
+        settings: _settings,
+        showsLost: lost.isNotEmpty,
+      );
       final info = SingleChildScrollView(
+        // Yangi matn doim boshidan ko'rinsin.
+        key: ValueKey((_c.phase, _c.lineStep)),
         padding: const EdgeInsets.symmetric(vertical: 10),
-        child: _InfoCard(controller: _c),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 10,
+          children: [
+            _InfoCard(controller: _c, now: now, before: before),
+            FactorPanel(
+              now: now,
+              before: before,
+              side: side,
+              note: explains
+                  ? context.strings.changeSinceMistake
+                  : context.strings.changeSinceTurn,
+            ),
+          ],
+        ),
       );
       final actions = _Actions(controller: _c, onPlayAgain: widget.onPlayAgain);
       if (wide) {
@@ -378,6 +477,7 @@ class _GameState extends State<_Game> {
                 width: panelWidth,
                 child: Column(
                   children: [
+                    standing,
                     Expanded(child: info),
                     actions,
                   ],
@@ -392,6 +492,8 @@ class _GameState extends State<_Game> {
         child: Column(
           children: [
             board,
+            const SizedBox(height: 4),
+            standing,
             Expanded(child: info),
             actions,
           ],
@@ -401,14 +503,218 @@ class _GameState extends State<_Game> {
   );
 }
 
-class _InfoCard extends StatelessWidget {
-  const _InfoCard({required this.controller});
+/// Hozir kim ustun va hududlar xaritasini yoqish.
+class _Standing extends StatelessWidget {
+  const _Standing({
+    required this.score,
+    required this.side,
+    required this.settings,
+    required this.showsLost,
+  });
+
+  final Score? score;
+  final Side side;
+  final AppSettings settings;
+  final bool showsLost;
+
+  @override
+  Widget build(BuildContext context) {
+    final strings = context.strings;
+    final score = this.score;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                score == null
+                    ? strings.calculating
+                    : strings.standing(Advantage.of(score, side)),
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+            ),
+            FilterChip(
+              label: Text(strings.territoryMap),
+              visualDensity: VisualDensity.compact,
+              materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              selected: settings.showTerritory,
+              onSelected: (value) => settings.showTerritory = value,
+            ),
+          ],
+        ),
+        if (settings.showTerritory || showsLost)
+          Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: TerritoryLegend(
+              showsMap: settings.showTerritory,
+              showsLost: showsLost,
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// "Nega xato?": davomining bitta qadami.
+class _LineCard extends StatelessWidget {
+  const _LineCard({
+    required this.controller,
+    required this.now,
+    required this.before,
+  });
 
   final CoachController controller;
+  final PositionFactors now;
+  final PositionFactors before;
 
   @override
   Widget build(BuildContext context) {
     final c = controller;
+    final strings = context.strings;
+    final text = Theme.of(context).textTheme;
+    final line = c.punishment!;
+    final index = c.lineStep!;
+    final side = c.game.side;
+    final step = line.steps[index];
+    final move = strings.coach.suggestMove(line.before(index), step.move!);
+    final mistake = c.mistake!;
+    final lost = line.lostBy(side, index);
+    final taken = line.lostBy(side.opposite, index);
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                GlyphBadge(mistake.glyph, size: 30),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    mistake.isWarning
+                        ? strings.whyWrong
+                        : strings.coach.glyphTitle(mistake.glyph),
+                    style: text.titleLarge,
+                  ),
+                ),
+                Text(
+                  '${index + 1} / ${line.steps.length}',
+                  style: text.titleSmall,
+                ),
+                IconButton(
+                  onPressed: c.closeLine,
+                  tooltip: strings.close,
+                  icon: const Icon(Icons.close),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            if (index == 0)
+              _Text(strings.lineStart(move))
+            else if (step.mover == side)
+              _Text(strings.yourBestReply(move))
+            else ...[
+              // `mat!` dan keyin nuqta ortiqcha.
+              _Text(strings.coachMoved(move).replaceFirst('!.', '!')),
+              for (final idea in c.lineIdeas) _Text(strings.coach.myIdea(idea)),
+            ],
+            if (lost.isNotEmpty || taken.isNotEmpty) ...[
+              const SizedBox(height: 10),
+              _Pieces(strings.piecesLost, lost, side),
+              _Pieces(strings.piecesTaken, taken, side.opposite),
+            ],
+            if (c.isLineOver) ...[
+              const Divider(height: 22),
+              Text(
+                strings.coach.punishmentResult(
+                  line,
+                  now.biggestLoss(before, side),
+                ),
+                style: text.titleMedium,
+              ),
+              const SizedBox(height: 6),
+              _Text(_chanceChange(strings, mistake)),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Xatoning davomini doskada ochadi. Asosiy tugma emas, shuning uchun oltin
+/// rangda emas.
+class _SeeWhy extends StatelessWidget {
+  const _SeeWhy(this.onPressed);
+
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return FilledButton.icon(
+      onPressed: onPressed,
+      style: FilledButton.styleFrom(
+        backgroundColor: colors.primaryContainer,
+        foregroundColor: colors.onPrimaryContainer,
+      ),
+      icon: const Icon(Icons.play_circle_outline),
+      label: _Label(context.strings.seeWhy),
+    );
+  }
+}
+
+String _chanceChange(Strings strings, CoachVerdict verdict) {
+  final side = verdict.previous.position.turn;
+  int chance(List<EngineLine> lines) =>
+      winPercent(lines.first.score, side).round();
+  return strings.chanceChange(chance(verdict.before), chance(verdict.after));
+}
+
+/// Olingan donalar rasmi bilan.
+class _Pieces extends StatelessWidget {
+  const _Pieces(this.label, this.roles, this.color);
+
+  final String label;
+  final List<Role> roles;
+  final Side color;
+
+  @override
+  Widget build(BuildContext context) => roles.isEmpty
+      ? const SizedBox.shrink()
+      : Wrap(
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Text('$label: ', style: Theme.of(context).textTheme.titleSmall),
+            for (final role in roles)
+              PieceWidget(
+                piece: Piece(color: color, role: role),
+                size: 30,
+                pieceAssets: const ChessboardSettings().pieceAssets,
+              ),
+          ],
+        );
+}
+
+class _InfoCard extends StatelessWidget {
+  const _InfoCard({
+    required this.controller,
+    required this.now,
+    required this.before,
+  });
+
+  final CoachController controller;
+  final PositionFactors now;
+  final PositionFactors? before;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = controller;
+    if (c.isLineOpen) {
+      return _LineCard(controller: c, now: now, before: before!);
+    }
     final theme = Theme.of(context);
     final strings = context.strings;
     final (
@@ -424,7 +730,7 @@ class _InfoCard extends StatelessWidget {
       CoachPhase.declined => (
         null,
         strings.declinedTitle,
-        [_Text(strings.declinedText(c.evenMove))],
+        [_Text(strings.declinedText(c.costlyMove))],
       ),
       CoachPhase.checking || CoachPhase.replying => (
         null,
@@ -480,6 +786,12 @@ class _InfoCard extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             ...body,
+            if (c.punishment != null &&
+                (c.phase == CoachPhase.warned ||
+                    c.phase == CoachPhase.thinking && c.rejected != null)) ...[
+              const SizedBox(height: 10),
+              _SeeWhy(c.openLine),
+            ],
             const SizedBox(height: 10),
             Text(
               [
@@ -525,8 +837,31 @@ class _InfoCard extends StatelessWidget {
         ),
         const SizedBox(height: 10),
       ],
+      if (c.slip case final slip? when c.rejected == null) ...[
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            GlyphBadge(slip.glyph, size: 24),
+            const SizedBox(width: 8),
+            Expanded(
+              child: _Text(
+                '${strings.slipNote} ${_chanceChange(strings, slip)}.',
+              ),
+            ),
+          ],
+        ),
+        if (c.punishment != null) ...[
+          const SizedBox(height: 8),
+          _SeeWhy(c.openLine),
+        ],
+        const SizedBox(height: 10),
+      ],
       if (c.rejected case final rejected?)
-        _Text(strings.coach.warning(rejected))
+        _Text(
+          rejected.isWarning
+              ? strings.coach.warning(rejected)
+              : '${strings.costlyNote} ${_chanceChange(strings, rejected)}.',
+        )
       else if (c.lastReply case (final before, final move)?) ...[
         _Text(strings.coachMoved(strings.coach.suggestMove(before, move))),
         if (c.showsWhy)
@@ -613,6 +948,22 @@ class _Actions extends StatelessWidget {
       child: _Label(strings.takeBack),
     );
     final buttons = switch (c.phase) {
+      _ when c.isLineOpen => [
+        OutlinedButton(
+          onPressed: c.lineStep == 0 ? null : c.previousInLine,
+          child: _Label(strings.stepBack),
+        ),
+        if (c.isLineOver)
+          FilledButton(
+            onPressed: c.closeLine,
+            child: _Label(strings.understood),
+          )
+        else
+          FilledButton(
+            onPressed: c.nextInLine,
+            child: _Label(strings.nextStep),
+          ),
+      ],
       CoachPhase.warned => [
         OutlinedButton(onPressed: c.insist, child: _Label(strings.insist)),
         FilledButton(onPressed: c.rethink, child: _Label(strings.rethink)),
@@ -620,7 +971,7 @@ class _Actions extends StatelessWidget {
       CoachPhase.declined => [
         OutlinedButton(onPressed: c.playOn, child: _Label(strings.playOn)),
         FilledButton(
-          onPressed: c.returnToEven,
+          onPressed: c.returnToCostly,
           child: _Label(strings.goBackThere),
         ),
       ],

@@ -3,6 +3,7 @@ import 'package:analysis_core/analysis_core.dart'
         ChessPlayer,
         CoachEnd,
         ChessSite,
+        Factor,
         GamePhase,
         GameResult,
         GameSort,
@@ -718,6 +719,85 @@ class Strings {
   String get help => 'Yordam';
   String get showMove => "Yurishni ko'rsating";
   String coachAdvice(String move) => "Kuchli yurish: $move.";
+  String get whyWrong => 'Nega xato?';
+  String get seeWhy => "Nega? Doskada ko'ring";
+  String lineStart(String move) =>
+      "Sizning yurishingiz: $move. Buning oqibatini qadam-baqadam ko'ramiz.";
+  String yourBestReply(String move) => 'Eng yaxshi javobingiz: $move.';
+  String get piecesLost => "Yo'qotdingiz";
+  String get piecesTaken => 'Oldingiz';
+  String chanceChange(int before, int after) =>
+      'Yutish ehtimolingiz: $before% → $after%';
+  String get nextStep => 'Keyingi qadam';
+  String get stepBack => 'Orqaga';
+  String get understood => 'Tushundim';
+
+  /// Ustoz tilidan: "men" kompyuter.
+  String standing(Advantage advantage) => switch (advantage) {
+    Advantage.winning => 'Siz yutyapsiz',
+    Advantage.better => 'Ustunlik sizda',
+    Advantage.equal => 'Kuchlar teng',
+    Advantage.worse => 'Ustunlik menda',
+    Advantage.losing => 'Men yutyapman',
+  };
+  String get territoryMap => 'Hududlar';
+  String get yourSquares => 'Sizniki';
+  String get mySquares => 'Meniki';
+  String get lostSquares => 'Boy berilgan';
+  String get changeSinceTurn =>
+      "O'ngdagi raqam: oldingi navbatingizdan beri "
+      "o'zgarish";
+  String get changeSinceMistake =>
+      "O'ngdagi raqam: xato yurishdan oldingiga "
+      "nisbatan o'zgarish";
+  String factor(Factor factor) => switch (factor) {
+    Factor.material => 'Donalar',
+    Factor.territory => 'Hudud',
+    Factor.center => 'Markaz',
+    Factor.activity => 'Faollik',
+    Factor.kingDanger => 'Shohga xavf',
+  };
+  String factorMeaning(Factor factor) => switch (factor) {
+    Factor.material =>
+      'Donalar qiymati: piyoda 1, ot va fil 3, rux 5, farzin 9. Eng muhim '
+          "ustunlik: ko'p donasi bor tomon almashib borib ham yutadi.",
+    Factor.territory =>
+      "Nechta katakni nazorat qilasiz. Hududi ko'p tomonning donalariga joy "
+          'keng, raqibiniki esa siqilib qoladi.',
+    Factor.center =>
+      "O'rtadagi to'rt katakdan (d4, e4, d5, e5) nechtasi sizniki. Markazdan "
+          'donalar doskaning istalgan tomoniga tez yetadi.',
+    Factor.activity =>
+      'Donalaringiz nechta xavfsiz katakka bora oladi. Burchakda qamalgan '
+          "dona bor bo'lsa ham, jangda qatnashmaydi.",
+    Factor.kingDanger =>
+      "Shohning atrofidagi nechta katakni raqib nazorat qiladi. Kam bo'lgani "
+          "yaxshi: ko'paysa, mat xavfi ortadi.",
+  };
+  String get aboutAdvantage => 'Ustunlik nima?';
+  String get advantageIntro =>
+      "Shaxmatda ustunlik faqat donalar soni emas. U bir necha narsadan "
+      "yig'iladi, birini boy berib, boshqasini yutish mumkin.";
+  String get barTitle => 'Doska yonidagi ustun';
+  String get barText =>
+      "Oq qismi qancha baland bo'lsa, oqlar shuncha ustun. Bu eng ishonchli "
+      "umumiy baho: kompyuter ko'p yurish oldinga hisoblab chiqaradi. "
+      "Quyidagi sanoqlar esa uning sababini tushunishga yordam beradi, "
+      "shuning uchun ular ba'zan ustun bilan mos kelmaydi.";
+  String get territoryMapText =>
+      "Doskada ko'k kataklar sizniki, qizillari meniki. Katak uni arzonroq "
+      "dona bilan urgan tomonniki, teng bo'lsa ko'proq dona bilan urganniki. "
+      "Bo'yalmagan katak bahsli. Chiziqli qizil katakni xato yurishdan keyin "
+      "boy bergansiz.";
+  String get youTitle => 'Siz';
+
+  /// Kompyuter, ustoz tilidan.
+  String get meTitle => 'Men';
+
+  /// O'yinni to'xtatmaydigan, lekin yaxshisi bor yurish.
+  String get slipNote =>
+      "Oxirgi yurishingiz biroz sust bo'ldi, yaxshirog'i bor edi.";
+  String get costlyNote => "Shu yerda eng ko'p yo'qotgan edingiz.";
   String get takeBack => 'Yurishni qaytarish';
   String get youWon => 'Siz yutdingiz!';
   String get youLost => 'Mat';
@@ -739,10 +819,11 @@ class Strings {
       "Aniq zarba yo'q: donalarimni asta-sekin yaxshiroq joylashtiryapman.";
   String get declinedTitle => 'Ahvol asta yomonlashdi';
 
-  /// [move]: shu yurish raqamida kuchlar hali teng edi.
+  /// [move]: so'nggi yurishlardan eng ko'p yo'qotilgani.
   String declinedText(int move) =>
       "Katta xato bo'lmadi, lekin mayda noaniqliklar yig'ilib qoldi. "
-      "$move-yurishda kuchlar teng edi. O'sha yerdan davom etamizmi?";
+      "So'nggi yurishlardan eng ko'p zarari $move-yurishda bo'ldi. O'shanga "
+      "qaytib, yaxshirog'ini topib ko'rasizmi?";
   String get goBackThere => "O'sha yerga qaytish";
   String get playOn => 'Davom etaman';
   String get coachContinues => 'Shu yerdan davom etamiz.';

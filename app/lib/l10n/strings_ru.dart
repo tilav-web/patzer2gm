@@ -3,6 +3,7 @@ import 'package:analysis_core/analysis_core.dart'
         ChessPlayer,
         CoachEnd,
         ChessSite,
+        Factor,
         GamePhase,
         GameResult,
         GameSort,
@@ -1054,6 +1055,104 @@ class RuStrings implements Strings {
   @override
   String coachAdvice(String move) => 'Сильный ход: $move.';
   @override
+  String get whyWrong => 'Почему ошибка?';
+  @override
+  String get seeWhy => 'Почему? Показать на доске';
+  @override
+  String lineStart(String move) =>
+      'Ваш ход: $move. Посмотрим шаг за шагом, к чему это ведёт.';
+  @override
+  String yourBestReply(String move) => 'Ваш лучший ответ: $move.';
+  @override
+  String get piecesLost => 'Вы потеряли';
+  @override
+  String get piecesTaken => 'Вы взяли';
+  @override
+  String chanceChange(int before, int after) =>
+      'Ваши шансы на победу: $before% → $after%';
+  @override
+  String get nextStep => 'Следующий шаг';
+  @override
+  String get stepBack => 'Назад';
+  @override
+  String get understood => 'Понятно';
+  @override
+  String standing(Advantage advantage) => switch (advantage) {
+    Advantage.winning => 'Вы выигрываете',
+    Advantage.better => 'Перевес у вас',
+    Advantage.equal => 'Силы равны',
+    Advantage.worse => 'Перевес у меня',
+    Advantage.losing => 'Я выигрываю',
+  };
+  @override
+  String get territoryMap => 'Территория';
+  @override
+  String get yourSquares => 'Ваши';
+  @override
+  String get mySquares => 'Мои';
+  @override
+  String get lostSquares => 'Отданные';
+  @override
+  String get changeSinceTurn =>
+      'Число справа: что изменилось с вашего прошлого хода';
+  @override
+  String get changeSinceMistake =>
+      'Число справа: что изменилось после ошибочного хода';
+  @override
+  String factor(Factor factor) => switch (factor) {
+    Factor.material => 'Фигуры',
+    Factor.territory => 'Территория',
+    Factor.center => 'Центр',
+    Factor.activity => 'Активность',
+    Factor.kingDanger => 'Угроза королю',
+  };
+  @override
+  String factorMeaning(Factor factor) => switch (factor) {
+    Factor.material =>
+      'Ценность фигур: пешка 1, конь и слон 3, ладья 5, ферзь 9. Это самый '
+          'важный перевес: у кого фигур больше, тот выигрывает даже простыми '
+          'разменами.',
+    Factor.territory =>
+      'Сколько полей вы контролируете. У кого территории больше, тому '
+          'просторнее, а фигурам соперника тесно.',
+    Factor.center =>
+      'Сколько из четырёх полей в центре (d4, e4, d5, e5) ваши. Из центра '
+          'фигуры быстро попадают в любую часть доски.',
+    Factor.activity =>
+      'На сколько безопасных полей могут пойти ваши фигуры. Запертая в углу '
+          'фигура хоть и есть, но в бою не участвует.',
+    Factor.kingDanger =>
+      'Сколько полей вокруг короля контролирует соперник. Чем меньше, тем '
+          'лучше: когда их много, растёт опасность мата.',
+  };
+  @override
+  String get aboutAdvantage => 'Что такое перевес?';
+  @override
+  String get advantageIntro =>
+      'Перевес в шахматах это не только число фигур. Он складывается из '
+      'нескольких вещей: можно отдать одно и выиграть другое.';
+  @override
+  String get barTitle => 'Полоса рядом с доской';
+  @override
+  String get barText =>
+      'Чем выше белая часть, тем больше перевес белых. Это самая надёжная '
+      'общая оценка: компьютер считает на много ходов вперёд. Числа ниже '
+      'помогают понять её причину, поэтому иногда они с полосой не совпадают.';
+  @override
+  String get territoryMapText =>
+      'Синие поля на доске ваши, красные мои. Поле принадлежит тому, кто бьёт '
+      'его более дешёвой фигурой, а при равенстве тому, у кого таких фигур '
+      'больше. Незакрашенное поле спорное. Красные поля со штриховкой вы '
+      'отдали ошибочным ходом.';
+  @override
+  String get youTitle => 'Вы';
+  @override
+  String get meTitle => 'Я';
+  @override
+  String get slipNote => 'Ваш последний ход неточный, был вариант получше.';
+  @override
+  String get costlyNote => 'Здесь вы потеряли больше всего.';
+  @override
   String get takeBack => 'Вернуть ход';
   @override
   String get youWon => 'Вы выиграли!';
@@ -1084,8 +1183,8 @@ class RuStrings implements Strings {
   String get declinedTitle => 'Положение понемногу ухудшилось';
   @override
   String declinedText(int move) =>
-      'Больших ошибок не было, но накопились мелкие неточности. На $move-м '
-      'ходу силы были равны. Продолжим оттуда?';
+      'Больших ошибок не было, но накопились мелкие неточности. Больше '
+      'всего из последних ходов стоил $move-й. Вернёмся и поищем ход получше?';
   @override
   String get goBackThere => 'Вернуться туда';
   @override

@@ -220,24 +220,45 @@ void main() {
     expect(game.exercises, hasLength(1));
   });
 
-  test('sekin yomonlashishda teng joyni bir marta taklif qiladi', () {
+  test('sekin yomonlashishda eng qimmat yurishga bir marta qaytaradi', () {
     final game = CoachGame(side: Side.white);
     round(game, 'a3', 'e5', 0, -80);
     round(game, 'b3', 'd5', -40, -120);
     expect(game.declinedFrom, isNull);
     round(game, 'c3', 'c5', -120, -190);
-    round(game, 'h3', 'Nf6', -190, -260);
-    // 2-pozitsiyada (-40) kuchlar hali teng edi.
+    // Eng ko'p 2-pozitsiyadagi yurishda yo'qotilgan: -40 dan -120 ga.
     expect(game.declinedFrom, 2);
     game.tellDecline();
     expect(game.declinedFrom, isNull);
-    game.takeBack(2);
+    game
+      ..takeBack(2)
+      ..forgetDecline();
     expect(game.ply, 2);
     expect(game.position.fullmoves, 2);
 
     round(game, 'e4', 'd5', -40, -120);
     round(game, 'c3', 'c5', -190, -260);
     expect(game.declinedFrom, 2);
+  });
+
+  test("uzoq cho'zilgan pasayishda o'yin boshiga qaytarmaydi", () {
+    final game = CoachGame(side: Side.white);
+    // Birinchi yurish eng ko'p yo'qotgan, lekin u juda uzoqda qoldi.
+    round(game, 'a3', 'e5', 40, -60);
+    const quiet = [
+      ('Nf3', 'Nc6'),
+      ('Nc3', 'Nf6'),
+      ('d3', 'd6'),
+      ('Bg5', 'Be7'),
+      ('e3', 'O-O'),
+    ];
+    for (final (i, (mine, reply)) in quiet.indexed) {
+      round(game, mine, reply, -60 - 5 * i, -65 - 5 * i);
+      expect(game.declinedFrom, isNull);
+    }
+    round(game, 'Be2', 'a6', -85, -170);
+    round(game, 'O-O', 'b5', -170, -240);
+    expect(game.declinedFrom, 12);
   });
 
   test("o'zi tan olgan xatodan keyin sekin yomonlashish aytilmaydi", () {

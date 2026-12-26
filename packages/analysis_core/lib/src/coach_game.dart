@@ -183,8 +183,12 @@ class CoachGame {
   bool _declineTold = false;
 
   /// Shundan pasti "yomonlashdi", yuqorisi "kuchlar teng".
-  static const _badChance = 30.0;
+  static const _badChance = 40.0;
   static const _evenChance = 45.0;
+
+  /// Sekin yomonlashish shuncha oxirgi navbat ichida qidiriladi.
+  static const _recentTurns = 4;
+  static const _visibleDecline = 12.0;
 
   int get ply => steps.length - 1;
   Position get position => steps.last.position;
@@ -283,23 +287,37 @@ class CoachGame {
     return null;
   }
 
-  /// Ahvol katta xatosiz, asta yomonlashgan bo'lsa, kuchlar hali teng turgan
-  /// joy. Har pasayishda bir marta aytiladi, shuning uchun [tellDecline].
+  /// Ahvol katta xatosiz, asta yomonlashgan bo'lsa, so'nggi yurishlardan eng
+  /// ko'p yo'qotilgani qilingan joy. Uzoqqa qaytarilmaydi: o'yin boshiga
+  /// qaytish o'rgatmaydi. Har pasayishda bir marta aytiladi, [tellDecline].
   int? get declinedFrom {
     final chance = _chance;
     if (_declineTold || !isMyTurn || chance == null || chance >= _badChance) {
       return null;
     }
-    int? even;
-    for (final MapEntry(key: ply, value: chance) in _chances.entries) {
-      if (chance >= _evenChance) even = math.max(ply, even ?? 0);
-    }
     // Aytilganiga qaramay qilingan xato sekin yomonlashish emas.
-    if (even == null || insisted.any((p) => p > even!)) return null;
-    return even;
+    final insistedTo = insisted.fold(0, math.max);
+    final plies = _chances.keys.where((p) => p >= insistedTo).toList()..sort();
+    final recent = plies.skip(math.max(0, plies.length - _recentTurns));
+    int? costliest;
+    var most = 0.0, peak = chance;
+    for (final ply in recent) {
+      final was = _chances[ply]!;
+      final next = plies.where((p) => p > ply).firstOrNull;
+      final lost = was - (next == null ? chance : _chances[next]!);
+      peak = math.max(peak, was);
+      if (lost > most) {
+        most = lost;
+        costliest = ply;
+      }
+    }
+    return peak - chance >= _visibleDecline ? costliest : null;
   }
 
   void tellDecline() => _declineTold = true;
+
+  /// O'sha joyga qaytildi: yana yomonlashsa, yana aytiladi.
+  void forgetDecline() => _declineTold = false;
 
   /// O'yin boshida har safar bir xil yurmasin: deyarli teng variantlardan
   /// bittasi tanlanadi. Keyin doim eng kuchlisi.

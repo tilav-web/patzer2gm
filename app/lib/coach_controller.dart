@@ -37,6 +37,7 @@ class CoachTimes {
     required this.reply,
     this.minPonder = const Duration(milliseconds: 700),
     this.pause = const Duration(milliseconds: 450),
+    this.glance = const Duration(milliseconds: 250),
   });
 
   /// Telefon qizib ketmasin: foydalanuvchi o'ylayotganda dvijok tez to'xtaydi.
@@ -62,6 +63,9 @@ class CoachTimes {
 
   /// Foydalanuvchi o'z yurishini doskada ko'rib ulgursin.
   final Duration pause;
+
+  /// Baho ustuni uchun birinchi, taxminiy hisob.
+  final Duration glance;
 }
 
 /// Ustoz bilan o'yin: dvijokni boshqaradi, qoidalar [CoachGame] da.
@@ -105,8 +109,17 @@ class CoachController extends ChangeNotifier {
   CoachVerdict? _rejected;
   int _help = 0;
   bool _why = false;
-  int? _even;
+  int? _costly;
   CoachVerdict? _praised;
+  CoachVerdict? _slip;
+
+  /// Qabul qilingan yurishlar xulosasi, yurishdan oldingi joy bo'yicha.
+  final _verdicts = <int, CoachVerdict>{};
+
+  /// "Nega xato?" ochiq bo'lsa, davomining nechanchi qadami ko'rsatilyapti.
+  int? _lineStep;
+  final _lines = <CoachVerdict, Punishment?>{};
+  Score? _score;
 
   CoachPhase get phase => _phase;
 
@@ -129,10 +142,50 @@ class CoachController extends ChangeNotifier {
   }
 
   /// Doskadagi pozitsiya va unga olib kelgan yurish.
-  GameStep get board => switch (_played) {
-    final move? => game.preview(move).step,
-    null => game.steps.last,
+  GameStep get board => switch ((lineStep, _played)) {
+    (final step?, _) => punishment!.steps[step],
+    (_, final move?) => game.preview(move).step,
+    _ => game.steps.last,
   };
+
+  /// Tushuntirilayotgan xato: ogohlantirilgan, qaytarib olingan yoki biroz
+  /// sust yurish.
+  CoachVerdict? get mistake => _verdict ?? _rejected ?? _slip;
+
+  /// Xatoning badali, doskada ko'rsatsa bo'ladigan bo'lsa.
+  Punishment? get punishment => switch (mistake) {
+    final mistake? => _lines.putIfAbsent(mistake, () => Punishment.of(mistake)),
+    null => null,
+  };
+
+  int? get lineStep => _lineStep;
+  bool get isLineOpen => _lineStep != null;
+  bool get isLineOver => _lineStep == (punishment?.steps.length ?? 0) - 1;
+
+  /// Ko'rsatilayotgan qadam nega qilindi.
+  List<MoveIdea> get lineIdeas {
+    final line = punishment!, step = _lineStep!;
+    if (step == 0) return const [];
+    return findIdeas(
+      line.before(step),
+      line.steps[step].move!,
+      recaptures: line.taken[step - 1] != null,
+    );
+  }
+
+  /// Doskadagi pozitsiya nima bilan solishtiriladi: xatoda undan oldingisi,
+  /// aks holda foydalanuvchining oldingi navbati.
+  Position? get baseline {
+    if (_verdict != null || isLineOpen) return mistake!.previous.position;
+    if (_played != null) return game.position;
+    return switch (game.lastTurn) {
+      final ply? => game.steps[ply].position,
+      null => null,
+    };
+  }
+
+  /// Doskadagi pozitsiyaning dvijok bahosi, hali noma'lum bo'lsa `null`.
+  Score? get score => isLineOpen ? mistake!.after.first.score : _score;
 
   /// Kompyuterning oxirgi yurishi va undan oldingi pozitsiya.
   (Position, Move)? get lastReply {
@@ -159,8 +212,11 @@ class CoachController extends ChangeNotifier {
   /// Foydalanuvchining oxirgi yurishi maqtovga loyiq bo'lsa.
   CoachVerdict? get praised => _praised;
 
-  /// [CoachPhase.declined]: kuchlar teng bo'lgan yurish raqami.
-  int get evenMove => game.steps[_even!].position.fullmoves;
+  /// Oxirgi yurish biroz sust bo'lsa: o'yin to'xtamaydi, lekin aytiladi.
+  CoachVerdict? get slip => _slip;
+
+  /// [CoachPhase.declined]: eng ko'p yo'qotilgan yurish raqami.
+  int get costlyMove => game.steps[_costly!].position.fullmoves;
 
   bool get canTakeBack =>
       game.lastTurn != null &&
@@ -182,14 +238,16 @@ class CoachController extends ChangeNotifier {
     _before = null;
     _help = 0;
     _why = false;
+    _lineStep = null;
+    _lines.clear();
     _save();
     if (game.end != null) {
       _set(CoachPhase.over);
     } else if (game.isMyTurn) {
       _ponder();
-      _even = game.declinedFrom;
-      if (_even != null) game.tellDecline();
-      _set(_even == null ? CoachPhase.thinking : CoachPhase.declined);
+      _costly = game.declinedFrom;
+      if (_costly != null) game.tellDecline();
+      _set(_costly == null ? CoachPhase.thinking : CoachPhase.declined);
     } else {
       _set(CoachPhase.checking);
       unawaited(_guard(_open));
@@ -215,6 +273,7 @@ class CoachController extends ChangeNotifier {
   /// Foydalanuvchi o'ylayotganda uning pozitsiyasi oldindan hisoblanadi.
   void _ponder() {
     final turn = _turn;
+    if (_score == null) unawaited(_glance(turn));
     _pondered
       ..reset()
       ..stop();
@@ -229,13 +288,28 @@ class CoachController extends ChangeNotifier {
         _pondered.stop();
         if (_disposed || turn != _turn) return;
         _known = lines;
-        if (_help > 0) notifyListeners();
+        // Yurish tekshirilayotgan bo'lsa, doskada boshqa pozitsiya.
+        if (_played == null) _score = lines.first.score;
+        notifyListeners();
       },
       onError: (_) {
         // Yurishdan keyin yana so'raladi, xato o'shanda ko'rsatiladi.
         if (turn == _turn) _before = null;
       },
     );
+  }
+
+  /// O'yin davom ettirilganda yoki yurish qaytarilganda baho ustuni uzoq
+  /// hisobni kutib turmasin.
+  Future<void> _glance(int turn) async {
+    try {
+      final lines = await _analyse([], time: _times.glance, multiPv: 1);
+      if (_disposed || turn != _turn || _played != null) return;
+      _score ??= lines.first.score;
+      notifyListeners();
+    } on Exception {
+      // Baho keyingi hisobdan keladi.
+    }
   }
 
   Future<List<EngineLine>> _position() async {
@@ -255,7 +329,7 @@ class CoachController extends ChangeNotifier {
   }
 
   Future<void> play(Move move) async {
-    if (_phase != CoachPhase.thinking) return;
+    if (_phase != CoachPhase.thinking || isLineOpen) return;
     _played = game.position.normalizeMove(move);
     _set(CoachPhase.checking);
     await _guard(_check);
@@ -293,6 +367,7 @@ class CoachController extends ChangeNotifier {
   }
 
   Future<void> _decide(CoachVerdict verdict) async {
+    _score = verdict.after.first.score;
     if (verdict.isWarning) {
       game.remember(verdict);
       unawaited(services.store.saveExercises(game.id, game.exercises));
@@ -312,13 +387,18 @@ class CoachController extends ChangeNotifier {
         : verdict.end == null
         ? game.chooseReply(verdict.after, _random)
         : null;
+    _verdicts[game.ply] = verdict;
     game.accept(verdict);
+    _slip = !asTold && verdict.review.glyph == MoveGlyph.inaccuracy
+        ? verdict
+        : null;
     _praised = switch (verdict.review.glyph) {
       MoveGlyph.brilliant || MoveGlyph.great => verdict,
       _ => null,
     };
     _played = null;
     _verdict = null;
+    _lineStep = null;
     if (game.end != null) {
       _continue();
       return;
@@ -344,6 +424,8 @@ class CoachController extends ChangeNotifier {
     _rejected = _verdict;
     _played = null;
     _verdict = null;
+    _lineStep = null;
+    _score = _rejected!.before.first.score;
     _set(CoachPhase.thinking);
   }
 
@@ -352,6 +434,31 @@ class CoachController extends ChangeNotifier {
     final verdict = _verdict;
     if (_phase != CoachPhase.warned || verdict == null) return;
     await _accept(verdict, asTold: true);
+  }
+
+  /// Xatoning davomini xato yurishning o'zidan boshlab ko'rsatadi.
+  void openLine() {
+    if (punishment == null) return;
+    _lineStep = 0;
+    notifyListeners();
+  }
+
+  void nextInLine() {
+    if (!isLineOpen || isLineOver) return;
+    _lineStep = _lineStep! + 1;
+    notifyListeners();
+  }
+
+  void previousInLine() {
+    if (_lineStep case final step? when step > 0) {
+      _lineStep = step - 1;
+      notifyListeners();
+    }
+  }
+
+  void closeLine() {
+    _lineStep = null;
+    notifyListeners();
   }
 
   /// Avval qaysi dona, yana so'ralsa to'liq yurish.
@@ -379,8 +486,17 @@ class CoachController extends ChangeNotifier {
     if (_phase == CoachPhase.declined) _set(CoachPhase.thinking);
   }
 
-  void returnToEven() {
-    if (_phase == CoachPhase.declined) returnTo(_even!);
+  /// Eng ko'p yo'qotilgan joyga qaytadi va o'sha yurishning zararini aytadi.
+  void returnToCostly() {
+    if (_phase != CoachPhase.declined) return;
+    final ply = _costly!;
+    game.forgetDecline();
+    returnTo(ply);
+    final verdict = _verdicts[ply];
+    if (verdict?.previous.position.fen != game.position.fen) return;
+    _rejected = verdict;
+    _score = verdict!.before.first.score;
+    notifyListeners();
   }
 
   void takeBack() {
@@ -392,7 +508,9 @@ class CoachController extends ChangeNotifier {
   /// [ply] yurishdan keyingi joyga qaytadi.
   void returnTo(int ply) {
     game.takeBack(ply);
+    _score = null;
     _praised = null;
+    _slip = null;
     _continue();
     _engine?.stop();
   }

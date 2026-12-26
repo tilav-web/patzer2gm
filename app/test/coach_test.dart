@@ -289,28 +289,79 @@ void main() {
     'a2a3 e7e5 b2b3 d7d5 c2c3': line(const Score.cp(-270), 'c7c5'),
   };
 
-  test('asta yomonlashsa, teng joyga qaytishni taklif qiladi', () async {
-    Future<CoachController> decline() async {
-      final c = start(_Engine(slowDecline()));
-      await c.play(move('a2a3'));
-      await settle(c, CoachPhase.thinking);
-      await c.play(move('b2b3'));
-      await settle(c, CoachPhase.thinking);
-      await c.play(move('c2c3'));
-      await settle(c, CoachPhase.declined);
-      return c;
-    }
+  test(
+    'asta yomonlashsa, eng qimmat yurishga qaytarishni taklif qiladi',
+    () async {
+      Future<CoachController> decline() async {
+        final c = start(_Engine(slowDecline()));
+        await c.play(move('a2a3'));
+        await settle(c, CoachPhase.thinking);
+        await c.play(move('b2b3'));
+        await settle(c, CoachPhase.declined);
+        return c;
+      }
 
-    final back = await decline();
-    expect(back.evenMove, 1);
-    back.returnToEven();
-    expect(back.phase, CoachPhase.thinking);
-    expect(back.game.moves, isEmpty);
+      final back = await decline();
+      expect(back.costlyMove, 2);
+      back.returnToCostly();
+      expect(back.phase, CoachPhase.thinking);
+      expect(back.game.moves, ['a2a3', 'e7e5']);
+      // Nimadan qochish kerakligi ham ko'rinadi.
+      expect(back.rejected!.current.move, move('b2b3'));
 
-    final on = await decline();
-    on.playOn();
-    expect(on.phase, CoachPhase.thinking);
-    expect(on.game.moves, hasLength(6));
+      final on = await decline();
+      on.playOn();
+      expect(on.phase, CoachPhase.thinking);
+      expect(on.game.moves, hasLength(4));
+    },
+  );
+
+  test("mayda noaniqlik o'yinni to'xtatmay darhol aytiladi", () async {
+    final c = start(_Engine(slowDecline()));
+    await c.play(move('a2a3'));
+    await settle(c, CoachPhase.thinking);
+    expect(c.slip!.current.move, move('a2a3'));
+    expect(c.punishment, isNotNull);
+    c.openLine();
+    expect(c.board.move, move('a2a3'));
+    c.closeLine();
+    expect(c.board.move, move('e7e5'));
+    c.takeBack();
+    expect(c.slip, isNull);
+  });
+
+  test("xatoning davomi qadam-baqadam ko'rsatiladi", () async {
+    final c = start(_Engine(_foolsMate()));
+    await c.play(move('f2f3'));
+    await settle(c, CoachPhase.thinking);
+    await c.play(move('g2g4'));
+    expect(c.score, const Score.mate(-1));
+    c.openLine();
+    expect(c.lineStep, 0);
+    c
+      ..previousInLine()
+      ..nextInLine();
+    expect(c.isLineOver, isTrue);
+    expect(c.board.position.isCheckmate, isTrue);
+    expect(c.baseline!.fen, c.game.position.fen);
+    c.nextInLine();
+    expect(c.lineStep, 1);
+    c.closeLine();
+    expect(c.phase, CoachPhase.warned);
+    expect(c.board.move, move('g2g4'));
+
+    // Qayta o'ylashda ham ochsa bo'ladi, bu payt yurib bo'lmaydi.
+    c
+      ..rethink()
+      ..openLine();
+    expect(c.isLineOpen, isTrue);
+    await c.play(move('e2e4'));
+    expect(c.phase, CoachPhase.thinking);
+    expect(c.game.moves, hasLength(2));
+    c.closeLine();
+    await c.play(move('e2e4'));
+    await settle(c, CoachPhase.thinking);
+    expect(c.punishment, isNull);
   });
 
   test("yurishining sababini aytadi va yaxshi yurishni maqtaydi", () async {

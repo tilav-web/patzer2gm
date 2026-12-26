@@ -3,6 +3,7 @@ import 'package:analysis_core/analysis_core.dart'
         ChessPlayer,
         CoachEnd,
         ChessSite,
+        Factor,
         GamePhase,
         GameResult,
         GameSort,
@@ -1018,6 +1019,106 @@ class EnStrings implements Strings {
   @override
   String coachAdvice(String move) => 'A strong move: $move.';
   @override
+  String get whyWrong => 'Why is it a mistake?';
+  @override
+  String get seeWhy => 'Why? Show me on the board';
+  @override
+  String lineStart(String move) =>
+      "Your move: $move. Let's see step by step where it leads.";
+  @override
+  String yourBestReply(String move) => 'Your best answer: $move.';
+  @override
+  String get piecesLost => 'You lost';
+  @override
+  String get piecesTaken => 'You took';
+  @override
+  String chanceChange(int before, int after) =>
+      'Your winning chances: $before% → $after%';
+  @override
+  String get nextStep => 'Next step';
+  @override
+  String get stepBack => 'Back';
+  @override
+  String get understood => 'Got it';
+  @override
+  String standing(Advantage advantage) => switch (advantage) {
+    Advantage.winning => 'You are winning',
+    Advantage.better => 'You are better',
+    Advantage.equal => 'The game is even',
+    Advantage.worse => 'I am better',
+    Advantage.losing => 'I am winning',
+  };
+  @override
+  String get territoryMap => 'Territory';
+  @override
+  String get yourSquares => 'Yours';
+  @override
+  String get mySquares => 'Mine';
+  @override
+  String get lostSquares => 'Given away';
+  @override
+  String get changeSinceTurn =>
+      'Number on the right: change since your last turn';
+  @override
+  String get changeSinceMistake =>
+      'Number on the right: change caused by the mistake';
+  @override
+  String factor(Factor factor) => switch (factor) {
+    Factor.material => 'Pieces',
+    Factor.territory => 'Territory',
+    Factor.center => 'Center',
+    Factor.activity => 'Activity',
+    Factor.kingDanger => 'King danger',
+  };
+  @override
+  String factorMeaning(Factor factor) => switch (factor) {
+    Factor.material =>
+      'The value of the pieces: pawn 1, knight and bishop 3, rook 5, queen 9. '
+          'This is the most important advantage: the side with more pieces can '
+          'win just by trading.',
+    Factor.territory =>
+      'How many squares you control. More territory gives your pieces room '
+          "and leaves the opponent's pieces cramped.",
+    Factor.center =>
+      'How many of the four middle squares (d4, e4, d5, e5) are yours. From '
+          'the center, pieces quickly reach any part of the board.',
+    Factor.activity =>
+      'How many safe squares your pieces can go to. A piece locked in the '
+          'corner is on the board but not in the fight.',
+    Factor.kingDanger =>
+      'How many squares around the king the opponent controls. Fewer is '
+          'better: the more there are, the greater the danger of mate.',
+  };
+  @override
+  String get aboutAdvantage => 'What is an advantage?';
+  @override
+  String get advantageIntro =>
+      'An advantage in chess is not only the number of pieces. It is made of '
+      'several things: you can give up one and win another.';
+  @override
+  String get barTitle => 'The bar next to the board';
+  @override
+  String get barText =>
+      'The higher the white part, the better White stands. This is the most '
+      'reliable overall verdict: the computer looks many moves ahead. The '
+      'counts below help you understand the reason, so sometimes they do not '
+      'agree with the bar.';
+  @override
+  String get territoryMapText =>
+      'Blue squares on the board are yours, red ones are mine. A square '
+      'belongs to the side that attacks it with a cheaper piece, or with more '
+      'pieces if that is equal. An unpainted square is disputed. Striped red '
+      'squares were given away by the mistake.';
+  @override
+  String get youTitle => 'You';
+  @override
+  String get meTitle => 'Me';
+  @override
+  String get slipNote =>
+      'Your last move was a little loose, there was a better one.';
+  @override
+  String get costlyNote => 'This is where you lost the most.';
+  @override
   String get takeBack => 'Take back';
   @override
   String get youWon => 'You won!';
@@ -1049,8 +1150,8 @@ class EnStrings implements Strings {
   String get declinedTitle => 'Things slowly got worse';
   @override
   String declinedText(int move) =>
-      'There was no big mistake, but small slips added up. On move $move the '
-      'game was even. Shall we go on from there?';
+      'There was no big mistake, but small slips added up. Of your '
+      'recent moves, move $move cost the most. Go back and look for a better one?';
   @override
   String get goBackThere => 'Go back there';
   @override

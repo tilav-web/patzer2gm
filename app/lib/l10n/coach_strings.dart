@@ -122,6 +122,10 @@ abstract class CoachStrings {
   /// aytib qo'ymaydi, faqat nima bo'lishini aytadi.
   String warning(CoachVerdict verdict);
 
+  /// Xato davomining oxiri: nima boy berildi. Material yo'qolmagan bo'lsa,
+  /// [loss] eng ko'p yomonlashgan ko'rsatkich.
+  String punishmentResult(Punishment punishment, Factor? loss);
+
   String describeMove(Position before, Move played) =>
       move(MoveFacts.of(before, played));
 

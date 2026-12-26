@@ -404,6 +404,32 @@ class EnCoachStrings extends CoachStrings {
   }
 
   @override
+  String punishmentResult(Punishment punishment, Factor? loss) {
+    if (punishment.isMate) return 'Result: checkmate, the game ends here.';
+    if (punishment.materialLost > 0) {
+      return 'Result: you lost about ${_materialText(punishment.materialLost)}. '
+          'That is the price of the mistake.';
+    }
+    return switch (loss) {
+      Factor.territory =>
+        'You lost no material, but the territory is mine now: your pieces have '
+            'less room and mine have more.',
+      Factor.center =>
+        'You lost no material, but the center is mine now: my pieces can quickly '
+            'reach any part of the board.',
+      Factor.activity =>
+        'You lost no material, but your pieces became passive: they have fewer safe '
+            'squares to go to.',
+      Factor.kingDanger =>
+        'You lost no material, but the squares around your king got weaker: it is '
+            'easier for me to attack.',
+      _ =>
+        'You have lost no material yet, but the initiative is mine now. The harm '
+            'will show later.',
+    };
+  }
+
+  @override
   String mistakeKind(ReasonKind kind) => switch (kind) {
     ReasonKind.mateAllowed => "Missing the opponent's mate",
     ReasonKind.mateMissed => 'Missing your own mate',

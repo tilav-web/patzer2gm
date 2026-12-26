@@ -467,6 +467,32 @@ class UzCoachStrings extends CoachStrings {
   }
 
   @override
+  String punishmentResult(Punishment punishment, Factor? loss) {
+    if (punishment.isMate) return "Natija: mat, o'yin shu yerda tugaydi.";
+    if (punishment.materialLost > 0) {
+      return "Natija: siz taxminan ${_materialText(punishment.materialLost)} "
+          "yo'qotdingiz. Xatoning badali shu.";
+    }
+    return switch (loss) {
+      Factor.territory =>
+        "Donalar hisobida yutqazmadingiz, lekin hudud menga o'tdi: donalaringizga joy "
+            'torayib, menikiga kengayadi.',
+      Factor.center =>
+        "Donalar hisobida yutqazmadingiz, lekin markaz menga o'tdi: endi donalarim istalgan "
+            'tomonga tez yetadi.',
+      Factor.activity =>
+        "Donalar hisobida yutqazmadingiz, lekin donalaringiz sustlashdi: ular bora oladigan "
+            'xavfsiz kataklar kamaydi.',
+      Factor.kingDanger =>
+        "Donalar hisobida yutqazmadingiz, lekin shohingizning atrofi zaiflashdi: hujum qilishim "
+            'osonlashdi.',
+      _ =>
+        "Donalar hisobida hozircha yutqazmadingiz, lekin tashabbus menga o'tdi. Zarari keyinroq "
+            'seziladi.',
+    };
+  }
+
+  @override
   String mistakeKind(ReasonKind kind) => switch (kind) {
     ReasonKind.mateAllowed => "Raqib matini ko'rmaslik",
     ReasonKind.mateMissed => "O'z matini ko'rmaslik",

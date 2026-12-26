@@ -460,6 +460,32 @@ class RuCoachStrings extends CoachStrings {
   }
 
   @override
+  String punishmentResult(Punishment punishment, Factor? loss) {
+    if (punishment.isMate) return 'Итог: мат, партия на этом закончена.';
+    if (punishment.materialLost > 0) {
+      return 'Итог: вы потеряли примерно '
+          '${_materialText(punishment.materialLost)}. Такова цена ошибки.';
+    }
+    return switch (loss) {
+      Factor.territory =>
+        'По фигурам вы не проиграли, но территория перешла ко мне: вашим фигурам теснее, а '
+            'моим просторнее.',
+      Factor.center =>
+        'По фигурам вы не проиграли, но центр перешёл ко мне: теперь мои фигуры быстро '
+            'попадают в любую часть доски.',
+      Factor.activity =>
+        'По фигурам вы не проиграли, но они стали пассивнее: безопасных полей для них теперь '
+            'меньше.',
+      Factor.kingDanger =>
+        'По фигурам вы не проиграли, но поля вокруг вашего короля ослабли: мне стало легче '
+            'атаковать.',
+      _ =>
+        'По фигурам вы пока не проиграли, но инициатива перешла ко мне. Вред станет заметен '
+            'позже.',
+    };
+  }
+
+  @override
   String mistakeKind(ReasonKind kind) => switch (kind) {
     ReasonKind.mateAllowed => 'Не замечен мат соперника',
     ReasonKind.mateMissed => 'Не замечен свой мат',

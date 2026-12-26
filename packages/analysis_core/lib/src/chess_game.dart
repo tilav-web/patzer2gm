@@ -97,14 +97,20 @@ class ChessGame {
   /// Har bir yurishdan keyin qolgan vaqt.
   final List<Duration> clocks;
 
-  /// PGN'dan qo'shilgan o'yinda foydalanuvchi aytgan tomoni: u yerdagi ism
-  /// profil nomidan boshqacha bo'lishi mumkin.
+  /// PGN'dan qo'shilgan o'yinda foydalanuvchi aytgan tomoni (u yerdagi ism
+  /// profil nomidan boshqacha bo'lishi mumkin) va ustoz bilan o'yindagi tomoni.
   final Side? ownSide;
 
   static const importedPrefix = 'pgn-';
 
   /// PGN'dan qo'shilgan o'yin [id] si: uni saytdan so'rab bo'lmaydi.
   static bool isImportedId(String id) => id.startsWith(importedPrefix);
+
+  static const coachPrefix = 'coach-';
+
+  /// Ustoz bilan o'yin. Unda yurishlar qaytarilgan, shuning uchun
+  /// statistikaga kirmaydi.
+  static bool isCoachId(String id) => id.startsWith(coachPrefix);
 
   ChessGame withOwnSide(Side side) => ChessGame(
     id: id,

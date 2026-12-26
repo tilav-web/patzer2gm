@@ -68,11 +68,10 @@ class CoachTimes {
 class CoachController extends ChangeNotifier {
   CoachController({
     required this.services,
-    required Side side,
+    required this.game,
     CoachTimes? times,
     math.Random? random,
-  }) : game = CoachGame(side: side),
-       _times = times ?? CoachTimes.ofDevice(),
+  }) : _times = times ?? CoachTimes.ofDevice(),
        _random = random ?? math.Random() {
     _continue();
   }
@@ -138,7 +137,7 @@ class CoachController extends ChangeNotifier {
   /// Kompyuterning oxirgi yurishi va undan oldingi pozitsiya.
   (Position, Move)? get lastReply {
     final steps = game.steps;
-    if (steps.length < 2 || steps.last.mover == game.side) return null;
+    if (game.ply == game.startPly || steps.last.mover == game.side) return null;
     return (steps[steps.length - 2].position, steps.last.move!);
   }
 
@@ -183,6 +182,7 @@ class CoachController extends ChangeNotifier {
     _before = null;
     _help = 0;
     _why = false;
+    _save();
     if (game.end != null) {
       _set(CoachPhase.over);
     } else if (game.isMyTurn) {
@@ -195,6 +195,11 @@ class CoachController extends ChangeNotifier {
       unawaited(_guard(_open));
     }
   }
+
+  /// Ilova yopilsa ham o'yin shu joydan davom etadi. Ekran chizilayotganda
+  /// ombor xabar bermasin, shuning uchun biroz keyin.
+  void _save() =>
+      scheduleMicrotask(() => unawaited(services.store.saveCoachGame(game)));
 
   /// Kompyuter foydalanuvchidan oldin yuradi.
   Future<void> _open(bool Function() isStale) async {
@@ -290,6 +295,8 @@ class CoachController extends ChangeNotifier {
   Future<void> _decide(CoachVerdict verdict) async {
     if (verdict.isWarning) {
       game.remember(verdict);
+      unawaited(services.store.saveExercises(game.id, game.exercises));
+      _save();
       _verdict = verdict;
       _set(CoachPhase.warned);
     } else {

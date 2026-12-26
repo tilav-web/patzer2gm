@@ -167,6 +167,7 @@ class RuStrings implements Strings {
     required int exercises,
     required int favorites,
     required int imported,
+    required bool coach,
     required bool analysing,
   }) =>
       '${analysing ? 'Текущий анализ остановится. ' : ''}'
@@ -174,6 +175,7 @@ class RuStrings implements Strings {
       '${_analyses(analyses)}, ${_exercises(exercises)}, '
       '${ruCount(favorites, 'избранная партия', 'избранные партии', 'избранных партий')}. '
       '${imported == 0 ? '' : 'Партии, добавленные из PGN ($imported), тоже удалятся. '}'
+      '${coach ? 'Партии с наставником тоже удалятся. ' : ''}'
       'Ваши партии на ${site.title} останутся на месте.';
 
   @override
@@ -1088,6 +1090,21 @@ class RuStrings implements Strings {
   String get goBackThere => 'Вернуться туда';
   @override
   String get playOn => 'Играю дальше';
+  @override
+  String get coachContinues => 'Продолжаем с этого места.';
+  @override
+  String get unfinishedGame => 'Есть незаконченная партия';
+  @override
+  String resumeGame(int move) => 'Продолжить (ход $move)';
+  @override
+  String get newGameTitle => 'Начать новую партию?';
+  @override
+  String get newGameText =>
+      'Незаконченная партия удалится. Упражнения из её ошибок останутся.';
+  @override
+  String pastCoachGames(int count) => 'Прошлые партии ($count)';
+  @override
+  String get playFromHere => 'Играть отсюда с наставником';
   @override
   String get coachFailed => 'Движок не ответил. Попробуйте ещё раз.';
   @override

@@ -144,6 +144,9 @@ class AppStore extends ChangeNotifier {
 
   static const recentCount = 20;
 
+  /// Ustoz bilan tugagan o'yinlardan oxirgilari saqlanadi.
+  static const _maxCoachGames = 30;
+
   final TextStorage _storage;
   final _summaries = <String, GameSummary>{};
 
@@ -156,6 +159,8 @@ class AppStore extends ChangeNotifier {
   ChessProfile? _user;
   List<ChessGame> _favorites = const [];
   List<ChessGame> _imported = const [];
+  List<ChessGame> _coachGames = const [];
+  CoachGame? _coachGame;
 
   /// Qo'shilgan profillar, qo'shilish tartibida.
   List<ChessProfile> get users => _users;
@@ -169,6 +174,12 @@ class AppStore extends ChangeNotifier {
 
   /// Ochiq profilga PGN'dan qo'shilgan o'yinlar, yangisidan eskisiga.
   List<ChessGame> get imported => _imported;
+
+  /// Ustoz bilan tugagan o'yinlar, yangisidan eskisiga.
+  List<ChessGame> get coachGames => _coachGames;
+
+  /// Ustoz bilan boshlangan, lekin tugamagan o'yin. Bittasi saqlanadi.
+  CoachGame? get coachGame => _coachGame;
 
   bool isFavorite(String gameId) => _favorites.any((g) => g.id == gameId);
 
@@ -235,15 +246,21 @@ class AppStore extends ChangeNotifier {
   }
 
   Future<void> _open(ChessProfile? user) async {
-    final [favorites, imported] = user == null
-        ? const [<ChessGame>[], <ChessGame>[]]
+    final [favorites, imported, coachGames] = user == null
+        ? const [<ChessGame>[], <ChessGame>[], <ChessGame>[]]
         : await Future.wait([
             _readGames('users/${user.id}/favorites'),
             _readGames('users/${user.id}/imported'),
+            _readGames('users/${user.id}/coach_games'),
           ]);
+    final coachGame = user == null
+        ? null
+        : CoachGame.tryParse(await _readJson('users/${user.id}/coach'));
     _user = user;
     _favorites = favorites;
     _imported = imported;
+    _coachGames = coachGames;
+    _coachGame = coachGame;
     _summaries.clear();
     _training.clear();
     _played.clear();
@@ -312,6 +329,45 @@ class AppStore extends ChangeNotifier {
       }
     }
     await deleteAnalyses(gameIds);
+  }
+
+  /// Ustoz bilan o'yinning hozirgi holati. Tugagani ro'yxatga o'tadi, yurishi
+  /// qaytarilsa yana tugamagan bo'ladi.
+  Future<void> saveCoachGame(CoachGame game) async {
+    final user = _user;
+    if (user == null) return;
+    final root = _root;
+    final isOver = game.end != null;
+    // Birorta yurish qilinmagan o'yinda davom ettiradigan narsa yo'q.
+    final keeps = !isOver && game.ply > game.startPly;
+    final known = _coachGames.any((g) => g.id == game.id);
+    final games = [
+      if (isOver) game.toGame(username: user.username),
+      for (final g in _coachGames)
+        if (g.id != game.id) g,
+    ];
+    _coachGame = keeps ? game : null;
+    _coachGames = games.take(_maxCoachGames).toList();
+    notifyListeners();
+    if (keeps) {
+      await _write('$root/coach', game.toJson());
+    } else {
+      try {
+        await _storage.delete('$root/coach');
+      } on FileSystemException catch (e) {
+        debugPrint("O'chirib bo'lmadi: $e");
+      }
+    }
+    if (isOver || known) {
+      await _writeGames('$root/coach_games', _coachGames);
+      // Yurishlari o'zgargan o'yinning eski tahlili ham yaramaydi.
+      if (_user == user) {
+        await deleteAnalyses([
+          if (known) game.id,
+          for (final g in games.skip(_maxCoachGames)) g.id,
+        ]);
+      }
+    }
   }
 
   Future<void> _writeGames(String name, List<ChessGame> games) => _write(name, {
@@ -475,6 +531,7 @@ class AppStore extends ChangeNotifier {
     return [
       for (final summary in await _storage.list('$root/summaries'))
         if (analysed.contains(summary.name) &&
+            !ChessGame.isCoachId(summary.name) &&
             !_played.containsKey(summary.name))
           summary.name,
     ];

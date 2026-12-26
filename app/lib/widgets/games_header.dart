@@ -56,7 +56,9 @@ class GamesHeader extends StatelessWidget {
       final coach = _Tile(
         icon: Icons.school_rounded,
         title: strings.coachGame,
-        text: strings.coachTileText,
+        text: services.store.coachGame == null
+            ? strings.coachTileText
+            : strings.unfinishedGame,
         onTap: () => Navigator.of(context).push(
           MaterialPageRoute<void>(
             builder: (_) => CoachScreen(services: services),

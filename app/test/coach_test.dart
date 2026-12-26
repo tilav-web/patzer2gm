@@ -8,6 +8,7 @@ import 'package:patzer2gm/app_services.dart';
 import 'package:patzer2gm/app_store.dart';
 import 'package:patzer2gm/coach_controller.dart';
 import 'package:patzer2gm/device_status.dart';
+import 'package:patzer2gm/game_analysis.dart';
 import 'package:patzer2gm/l10n/language.dart';
 import 'package:patzer2gm/screens/coach_screen.dart';
 import 'package:patzer2gm/strong_net.dart';
@@ -94,7 +95,7 @@ void main() {
   CoachController start(ChessEngine? engine, {Side side = Side.white}) {
     final c = CoachController(
       services: _services([engine]),
-      side: side,
+      game: CoachGame(side: side),
       times: _times,
       random: Random(1),
     );
@@ -149,6 +150,68 @@ void main() {
     expect(c.game.moves, ['f2f3', 'e7e5']);
   });
 
+  test("o'yin saqlanadi, tanbeh mashqqa aylanadi", () async {
+    final services = _services([_Engine(_foolsMate()), _Engine(_foolsMate())]);
+    final store = services.store;
+    await store.logIn(const ChessProfile(username: 'Men', gameCount: 1));
+    CoachController open(CoachGame game) =>
+        CoachController(services: services, game: game, times: _times);
+    var c = open(CoachGame(side: Side.white));
+    await Future<void>.delayed(Duration.zero);
+    expect(store.coachGame, isNull);
+    await c.play(move('f2f3'));
+    await settle(c, CoachPhase.thinking);
+    await c.play(move('g2g4'));
+    await Future<void>.delayed(const Duration(milliseconds: 5));
+    final id = c.game.id;
+    final exercise = store.exercisesOf(id).single;
+    expect(exercise.playedMove, move('g2g4'));
+    expect(exercise.bestMove, move('e2e4'));
+    // Mashqdagi natija keyingi tanbehlarda yo'qolmaydi, statistika esa toza.
+    expect(store.stats.games, isEmpty);
+    expect(await store.gamesWithoutTraining(), isEmpty);
+    c.dispose();
+
+    // Ilova qayta ochildi.
+    await store.logIn(const ChessProfile(username: 'Boshqa', gameCount: 1));
+    expect(store.coachGame, isNull);
+    await store.logIn(const ChessProfile(username: 'Men', gameCount: 1));
+    expect(store.coachGame!.moves, ['f2f3', 'e7e5']);
+    expect(store.coachGame!.warnings, hasLength(1));
+
+    c = open(store.coachGame!);
+    addTearDown(() => c.dispose());
+    await c.play(move('g2g4'));
+    await c.insist();
+    await Future<void>.delayed(const Duration(milliseconds: 5));
+    expect(store.coachGame, isNull);
+    expect(store.coachGames.single.id, id);
+    expect(store.coachGames.single.moves.last, 'Qh4#');
+
+    c.takeBack();
+    await Future<void>.delayed(const Duration(milliseconds: 5));
+    expect(store.coachGame!.moves, hasLength(2));
+    expect(store.coachGames, isEmpty);
+  });
+
+  test("ustoz bilan o'yin tahlili mashq va statistikaga tegmaydi", () async {
+    final store = AppStore(MemoryStorage());
+    await store.logIn(const ChessProfile(username: 'Men', gameCount: 1));
+    final game = CoachGame(side: Side.white);
+    for (final uci in ['f2f3', 'e7e5', 'g2g4', 'd8h4']) {
+      game.reply(move(uci));
+    }
+    await saveGame(
+      store,
+      game: game.toGame(username: 'Men'),
+      side: Side.white,
+      analyzer: GameAnalyzer(steps: game.steps),
+    );
+    await store.loadTraining();
+    expect(store.stats.games, isEmpty);
+    expect(await store.gamesWithoutTraining(), isEmpty);
+  });
+
   test("yordam avval donani, keyin yurishni ko'rsatadi", () async {
     final c = start(_Engine(_foolsMate()));
     expect(c.advice, isNull);
@@ -178,7 +241,7 @@ void main() {
     final good = _Engine(_foolsMate());
     final c = CoachController(
       services: _services([broken, good]),
-      side: Side.white,
+      game: CoachGame(side: Side.white),
       times: _times,
     );
     addTearDown(c.dispose);
@@ -203,7 +266,7 @@ void main() {
     final services = _services([engine]);
     final c = CoachController(
       services: services,
-      side: Side.white,
+      game: CoachGame(side: Side.white),
       times: _times,
     );
     final playing = c.play(move('f2f3'));
@@ -352,6 +415,46 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text("O'yinni boshlash"), findsOneWidget);
     expect(engine.disposed, isTrue);
+  });
+
+  testWidgets("tugamagan va oldingi o'yinlar boshida ko'rinadi", (
+    tester,
+  ) async {
+    final services = _services([_Engine(_foolsMate())]);
+    final store = services.store;
+    await store.logIn(const ChessProfile(username: 'Men', gameCount: 1));
+    final lost = CoachGame(side: Side.white, createdAt: DateTime.utc(2026));
+    for (final uci in ['f2f3', 'e7e5', 'g2g4', 'd8h4']) {
+      lost.reply(move(uci));
+    }
+    await store.saveCoachGame(lost);
+    final open = CoachGame(side: Side.white)
+      ..reply(move('f2f3'))
+      ..reply(move('e7e5'));
+    await store.saveCoachGame(open);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: CoachScreen(services: services, times: _times),
+      ),
+    );
+    await tester.scrollUntilVisible(find.text("Oldingi o'yinlar (1)"), 100);
+    await tester.tap(find.text("Oldingi o'yinlar (1)"));
+    await tester.pumpAndSettle();
+    expect(find.text('Stockfish'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    // Yangisi eskisini o'chiradi: avval so'raladi.
+    await tester.tap(find.text("O'yinni boshlash"));
+    await tester.pumpAndSettle();
+    expect(find.text("Yangi o'yin boshlansinmi?"), findsOneWidget);
+    await tester.tap(find.text('Bekor qilish'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Davom ettirish (2-yurish)'));
+    await tester.pumpAndSettle();
+    expect(find.text('Mening yurishim: Piyoda e5 ga.'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpAndSettle();
   });
 
   group('tanbeh matni', () {

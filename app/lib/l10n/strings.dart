@@ -133,12 +133,14 @@ class Strings {
     required int exercises,
     required int favorites,
     required int imported,
+    required bool coach,
     required bool analysing,
   }) =>
       '${analysing ? "Hozir ketayotgan tahlil to'xtaydi. " : ''}'
       "Shu profilning qurilmadagi barcha ma'lumoti o'chadi: $analyses ta "
       "tahlil, $exercises ta mashq va $favorites ta sevimli o'yin. "
       "${imported == 0 ? '' : "PGN'dan qo'shgan $imported ta o'yiningiz ham o'chadi. "}"
+      "${coach ? "Ustoz bilan o'yinlaringiz ham o'chadi. " : ''}"
       "${site.title}'dagi o'yinlaringiz o'z joyida qoladi.";
 
   /// `Lichess · 120 ta o'yin`. Soni noma'lum bo'lsa, faqat sayt nomi.
@@ -743,6 +745,15 @@ class Strings {
       "$move-yurishda kuchlar teng edi. O'sha yerdan davom etamizmi?";
   String get goBackThere => "O'sha yerga qaytish";
   String get playOn => 'Davom etaman';
+  String get coachContinues => 'Shu yerdan davom etamiz.';
+  String get unfinishedGame => "Tugamagan o'yin bor";
+  String resumeGame(int move) => 'Davom ettirish ($move-yurish)';
+  String get newGameTitle => "Yangi o'yin boshlansinmi?";
+  String get newGameText =>
+      "Tugamagan o'yiningiz o'chadi. Undagi xatolardan yasalgan mashqlar "
+      'qoladi.';
+  String pastCoachGames(int count) => "Oldingi o'yinlar ($count)";
+  String get playFromHere => "Shu yerdan ustoz bilan o'ynash";
   String get coachFailed => 'Dvijok javob bermadi. Qayta urinib ko\'ring.';
   String get playAgain => "Yana o'ynash";
 

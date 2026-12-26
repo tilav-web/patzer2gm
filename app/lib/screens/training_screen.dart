@@ -512,7 +512,10 @@ class _InfoCard extends StatelessWidget {
             Text(
               [
                 e.side == Side.white ? strings.youWhite : strings.youBlack,
-                if (e.opponent.isNotEmpty) strings.opponent(e.opponent),
+                if (ChessGame.isCoachId(e.gameId))
+                  strings.coachGame
+                else if (e.opponent.isNotEmpty)
+                  strings.opponent(e.opponent),
                 strings.day(e.playedAt),
               ].join(' · '),
               style: text.bodySmall?.copyWith(color: colors.onSurfaceVariant),

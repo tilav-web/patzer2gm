@@ -92,6 +92,9 @@ Future<void> saveMistakes(
   required List<GameStep> steps,
   required GameAnalysis analysis,
 }) async {
+  // Ustoz bilan o'yinda mashqlar tanbehlardan yasalgan, qaytarilgan
+  // yurishlarniki ham bor. Statistikaga esa u kirmaydi.
+  if (ChessGame.isCoachId(game.id)) return;
   final summary = analysis.summary;
   if (summary == null) return;
   await store.saveExercises(

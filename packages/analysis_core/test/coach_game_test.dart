@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:math';
 
 import 'package:analysis_core/analysis_core.dart';
@@ -154,6 +155,69 @@ void main() {
     expect(game.isMyTurn, isTrue);
     expect(game.insisted, isEmpty);
     expect(game.warnings, hasLength(1));
+  });
+
+  test("saqlangan o'yin o'sha joydan davom etadi", () {
+    final game = CoachGame(side: Side.white);
+    round(game, 'e4', 'e5', 30, 30);
+    round(game, 'Nf3', 'Nc6', 30, 30);
+    game.remember(
+      judge(game, 'Nxe5', line(30, 'f1b5'), line(-300, 'c6e5 d2d4')),
+    );
+    CoachGame reload(CoachGame game) =>
+        CoachGame.tryParse(jsonDecode(jsonEncode(game.toJson())))!;
+    final back = reload(game);
+    expect(back.id, game.id);
+    expect(back.side, Side.white);
+    expect(back.moves, game.moves);
+    expect(back.steps.last.san, 'Nc6');
+    expect(back.position.fen, game.position.fen);
+    expect(back.warnings.single.playedMove, Move.parse('f3e5'));
+    expect(back.warnings.single.review.reason!.kind, ReasonKind.pieceLost);
+    expect(back.isMyTurn, isTrue);
+
+    // Tahlil qilingan o'yinning o'rtasidan boshlangani ham.
+    final middle = CoachGame(side: Side.black, start: game.steps.sublist(0, 4));
+    middle.reply(Move.parse('b8c6')!);
+    final again = reload(middle);
+    expect(again.startPly, 3);
+    expect(again.ply, 4);
+    again.takeBack(0);
+    expect(again.ply, 4);
+
+    expect(CoachGame.tryParse({...game.toJson(), 'moves': 'e2e5'}), isNull);
+    expect(CoachGame.tryParse({...game.toJson(), 'fen': 'x'}), isNull);
+    expect(CoachGame.tryParse({...game.toJson(), 'side': 'x'}), isNull);
+    expect(CoachGame.tryParse(null), isNull);
+  });
+
+  test("tugagan o'yin oddiy o'yindek ochiladi", () {
+    final game = CoachGame(side: Side.black);
+    for (final san in ['f3', 'e5', 'g4', 'Qh4#']) {
+      game.reply(game.position.parseSan(san)!);
+    }
+    final finished = ChessGame.fromJson(
+      jsonDecode(jsonEncode(game.toGame(username: 'Men')))
+          as Map<String, dynamic>,
+    );
+    expect(ChessGame.isCoachId(finished.id), isTrue);
+    expect(finished.isFinished, isTrue);
+    expect(finished.status, 'mate');
+    expect(finished.black.name, 'Men');
+    expect(finished.resultFor(finished.sideOf('men')), GameResult.win);
+    expect(replayGame(finished).last.position.isCheckmate, isTrue);
+  });
+
+  test("bir joydagi ikki xil xatodan bitta mashq chiqadi", () {
+    final game = CoachGame(side: Side.white);
+    round(game, 'f3', 'e5', 20, 0);
+    for (final san in ['g4', 'h4']) {
+      game.remember(
+        judge(game, san, line(-10, 'e2e4'), line(-600, 'd8h4 g2g3')),
+      );
+    }
+    expect(game.warnings.map((e) => e.ply), [1, 2]);
+    expect(game.exercises, hasLength(1));
   });
 
   test('sekin yomonlashishda teng joyni bir marta taklif qiladi', () {

@@ -137,6 +137,7 @@ class EnStrings implements Strings {
     required int exercises,
     required int favorites,
     required int imported,
+    required bool coach,
     required bool analysing,
   }) =>
       '${analysing ? 'The running analysis will stop. ' : ''}'
@@ -145,6 +146,7 @@ class EnStrings implements Strings {
       '${enCount(exercises, 'exercise')} and '
       '${enCount(favorites, 'favourite game')}. '
       '${imported == 0 ? '' : '${enCount(imported, 'game')} added from PGN will go too. '}'
+      '${coach ? 'Your games with the coach will go too. ' : ''}'
       'Your games on ${site.title} '
       'stay where they are.';
 
@@ -1053,6 +1055,22 @@ class EnStrings implements Strings {
   String get goBackThere => 'Go back there';
   @override
   String get playOn => 'Play on';
+  @override
+  String get coachContinues => 'We go on from here.';
+  @override
+  String get unfinishedGame => 'You have an unfinished game';
+  @override
+  String resumeGame(int move) => 'Continue (move $move)';
+  @override
+  String get newGameTitle => 'Start a new game?';
+  @override
+  String get newGameText =>
+      'Your unfinished game will be deleted. The exercises made from its '
+      'mistakes will stay.';
+  @override
+  String pastCoachGames(int count) => 'Past games ($count)';
+  @override
+  String get playFromHere => 'Play from here with the coach';
   @override
   String get coachFailed => 'The engine did not answer. Try again.';
   @override

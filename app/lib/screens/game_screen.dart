@@ -19,6 +19,7 @@ import '../widgets/move_list.dart';
 import '../video/video_encoder.dart';
 import '../widgets/prompt_card.dart';
 import '../widgets/app_shell.dart';
+import 'coach_screen.dart';
 import 'video_screen.dart';
 
 /// Bitta o'yinni ko'rish va tahlil qilish.
@@ -60,6 +61,26 @@ class _GameScreenState extends State<GameScreen> {
     ),
   );
 
+  /// Faqat tugagan o'yin: davom etayotganida bu halol bo'lmaydi.
+  bool get _canPlayWithCoach =>
+      widget.game.isFinished &&
+      _controller.steps.isNotEmpty &&
+      GameAnalyzer.supportedVariants.contains(widget.game.variant);
+
+  /// [ply] dan keyingi pozitsiyadan.
+  Future<void> _playWithCoach(int ply) async {
+    await _controller.releaseEngine();
+    if (!mounted) return;
+    await openCoach(
+      context,
+      services: widget.services,
+      game: CoachGame(
+        side: widget.userSide,
+        start: _controller.steps.sublist(0, ply + 1),
+      ),
+    );
+  }
+
   @override
   void dispose() {
     _controller.dispose();
@@ -98,6 +119,12 @@ class _GameScreenState extends State<GameScreen> {
                     setState(() => _orientation = _orientation.opposite),
                 child: Text(context.strings.flipBoard),
               ),
+              if (_canPlayWithCoach)
+                PopupMenuItem(
+                  enabled: !c.isRunning && !c.step.position.isGameOver,
+                  value: () => _playWithCoach(c.ply),
+                  child: Text(context.strings.playFromHere),
+                ),
               if (c.canRunDeep)
                 PopupMenuItem(value: c.runDeep, child: Text(_deeperLabel)),
               PopupMenuItem(
@@ -220,7 +247,14 @@ class _GameScreenState extends State<GameScreen> {
       child: Column(
         children: [
           ..._buildStatus(),
-          CoachCard(controller: c, onVideo: _canMakeVideo ? _openVideo : null),
+          CoachCard(
+            controller: c,
+            onVideo: _canMakeVideo ? _openVideo : null,
+            onPlay: _canPlayWithCoach && !c.isRunning
+                // Xato yurishdan oldingi joydan.
+                ? () => _playWithCoach(c.ply - 1)
+                : null,
+          ),
           ..._buildDeepResult(),
           if (c.ply == 0) ..._buildDeeper(),
           ...more,

@@ -173,6 +173,7 @@ class _GamesScreenState extends State<GamesScreen> {
         exercises: store.exercises.length,
         favorites: store.favorites.length,
         imported: store.imported.length,
+        coach: store.coachGames.isNotEmpty || store.coachGame != null,
         analysing: _batch.isRunning,
       ),
       action: context.strings.logOutAction,

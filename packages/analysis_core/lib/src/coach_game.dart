@@ -2,8 +2,10 @@ import 'dart:math' as math;
 
 import 'package:dartchess/dartchess.dart';
 
+import 'chess_game.dart';
 import 'engine.dart';
 import 'evaluation.dart';
+import 'exercise.dart';
 import 'game_analyzer.dart';
 import 'game_replay.dart';
 import 'move_ideas.dart';
@@ -129,11 +131,18 @@ class CoachVerdict {
 ///
 /// Faqat qoidalar: dvijokni chaqirish va kutish ekran tomonda.
 class CoachGame {
-  CoachGame({required this.side, List<GameStep>? start})
+  CoachGame({required this.side, List<GameStep>? start, DateTime? createdAt})
     : steps = [
         ...start ?? const [GameStep(position: Chess.initial)],
       ],
-      _started = (start?.length ?? 1) - 1;
+      startPly = (start?.length ?? 1) - 1,
+      createdAt = createdAt ?? DateTime.now().toUtc();
+
+  static const _formatVersion = 1;
+
+  final DateTime createdAt;
+  late final String id =
+      '${ChessGame.coachPrefix}${createdAt.millisecondsSinceEpoch}';
 
   /// Foydalanuvchi tomoni.
   final Side side;
@@ -142,10 +151,21 @@ class CoachGame {
   final List<GameStep> steps;
 
   /// O'yin shu pozitsiyadan boshlangan, undan orqaga qaytib bo'lmaydi.
-  final int _started;
+  final int startPly;
 
-  /// Ogohlantirilgan yurishlar, qaytarib olinganlari ham.
-  final List<CoachVerdict> warnings = [];
+  /// Ogohlantirilgan yurishlar, qaytarib olinganlari ham. Mashq ko'rinishida
+  /// saqlanadi. Qaytarilgan o'yinda bitta yurish raqami takrorlanishi mumkin,
+  /// shuning uchun [Exercise.ply] bu yerda ogohlantirish raqami.
+  final List<Exercise> warnings = [];
+
+  /// Mashq uchun: bir pozitsiyadagi ikki xil xatoga bitta mashq yetadi.
+  List<Exercise> get exercises {
+    final seen = <String>{};
+    return [
+      for (final warning in warnings)
+        if (seen.add(warning.positionKey)) warning,
+    ];
+  }
 
   /// Ogohlantirishga qaramay qilingan yurishlar tartib raqami.
   final Set<int> insisted = {};
@@ -160,7 +180,6 @@ class CoachGame {
   static const _evenChance = 45.0;
 
   int get ply => steps.length - 1;
-  int get startPly => _started;
   Position get position => steps.last.position;
   bool get isMyTurn => position.turn == side && end == null;
 
@@ -204,12 +223,25 @@ class CoachGame {
 
   /// Ogohlantirilgan yurish mashq uchun eslab qolinadi, bir marta.
   void remember(CoachVerdict verdict) {
-    final same = warnings.any(
-      (w) =>
-          w.ply == verdict.ply &&
-          w.current.position.fen == verdict.current.position.fen,
+    final CoachVerdict(:previous, :current) = verdict;
+    final fen = previous.position.fen, move = current.move!;
+    if (warnings.any((w) => w.fen == fen && w.playedMove == move)) return;
+    warnings.add(
+      Exercise(
+        gameId: id,
+        ply: warnings.length + 1,
+        opponent: '',
+        playedAt: createdAt,
+        fen: fen,
+        previousMove: previous.move,
+        playedMove: move,
+        before: verdict.before,
+        after: verdict.after,
+        opponentGlyph: null,
+        recaptures:
+            verdict.ply > 1 && previous.isCaptureAfter(steps[verdict.ply - 2]),
+      ),
     );
-    if (!same) warnings.add(verdict);
   }
 
   /// Foydalanuvchi yurishini qabul qiladi.
@@ -228,7 +260,7 @@ class CoachGame {
 
   /// [ply] yurishdan keyingi pozitsiyaga qaytadi.
   void takeBack(int ply) {
-    if (ply < _started || ply >= this.ply) return;
+    if (ply < startPly || ply >= this.ply) return;
     steps.length = ply + 1;
     _chances.removeWhere((p, _) => p >= ply);
     insisted.removeWhere((p) => p > ply);
@@ -238,7 +270,7 @@ class CoachGame {
 
   /// Foydalanuvchining oxirgi yurishidan oldingi joy. Bo'lmasa `null`.
   int? get lastTurn {
-    for (var p = ply - 1; p >= _started; p--) {
+    for (var p = ply - 1; p >= startPly; p--) {
       if (steps[p].position.turn == side) return p;
     }
     return null;
@@ -287,6 +319,104 @@ class CoachGame {
 
   static const _openingPlies = 8;
   static const _openingSpread = 25;
+
+  /// Tugagan o'yin, boshqa o'yinlar kabi ochib ko'rish uchun.
+  ChessGame toGame({required String username}) {
+    final me = ChessPlayer(name: username);
+    const computer = ChessPlayer(name: 'Stockfish');
+    final standard = initialFen == Chess.initial.fen;
+    return ChessGame(
+      id: id,
+      variant: standard ? 'standard' : 'fromPosition',
+      speed: '',
+      rated: false,
+      status: switch (end) {
+        CoachEnd.checkmate => 'mate',
+        CoachEnd.stalemate => 'stalemate',
+        null => 'started',
+        _ => 'draw',
+      },
+      createdAt: createdAt,
+      white: side == Side.white ? me : computer,
+      black: side == Side.white ? computer : me,
+      moves: [for (final step in steps.skip(1)) step.san!],
+      winner: winner?.name,
+      initialFen: standard ? null : initialFen,
+      lastFen: position.fen,
+      ownSide: side,
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'version': _formatVersion,
+    'createdAt': createdAt.millisecondsSinceEpoch,
+    'side': side.name,
+    'fen': initialFen,
+    'moves': moves.join(' '),
+    'startPly': startPly,
+    'insisted': insisted.toList(),
+    'chances': {
+      for (final MapEntry(:key, :value) in _chances.entries) '$key': value,
+    },
+    if (_declineTold) 'declineTold': true,
+    'warnings': [for (final warning in warnings) warning.toJson()],
+  };
+
+  /// Tugamagan o'yin. Buzilgan yozuv uchun `null`.
+  static CoachGame? tryParse(Object? json) {
+    if (json case {
+      'version': _formatVersion,
+      'createdAt': final int createdAt,
+      'side': final String side,
+      'fen': final String fen,
+      'moves': final String moves,
+      'startPly': final int startPly,
+      'insisted': final List<dynamic> insisted,
+      'chances': final Map<String, dynamic> chances,
+      'warnings': final List<dynamic> warnings,
+    }) {
+      try {
+        final played = CoachGame(
+          side: Side.values.byName(side),
+          start: [
+            GameStep(
+              position: Position.setupPosition(Rule.chess, Setup.parseFen(fen)),
+            ),
+          ],
+        );
+        for (final uci in moves.split(' ').where((m) => m.isNotEmpty)) {
+          final move = Move.parse(uci);
+          if (move == null || !played.position.isLegal(move)) return null;
+          played.reply(move);
+        }
+        if (startPly < 0 || startPly > played.ply) return null;
+        final game = CoachGame(
+          side: played.side,
+          start: played.steps.sublist(0, startPly + 1),
+          createdAt: DateTime.fromMillisecondsSinceEpoch(
+            createdAt,
+            isUtc: true,
+          ),
+        );
+        played.steps.skip(startPly + 1).forEach(game._add);
+        game
+          ..insisted.addAll(insisted.whereType<int>())
+          .._declineTold = json['declineTold'] == true
+          ..warnings.addAll([for (final w in warnings) ?Exercise.tryParse(w)]);
+        for (final MapEntry(:key, :value) in chances.entries) {
+          if ((int.tryParse(key), value) case (final ply?, final num chance)) {
+            game._chances[ply] = chance.toDouble();
+          }
+        }
+        return game;
+      } on Exception {
+        return null;
+      } on ArgumentError {
+        return null;
+      }
+    }
+    return null;
+  }
 
   GameStep _step(Move move) {
     final played = position.normalizeMove(move);

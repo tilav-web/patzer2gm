@@ -9,16 +9,46 @@ import '../app_services.dart';
 import '../coach_controller.dart';
 import '../l10n/strings.dart';
 import '../theme.dart';
+import '../widgets/confirm_dialog.dart';
 import '../widgets/drawing_board.dart';
 import '../widgets/game_board.dart';
+import '../widgets/game_list.dart';
 import '../widgets/glyph_badge.dart';
 import '../widgets/idea_text.dart';
 
+/// [game] ni ustoz bilan o'ynashni boshlaydi. Tugamagan o'yin bo'lsa, u
+/// o'chishini oldin so'raydi.
+Future<void> openCoach(
+  BuildContext context, {
+  required AppServices services,
+  required CoachGame game,
+}) async {
+  if (!await _mayReplace(context, services) || !context.mounted) return;
+  await Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => CoachScreen(services: services, game: game),
+    ),
+  );
+}
+
+Future<bool> _mayReplace(BuildContext context, AppServices services) async {
+  if (services.store.coachGame == null) return true;
+  return confirm(
+    context,
+    title: context.strings.newGameTitle,
+    text: context.strings.newGameText,
+    action: context.strings.startGame,
+  );
+}
+
 /// Ustoz bilan o'yin: avval rang tanlanadi, keyin o'yin boshlanadi.
 class CoachScreen extends StatefulWidget {
-  const CoachScreen({super.key, required this.services, this.times});
+  const CoachScreen({super.key, required this.services, this.game, this.times});
 
   final AppServices services;
+
+  /// Berilsa, o'yin darhol shundan boshlanadi.
+  final CoachGame? game;
 
   /// Berilmasa, qurilmaga qarab.
   final CoachTimes? times;
@@ -28,15 +58,18 @@ class CoachScreen extends StatefulWidget {
 }
 
 class _CoachScreenState extends State<CoachScreen> {
-  CoachController? _controller;
+  late CoachController? _controller = switch (widget.game) {
+    final game? => _open(game),
+    null => null,
+  };
 
-  void _start(Side side) => setState(
-    () => _controller = CoachController(
-      services: widget.services,
-      side: side,
-      times: widget.times,
-    ),
+  CoachController _open(CoachGame game) => CoachController(
+    services: widget.services,
+    game: game,
+    times: widget.times,
   );
+
+  void _start(CoachGame game) => setState(() => _controller = _open(game));
 
   void _playAgain() {
     final old = _controller;
@@ -55,7 +88,7 @@ class _CoachScreenState extends State<CoachScreen> {
     appBar: AppBar(title: Text(context.strings.coachGame)),
     body: SafeArea(
       child: switch (_controller) {
-        null => _Setup(onStart: _start),
+        null => _Setup(services: widget.services, onStart: _start),
         final c => ListenableBuilder(
           listenable: c,
           builder: (context, _) =>
@@ -67,9 +100,10 @@ class _CoachScreenState extends State<CoachScreen> {
 }
 
 class _Setup extends StatefulWidget {
-  const _Setup({required this.onStart});
+  const _Setup({required this.services, required this.onStart});
 
-  final ValueChanged<Side> onStart;
+  final AppServices services;
+  final ValueChanged<CoachGame> onStart;
 
   @override
   State<_Setup> createState() => _SetupState();
@@ -79,10 +113,26 @@ class _SetupState extends State<_Setup> {
   /// `null`: farqi yo'q.
   Side? _side = Side.white;
 
+  Future<void> _startNew() async {
+    if (!await _mayReplace(context, widget.services) || !mounted) return;
+    final side = _side ?? (math.Random().nextBool() ? Side.white : Side.black);
+    widget.onStart(CoachGame(side: side));
+  }
+
+  void _openPast(ChessProfile user) => Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => _PastGames(services: widget.services, user: user),
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
     final strings = context.strings;
     final text = Theme.of(context).textTheme;
+    final store = widget.services.store;
+    final unfinished = store.coachGame;
+    final past = store.coachGames.length;
+    final user = store.user;
     return Center(
       child: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
@@ -108,6 +158,15 @@ class _SetupState extends State<_Setup> {
               ),
               const SizedBox(height: 18),
               Text(strings.coachIntro, style: text.bodyLarge),
+              if (unfinished != null) ...[
+                const SizedBox(height: 16),
+                FilledButton(
+                  onPressed: () => widget.onStart(unfinished),
+                  child: _Label(
+                    strings.resumeGame(unfinished.position.fullmoves),
+                  ),
+                ),
+              ],
               const SizedBox(height: 22),
               Text(strings.coachSide, style: text.titleMedium),
               const SizedBox(height: 10),
@@ -126,18 +185,65 @@ class _SetupState extends State<_Setup> {
                     setState(() => _side = chosen.single),
               ),
               const SizedBox(height: 16),
-              FilledButton(
-                onPressed: () => widget.onStart(
-                  _side ?? (math.Random().nextBool() ? Side.white : Side.black),
+              if (unfinished == null)
+                FilledButton(
+                  onPressed: _startNew,
+                  child: Text(strings.startGame),
+                )
+              else
+                OutlinedButton(
+                  onPressed: _startNew,
+                  child: Text(strings.startGame),
                 ),
-                child: Text(strings.startGame),
-              ),
+              if (past > 0 && user != null) ...[
+                const SizedBox(height: 8),
+                TextButton(
+                  onPressed: () => _openPast(user),
+                  child: Text(strings.pastCoachGames(past)),
+                ),
+              ],
             ],
           ),
         ),
       ),
     );
   }
+}
+
+/// Ustoz bilan tugagan o'yinlar.
+class _PastGames extends StatefulWidget {
+  const _PastGames({required this.services, required this.user});
+
+  final AppServices services;
+  final ChessProfile user;
+
+  @override
+  State<_PastGames> createState() => _PastGamesState();
+}
+
+class _PastGamesState extends State<_PastGames> {
+  late final _store = widget.services.store;
+
+  @override
+  void initState() {
+    super.initState();
+    _store.loadSummaries(_store.coachGames.map((g) => g.id));
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: Text(context.strings.coachGame)),
+    body: SafeArea(
+      child: ListenableBuilder(
+        listenable: _store,
+        builder: (context, _) => GameList(
+          games: _store.coachGames,
+          user: widget.user,
+          services: widget.services,
+        ),
+      ),
+    ),
+  );
 }
 
 class _Game extends StatefulWidget {
@@ -437,7 +543,11 @@ class _InfoCard extends StatelessWidget {
             ),
           ),
       ] else
-        _Text(strings.coachFirstMove),
+        _Text(
+          c.game.startPly == 0
+              ? strings.coachFirstMove
+              : strings.coachContinues,
+        ),
       if (c.isHelpComing) ...const [
         SizedBox(height: 10),
         LinearProgressIndicator(),

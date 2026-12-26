@@ -11,12 +11,20 @@ import 'idea_text.dart';
 
 /// Joriy yurish izohi yoki o'yin boshida umumiy xulosa.
 class CoachCard extends StatelessWidget {
-  const CoachCard({super.key, required this.controller, this.onVideo});
+  const CoachCard({
+    super.key,
+    required this.controller,
+    this.onVideo,
+    this.onPlay,
+  });
 
   final GameController controller;
 
   /// Zo'r yurishdan video yasash. `null` bo'lsa, tugma ko'rinmaydi.
   final VoidCallback? onVideo;
+
+  /// O'z xatosidan oldingi joydan ustoz bilan o'ynash.
+  final VoidCallback? onPlay;
 
   @override
   Widget build(BuildContext context) {
@@ -26,7 +34,12 @@ class CoachCard extends StatelessWidget {
     } else if (controller.ply == 0) {
       child = _Overview(controller: controller);
     } else if (controller.review case final review?) {
-      child = _Review(controller: controller, review: review, onVideo: onVideo);
+      child = _Review(
+        controller: controller,
+        review: review,
+        onVideo: onVideo,
+        onPlay: onPlay,
+      );
     } else {
       child = Text(
         controller.isRunning
@@ -155,11 +168,13 @@ class _Review extends StatelessWidget {
     required this.controller,
     required this.review,
     required this.onVideo,
+    required this.onPlay,
   });
 
   final GameController controller;
   final MoveReview review;
   final VoidCallback? onVideo;
+  final VoidCallback? onPlay;
 
   @override
   Widget build(BuildContext context) {
@@ -274,6 +289,14 @@ class _Review extends StatelessWidget {
         // tavsiyaning o'zida: takrorlanmaydi.
         if (c.playedPly case final played? when !mine && !c.playedBestReply)
           _PlayedText(strings.youPlayed(_describe(context, c, played))),
+        if (onPlay != null && mine && review.glyph.isError) ...[
+          const SizedBox(height: 10),
+          OutlinedButton.icon(
+            onPressed: onPlay,
+            icon: const Icon(Icons.school_rounded),
+            label: Text(strings.playFromHere),
+          ),
+        ],
         if (onVideo != null &&
             (review.glyph == MoveGlyph.brilliant ||
                 review.glyph == MoveGlyph.great)) ...[

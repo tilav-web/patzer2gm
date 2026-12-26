@@ -165,7 +165,7 @@ class GameCard extends StatelessWidget {
               const SizedBox(height: 6),
               Text(
                 [
-                  strings.speed(game.speed),
+                  if (game.speed.isNotEmpty) strings.speed(game.speed),
                   if (game.variant != 'standard') game.variant,
                   if (!game.rated) strings.unrated,
                   strings.moveCount((game.moves.length + 1) ~/ 2),
@@ -235,7 +235,7 @@ class _Result extends StatelessWidget {
             ),
           ),
         ),
-        if (game.status != 'draw') ...[
+        if (game.status != 'draw' && game.status.isNotEmpty) ...[
           const SizedBox(width: 8),
           Expanded(
             child: Text(

@@ -1,28 +1,28 @@
-import 'package:analysis_core/analysis_core.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../batch_analysis.dart';
-import '../game_analysis.dart';
 import '../l10n/strings.dart';
 
 /// O'yinlar belgilanayotganda ekran pastida turadi.
 class SelectionBar extends StatelessWidget {
   const SelectionBar({
     super.key,
-    required this.selected,
-    required this.level,
+    required this.title,
+    this.subtitle,
+    required this.action,
     required this.onCancel,
-    required this.onStart,
+    required this.onAction,
   });
 
-  final List<ChessGame> selected;
-  final AnalysisLevel level;
+  final String title;
+  final String? subtitle;
+  final String action;
   final VoidCallback onCancel;
-  final VoidCallback onStart;
+
+  /// Hech narsa belgilanmagan bo'lsa `null`.
+  final VoidCallback? onAction;
 
   @override
   Widget build(BuildContext context) {
-    final strings = context.strings;
     final colors = Theme.of(context).colorScheme;
     return Material(
       color: colors.surfaceContainerHigh,
@@ -34,7 +34,7 @@ class SelectionBar extends StatelessWidget {
           child: Row(
             children: [
               IconButton(
-                tooltip: strings.cancel,
+                tooltip: context.strings.cancel,
                 onPressed: onCancel,
                 icon: const Icon(Icons.close),
               ),
@@ -44,24 +44,13 @@ class SelectionBar extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      strings.selected(selected.length, BatchAnalysis.maxGames),
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                    if (selected.isNotEmpty)
-                      Text(
-                        strings.aboutTime(
-                          BatchAnalysis.timeFor(selected, level),
-                        ),
-                      ),
+                    Text(title, style: Theme.of(context).textTheme.titleMedium),
+                    if (subtitle case final subtitle?) Text(subtitle),
                   ],
                 ),
               ),
               const SizedBox(width: 12),
-              FilledButton(
-                onPressed: selected.isEmpty ? null : onStart,
-                child: Text(strings.analyse),
-              ),
+              FilledButton(onPressed: onAction, child: Text(action)),
             ],
           ),
         ),

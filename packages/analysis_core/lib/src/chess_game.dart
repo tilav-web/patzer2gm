@@ -20,6 +20,7 @@ class ChessGame {
     this.initialFen,
     this.lastFen,
     this.clocks = const [],
+    this.ownSide,
   });
 
   factory ChessGame.fromJson(Map<String, dynamic> json) {
@@ -47,6 +48,7 @@ class ChessGame {
         for (final c in json['clocks'] as List<dynamic>? ?? const [])
           Duration(milliseconds: (c as int) * 10),
       ],
+      ownSide: Side.values.asNameMap()[json['ownSide']],
     );
   }
 
@@ -65,6 +67,7 @@ class ChessGame {
     'initialFen': ?initialFen,
     'lastFen': ?lastFen,
     'clocks': [for (final clock in clocks) clock.inMilliseconds ~/ 10],
+    'ownSide': ?ownSide?.name,
   };
 
   final String id;
@@ -94,6 +97,33 @@ class ChessGame {
   /// Har bir yurishdan keyin qolgan vaqt.
   final List<Duration> clocks;
 
+  /// PGN'dan qo'shilgan o'yinda foydalanuvchi aytgan tomoni: u yerdagi ism
+  /// profil nomidan boshqacha bo'lishi mumkin.
+  final Side? ownSide;
+
+  static const importedPrefix = 'pgn-';
+
+  /// PGN'dan qo'shilgan o'yin [id] si: uni saytdan so'rab bo'lmaydi.
+  static bool isImportedId(String id) => id.startsWith(importedPrefix);
+
+  ChessGame withOwnSide(Side side) => ChessGame(
+    id: id,
+    variant: variant,
+    speed: speed,
+    rated: rated,
+    status: status,
+    createdAt: createdAt,
+    white: white,
+    black: black,
+    moves: moves,
+    winner: winner,
+    openingName: openingName,
+    initialFen: initialFen,
+    lastFen: lastFen,
+    clocks: clocks,
+    ownSide: side,
+  );
+
   /// Halol o'yin qoidasi: faqat tugagan o'yin tahlil qilinadi.
   bool get isFinished => status != 'created' && status != 'started';
 
@@ -108,9 +138,10 @@ class ChessGame {
 
   /// [username] o'ynagan tomon. Katta-kichik harf farqsiz.
   Side sideOf(String username) =>
-      black.name?.toLowerCase() == username.toLowerCase()
-      ? Side.black
-      : Side.white;
+      ownSide ??
+      (black.name?.toLowerCase() == username.toLowerCase()
+          ? Side.black
+          : Side.white);
 }
 
 class ChessPlayer {

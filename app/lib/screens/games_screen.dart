@@ -20,6 +20,7 @@ import '../widgets/games_header.dart';
 import '../widgets/selection_bar.dart';
 import 'favorites_screen.dart';
 import 'home_screen.dart';
+import 'imported_screen.dart';
 import 'settings_screen.dart';
 import 'stats_screen.dart';
 
@@ -171,6 +172,7 @@ class _GamesScreenState extends State<GamesScreen> {
         analyses: analyses,
         exercises: store.exercises.length,
         favorites: store.favorites.length,
+        imported: store.imported.length,
         analysing: _batch.isRunning,
       ),
       action: context.strings.logOutAction,
@@ -239,13 +241,14 @@ class _GamesScreenState extends State<GamesScreen> {
     }
   }
 
-  /// Oxirgi o'yinlar, yetmasa keyingi sahifalar yuklanadi.
+  /// Oxirgi o'yinlar, yetmasa keyingi sahifalar yuklanadi. PGN'dan
+  /// qo'shilganlari har doim kiradi.
   Future<List<ChessGame>> _recentGames() async {
     while (mounted && _games.length < _statsGames && _hasMore) {
       await _loadMore();
       if (_error != null) break;
     }
-    return _games.take(_statsGames).toList();
+    return [..._games.take(_statsGames), ...widget.services.store.imported];
   }
 
   Future<void> _startBatch() async {
@@ -270,10 +273,15 @@ class _GamesScreenState extends State<GamesScreen> {
       widget.services.store.summary(game.id) == null;
 
   /// Hali tahlil qilinmagan eng yangi o'yinlar. Yetmasa, eskiroqlari
-  /// yuklanadi.
+  /// yuklanadi. PGN'dan qo'shilganlari ham kiradi.
   Future<List<ChessGame>> _findGames({required bool lossesOnly}) async {
+    final store = widget.services.store;
+    await store.loadSummaries(store.imported.map((g) => g.id));
+    if (!mounted) return const [];
     for (var pages = 0; ; pages++) {
-      final found = _games
+      final all = [..._games, ...store.imported]
+        ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+      final found = all
           .where(
             (g) =>
                 _canAnalyse(g) &&
@@ -428,10 +436,21 @@ class _GamesScreenState extends State<GamesScreen> {
     bottomNavigationBar: switch (_selected) {
       null => null,
       final selected => SelectionBar(
-        level: widget.services.settings.analysisLevel,
-        selected: [...selected],
+        title: context.strings.selected(
+          selected.length,
+          BatchAnalysis.maxGames,
+        ),
+        subtitle: selected.isEmpty
+            ? null
+            : context.strings.aboutTime(
+                BatchAnalysis.timeFor(
+                  selected,
+                  widget.services.settings.analysisLevel,
+                ),
+              ),
+        action: context.strings.analyse,
         onCancel: () => setState(() => _selected = null),
-        onStart: _analyseSelected,
+        onAction: selected.isEmpty ? null : _analyseSelected,
       ),
     },
     body: Column(
@@ -612,6 +631,15 @@ class _GamesScreenState extends State<GamesScreen> {
           ),
         ),
         const PopupMenuDivider(),
+        PopupMenuItem(
+          value: () => _open(
+            ImportedScreen(services: widget.services, user: widget.user),
+          ),
+          child: _MenuRow(
+            const Icon(Icons.note_add_outlined),
+            context.strings.pgnGames,
+          ),
+        ),
         PopupMenuItem(
           value: _startRefresh,
           child: _MenuRow(

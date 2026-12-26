@@ -62,7 +62,7 @@ class EnStrings implements Strings {
       1 => 'Yesterday',
       _ => '${d.day} ${_months[d.month - 1]}${withYear ? ' ${d.year}' : ''}',
     };
-    return '$day ${formatTime(d)}';
+    return hasTime(d) ? '$day ${formatTime(d)}' : day;
   }
 
   @override
@@ -129,13 +129,16 @@ class EnStrings implements Strings {
     required int analyses,
     required int exercises,
     required int favorites,
+    required int imported,
     required bool analysing,
   }) =>
       '${analysing ? 'The running analysis will stop. ' : ''}'
       'Everything this profile keeps on the device will be deleted: '
       '${enCount(analyses, 'analysis', 'analyses')}, '
       '${enCount(exercises, 'exercise')} and '
-      '${enCount(favorites, 'favourite game')}. Your games on ${site.title} '
+      '${enCount(favorites, 'favourite game')}. '
+      '${imported == 0 ? '' : '${enCount(imported, 'game')} added from PGN will go too. '}'
+      'Your games on ${site.title} '
       'stay where they are.';
 
   @override
@@ -151,6 +154,63 @@ class EnStrings implements Strings {
   @override
   String get allGamesLoaded => 'All games loaded.';
 
+  @override
+  String get pgnGames => 'PGN games';
+  @override
+  String get noPgnGamesTitle => 'Played somewhere else?';
+  @override
+  String get noPgnGamesText =>
+      'Add a game from a tournament or another site as PGN: it will be '
+      'analysed and turned into exercises too.';
+  @override
+  String get addPgn => 'Add PGN';
+  @override
+  String get addPgnHint =>
+      'PGN is a text record of a chess game. Many sites and programs can save '
+      'it as a file. One file may hold several games.';
+  @override
+  String get choosePgnFile => 'Choose a file';
+  @override
+  String get pastePgn => 'Or paste the PGN text here';
+  @override
+  String get pgnTooBig => 'Too big: 5 MB at most.';
+  @override
+  String get pgnFileError => 'The file could not be read.';
+  @override
+  String pgnFound(int games) => games == 0
+      ? 'No games to add were found.'
+      : '${enCount(games, 'game')} found.';
+  @override
+  String pgnUnreadable(int games) =>
+      '${enCount(games, 'game')} could not be read.';
+  @override
+  String pgnUnfinished(int games) =>
+      '${enCount(games, 'game')} without a result. Only finished games are '
+      'added.';
+  @override
+  String get whoAreYou => 'Which one is you?';
+  @override
+  String get whoAreYouHint =>
+      "Only this player's games are added, and mistakes are counted for them.";
+  @override
+  String allPlayers(int count) => 'All players ($count)';
+  @override
+  String gameCount(int games) => enCount(games, 'game');
+  @override
+  String addGames(int games) =>
+      games == 0 ? 'Choose a player' : 'Add ${enCount(games, 'game')}';
+  @override
+  String pgnAdded(int games) => games == 0
+      ? 'No new games: these were added before.'
+      : '${enCount(games, 'game')} added.';
+  @override
+  String selectedCount(int games) => '$games selected';
+  @override
+  String removeGamesTitle(int games) => 'Delete ${enCount(games, 'game')}?';
+  @override
+  String get removeGamesText =>
+      'Their analysis and exercises will be deleted too. To get the games '
+      'back you will have to add the PGN again.';
   @override
   String get favoriteGames => 'Favourite games';
   @override
@@ -977,8 +1037,8 @@ class EnStrings implements Strings {
   String openingsAs(Side side) =>
       side == Side.white ? 'With White' : 'With Black';
   @override
-  String openingsBasis(int games) =>
-      'Openings in your last ${enCount(games, 'game')}. Tap one to see its '
+  String openingsBasis(int games, {bool imported = false}) =>
+      '${imported ? 'Openings in ${enCount(games, 'game')}, including those added from PGN.' : 'Openings in your last ${enCount(games, 'game')}.'} Tap one to see its '
       'games.';
   @override
   String get noOpeningsTitle => 'No openings found';

@@ -6,6 +6,10 @@ String _two(int n) => n.toString().padLeft(2, '0');
 /// `09:05`.
 String formatTime(DateTime date) => '${_two(date.hour)}:${_two(date.minute)}';
 
+/// PGN'da soati yozilmagan o'yin aynan yarim tunda turadi.
+bool hasTime(DateTime date) =>
+    date != DateTime(date.year, date.month, date.day);
+
 /// [from] dan [to] gacha necha kun o'tgan, soatiga qaramasdan.
 int daysBetween(DateTime from, DateTime to) => DateTime.utc(
   to.year,

@@ -155,6 +155,7 @@ class AppStore extends ChangeNotifier {
   List<ChessProfile> _users = const [];
   ChessProfile? _user;
   List<ChessGame> _favorites = const [];
+  List<ChessGame> _imported = const [];
 
   /// Qo'shilgan profillar, qo'shilish tartibida.
   List<ChessProfile> get users => _users;
@@ -165,6 +166,9 @@ class AppStore extends ChangeNotifier {
   /// Ochiq profilning sevimli o'yinlari, oxirgi qo'shilgani birinchi. O'yinning
   /// o'zi saqlanadi, shuning uchun ular internetsiz ham ochiladi.
   List<ChessGame> get favorites => _favorites;
+
+  /// Ochiq profilga PGN'dan qo'shilgan o'yinlar, yangisidan eskisiga.
+  List<ChessGame> get imported => _imported;
 
   bool isFavorite(String gameId) => _favorites.any((g) => g.id == gameId);
 
@@ -231,11 +235,15 @@ class AppStore extends ChangeNotifier {
   }
 
   Future<void> _open(ChessProfile? user) async {
-    final favorites = user == null
-        ? const <ChessGame>[]
-        : await _readFavorites(user.id);
+    final [favorites, imported] = user == null
+        ? const [<ChessGame>[], <ChessGame>[]]
+        : await Future.wait([
+            _readGames('users/${user.id}/favorites'),
+            _readGames('users/${user.id}/imported'),
+          ]);
     _user = user;
     _favorites = favorites;
+    _imported = imported;
     _summaries.clear();
     _training.clear();
     _played.clear();
@@ -256,13 +264,62 @@ class AppStore extends ChangeNotifier {
           ]
         : [game, ..._favorites];
     notifyListeners();
-    await _write('$_root/favorites', {
-      'games': [for (final g in _favorites) g.toJson()],
-    });
+    await _writeGames('$_root/favorites', _favorites);
   }
 
-  Future<List<ChessGame>> _readFavorites(String userId) async {
-    final json = await _readJson('users/$userId/favorites');
+  /// Oldin qo'shilganlari o'tkazib yuboriladi. Yangi qo'shilganlar sonini
+  /// qaytaradi.
+  Future<int> addImported(Iterable<ChessGame> games) async {
+    if (_user == null) return 0;
+    final known = {for (final game in _imported) game.id};
+    final added = [
+      for (final game in games)
+        if (known.add(game.id)) game,
+    ];
+    if (added.isEmpty) return 0;
+    _imported = [..._imported, ...added]
+      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    notifyListeners();
+    await _writeGames('$_root/imported', _imported);
+    return added.length;
+  }
+
+  /// Tahlili, mashqlari va sevimlilardagi nusxasi ham o'chadi: aks holda
+  /// tomoni noto'g'ri tanlangan o'yin statistikada qolib ketadi.
+  Future<void> removeImported(Set<String> gameIds) async {
+    if (_user == null) return;
+    final root = _root;
+    List<ChessGame> without(List<ChessGame> games) => [
+      for (final game in games)
+        if (!gameIds.contains(game.id)) game,
+    ];
+    _imported = without(_imported);
+    final favorites = without(_favorites);
+    final favoritesChanged = favorites.length != _favorites.length;
+    _favorites = favorites;
+    for (final id in gameIds) {
+      _training.remove(id);
+      _played.remove(id);
+    }
+    notifyListeners();
+    await _writeGames('$root/imported', _imported);
+    if (favoritesChanged) await _writeGames('$root/favorites', favorites);
+    for (final id in gameIds) {
+      try {
+        await _storage.delete('$root/training/$id');
+      } on FileSystemException catch (e) {
+        debugPrint("O'chirib bo'lmadi: $e");
+      }
+    }
+    await deleteAnalyses(gameIds);
+  }
+
+  Future<void> _writeGames(String name, List<ChessGame> games) => _write(name, {
+    'games': [for (final game in games) game.toJson()],
+  });
+
+  Future<List<ChessGame>> _readGames(String name) async {
+    final json = await _readJson(name);
     try {
       return [
         for (final game in json?['games'] as List? ?? const [])

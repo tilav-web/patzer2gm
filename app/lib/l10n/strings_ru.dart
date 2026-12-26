@@ -88,7 +88,7 @@ class RuStrings implements Strings {
         '${d.day} ${_monthsOfDay[d.month - 1]}'
             '${withYear ? ' ${d.year}' : ''}',
     };
-    return '$day ${formatTime(d)}';
+    return hasTime(d) ? '$day ${formatTime(d)}' : day;
   }
 
   @override
@@ -159,12 +159,14 @@ class RuStrings implements Strings {
     required int analyses,
     required int exercises,
     required int favorites,
+    required int imported,
     required bool analysing,
   }) =>
       '${analysing ? 'Текущий анализ остановится. ' : ''}'
       'Все данные этого профиля на устройстве будут удалены: '
       '${_analyses(analyses)}, ${_exercises(exercises)}, '
       '${ruCount(favorites, 'избранная партия', 'избранные партии', 'избранных партий')}. '
+      '${imported == 0 ? '' : 'Партии, добавленные из PGN ($imported), тоже удалятся. '}'
       'Ваши партии на ${site.title} останутся на месте.';
 
   @override
@@ -181,6 +183,64 @@ class RuStrings implements Strings {
   @override
   String get allGamesLoaded => 'Все партии загружены.';
 
+  @override
+  String get pgnGames => 'Партии из PGN';
+  @override
+  String get noPgnGamesTitle => 'Есть партии с других площадок?';
+  @override
+  String get noPgnGamesText =>
+      'Добавьте партию с турнира или другого сайта в формате PGN: она тоже '
+      'будет разобрана и превратится в упражнения.';
+  @override
+  String get addPgn => 'Добавить PGN';
+  @override
+  String get addPgnHint =>
+      'PGN — это текст с записью партии. Его можно скачать на многих сайтах и '
+      'в программах. В одном файле может быть несколько партий.';
+  @override
+  String get choosePgnFile => 'Выбрать файл';
+  @override
+  String get pastePgn => 'Или вставьте текст PGN сюда';
+  @override
+  String get pgnTooBig => 'Слишком много данных: можно не больше 5 МБ.';
+  @override
+  String get pgnFileError => 'Не удалось прочитать файл.';
+  @override
+  String pgnFound(int games) => games == 0
+      ? 'Подходящих партий не найдено.'
+      : 'Найдено: ${_games(games)}.';
+  @override
+  String pgnUnreadable(int games) => 'Не удалось прочитать: ${_games(games)}.';
+  @override
+  String pgnUnfinished(int games) =>
+      'Без результата: ${_games(games)}. Добавляются только законченные '
+      'партии.';
+  @override
+  String get whoAreYou => 'Кто из них вы?';
+  @override
+  String get whoAreYouHint =>
+      'Добавятся только партии этого игрока, и ошибки будут считаться за него.';
+  @override
+  String allPlayers(int count) => 'Все игроки ($count)';
+  @override
+  String gameCount(int games) => _games(games);
+  @override
+  String addGames(int games) => games == 0
+      ? 'Выберите игрока'
+      : 'Добавить ${ruCount(games, 'партию', 'партии', 'партий')}';
+  @override
+  String pgnAdded(int games) => games == 0
+      ? 'Новых партий нет: эти уже добавлены.'
+      : 'Добавлено: ${_games(games)}.';
+  @override
+  String selectedCount(int games) => 'Выбрано: $games';
+  @override
+  String removeGamesTitle(int games) =>
+      'Удалить ${ruCount(games, 'партию', 'партии', 'партий')}?';
+  @override
+  String get removeGamesText =>
+      'Их анализ и упражнения тоже удалятся. Чтобы вернуть партии, PGN '
+      'придётся добавить заново.';
   @override
   String get favoriteGames => 'Избранные партии';
   @override
@@ -1016,8 +1076,8 @@ class RuStrings implements Strings {
   @override
   String openingsAs(Side side) => side == Side.white ? 'Белыми' : 'Чёрными';
   @override
-  String openingsBasis(int games) =>
-      'Дебюты в ваших последних партиях ($games). Нажмите, чтобы увидеть '
+  String openingsBasis(int games, {bool imported = false}) =>
+      '${imported ? 'Дебюты в ваших партиях ($games), включая добавленные из PGN.' : 'Дебюты в ваших последних партиях ($games).'} Нажмите, чтобы увидеть '
       'партии.';
   @override
   String get noOpeningsTitle => 'Дебюты не найдены';

@@ -9,7 +9,8 @@ import 'app_services.dart';
 import 'game_analysis.dart';
 
 /// Oldin tahlil qilingan, lekin hali mashqqa aylantirilmagan o'yinlardan
-/// mashq yasaydi. Yurishlar saytdan olinadi: tahlilda ular yo'q.
+/// mashq yasaydi. Yurishlar saytdan olinadi: tahlilda ular yo'q. PGN'dan
+/// qo'shilgan o'yin esa qurilmada to'liq turadi.
 Future<void> prepareTraining(AppServices services) async {
   final store = services.store;
   final user = store.user;
@@ -17,8 +18,7 @@ Future<void> prepareTraining(AppServices services) async {
   await store.loadTraining();
   final ids = await store.gamesWithoutTraining();
   if (ids.isEmpty) return;
-  try {
-    final games = await services.clientOf(user.site).gamesByIds(ids);
+  Future<void> prepare(List<ChessGame> games) async {
     for (final game in games) {
       if (store.user != user) return;
       final saved = await store.analysis(game.id);
@@ -32,6 +32,20 @@ Future<void> prepareTraining(AppServices services) async {
         analysis: analysis,
       );
     }
+  }
+
+  final imported = ids.where(ChessGame.isImportedId).toSet();
+  final played = [
+    for (final id in ids)
+      if (!imported.contains(id)) id,
+  ];
+  await prepare([
+    for (final game in store.imported)
+      if (imported.contains(game.id)) game,
+  ]);
+  if (played.isEmpty) return;
+  try {
+    await prepare(await services.clientOf(user.site).gamesByIds(played));
   } on Exception {
     // Internet yo'q: keyingi ochilishda yana urinib ko'riladi.
   }

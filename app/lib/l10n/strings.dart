@@ -74,7 +74,7 @@ class Strings {
         '${d.day}-${_months[d.month - 1].toLowerCase()}'
             '${withYear ? ' ${d.year}' : ''}',
     };
-    return '$day ${formatTime(d)}';
+    return hasTime(d) ? '$day ${formatTime(d)}' : day;
   }
 
   /// `~40 soniya` yoki `~4 daqiqa`.
@@ -125,11 +125,13 @@ class Strings {
     required int analyses,
     required int exercises,
     required int favorites,
+    required int imported,
     required bool analysing,
   }) =>
       '${analysing ? "Hozir ketayotgan tahlil to'xtaydi. " : ''}'
       "Shu profilning qurilmadagi barcha ma'lumoti o'chadi: $analyses ta "
       "tahlil, $exercises ta mashq va $favorites ta sevimli o'yin. "
+      "${imported == 0 ? '' : "PGN'dan qo'shgan $imported ta o'yiningiz ham o'chadi. "}"
       "${site.title}'dagi o'yinlaringiz o'z joyida qoladi.";
 
   /// `Lichess · 120 ta o'yin`. Soni noma'lum bo'lsa, faqat sayt nomi.
@@ -141,6 +143,43 @@ class Strings {
   String get noGames => "O'yinlar yo'q.";
   String get allGamesLoaded => "Barcha o'yinlar yuklandi.";
 
+  // PGN'dan qo'shilgan o'yinlar
+
+  String get pgnGames => "PGN o'yinlar";
+  String get noPgnGamesTitle => "Boshqa joydagi o'yiningiz bormi?";
+  String get noPgnGamesText =>
+      "Turnirda yoki boshqa saytda o'ynagan o'yiningizni PGN ko'rinishida "
+      "qo'shing: u ham tahlil qilinadi va mashqqa aylanadi.";
+  String get addPgn => "PGN qo'shish";
+  String get addPgnHint =>
+      "PGN: shaxmat o'yini yozilgan matn. Uni ko'p sayt va dasturlar fayl "
+      "qilib beradi. Bitta faylda bir nechta o'yin bo'lishi mumkin.";
+  String get choosePgnFile => 'Fayl tanlash';
+  String get pastePgn => 'Yoki PGN matnini shu yerga joylang';
+  String get pgnTooBig => "Juda katta: ko'pi bilan 5 MB bo'lishi mumkin.";
+  String get pgnFileError => "Faylni o'qib bo'lmadi.";
+  String pgnFound(int games) => games == 0
+      ? "Qo'shib bo'ladigan o'yin topilmadi."
+      : "$games ta o'yin topildi.";
+  String pgnUnreadable(int games) => "$games ta o'yinni o'qib bo'lmadi.";
+  String pgnUnfinished(int games) =>
+      "$games ta o'yinning natijasi yozilmagan. Faqat tugagan o'yin qo'shiladi.";
+  String get whoAreYou => 'Siz kimsiz?';
+  String get whoAreYouHint =>
+      "Faqat shu o'yinchining o'yinlari qo'shiladi, xatolar uning tomonidan "
+      'hisoblanadi.';
+  String allPlayers(int count) => "Barcha o'yinchilar ($count)";
+  String gameCount(int games) => "$games ta o'yin";
+  String addGames(int games) =>
+      games == 0 ? "O'yinchini tanlang" : "$games ta o'yinni qo'shish";
+  String pgnAdded(int games) => games == 0
+      ? "Yangi o'yin yo'q: bular oldin qo'shilgan."
+      : "$games ta o'yin qo'shildi.";
+  String selectedCount(int games) => '$games ta tanlandi';
+  String removeGamesTitle(int games) => "$games ta o'yin o'chirilsinmi?";
+  String get removeGamesText =>
+      "Tahlili va mashqlari ham o'chadi. Qaytarish uchun PGN'ni qayta "
+      "qo'shish kerak bo'ladi.";
   String get favoriteGames => "Sevimli o'yinlar";
   String favorites(int count) =>
       count == 0 ? 'Sevimlilar' : 'Sevimlilar ($count)';
@@ -685,8 +724,8 @@ class Strings {
   String get openingsTab => 'Debyutlar';
   String openingsAs(Side side) =>
       side == Side.white ? 'Oqlar bilan' : 'Qoralar bilan';
-  String openingsBasis(int games) =>
-      "Oxirgi $games ta o'yiningizdagi debyutlar. O'yinlarini ko'rish uchun "
+  String openingsBasis(int games, {bool imported = false}) =>
+      "${imported ? "$games ta o'yiningizdagi debyutlar, PGN'dan qo'shilganlari bilan." : "Oxirgi $games ta o'yiningizdagi debyutlar."} O'yinlarini ko'rish uchun "
       'bosing.';
   String get noOpeningsTitle => "Debyutlar topilmadi";
   String openingResults({

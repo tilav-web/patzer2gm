@@ -1070,6 +1070,87 @@ void main() {
     }
   });
 
+  testWidgets("PGN qo'shiladi, tahlil qilinadi va o'chiriladi", (tester) async {
+    final storage = MemoryStorage();
+    await _openGames(
+      tester,
+      _FakeLichess(),
+      engine: _FakeEngine(),
+      storage: storage,
+    );
+    await openMenu(tester, "PGN o'yinlar");
+    await tester.tap(find.text("PGN qo'shish"));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), '''
+[White "Aliyev, Ali"]
+[Black "Mehmon"]
+[Result "0-1"]
+[Date "2025.03.02"]
+
+1. f3 e5 2. g4 Qh4# 0-1
+
+[White "Mehmon"]
+[Black "Soliyev"]
+[Result "*"]
+
+1. e4 *
+''');
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text("1 ta o'yin topildi."), findsOneWidget);
+    expect(find.textContaining("1 ta o'yinning natijasi"), findsOneWidget);
+    // Profil nomi uchramadi: tanlanmaguncha qo'shib bo'lmaydi.
+    expect(find.text("O'yinchini tanlang"), findsOneWidget);
+    Future<void> tap(Finder finder) async {
+      await tester.ensureVisible(finder);
+      await tester.pumpAndSettle();
+      await tester.tap(finder);
+      await tester.pumpAndSettle();
+    }
+
+    await tap(find.text('Aliyev, Ali · Oq'));
+    await tap(find.text("1 ta o'yinni qo'shish"));
+    expect(find.text("1 ta o'yin qo'shildi."), findsOneWidget);
+    expect(find.text('Mart 2025'), findsOneWidget);
+    // Soati yozilmagan.
+    expect(find.text('2 yurish · 2-mart'), findsOneWidget);
+    expect(find.text("Mag'lubiyat"), findsOneWidget);
+
+    await tester.tap(find.text('Mehmon'));
+    await tester.pumpAndSettle();
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text('Tahlil qilinmagan'), findsNothing);
+    expect(await storage.list('users/tester/training'), hasLength(1));
+
+    // Mashqlari qayta yasalganda saytdan so'ralmaydi.
+    await tester.pumpWidget(const SizedBox());
+    await storage.deleteFolder('users/tester/training');
+    final lichess = _FakeLichess();
+    await tester.pumpWidget(await _app(lichess, storage: storage));
+    await tester.pumpAndSettle();
+    expect(find.text('1 ta mashq tayyor'), findsOneWidget);
+    expect(lichess.exportedIds, isEmpty);
+
+    await openMenu(tester, 'Profildan chiqish');
+    expect(find.textContaining("PGN'dan qo'shgan 1 ta"), findsOneWidget);
+    await tester.tap(find.text('Bekor qilish'));
+    await tester.pumpAndSettle();
+
+    await openMenu(tester, "PGN o'yinlar");
+    await tester.tap(find.byTooltip("O'chirish"));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Mehmon'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text("O'chirish"));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text("O'chirish").last);
+    await tester.pumpAndSettle();
+    expect(find.text("Boshqa joydagi o'yiningiz bormi?"), findsOneWidget);
+    for (final folder in ['analyses', 'summaries', 'training']) {
+      expect(await storage.list('users/tester/$folder'), isEmpty);
+    }
+  });
+
   testWidgets('zaryad kam: chuqur tahlil ogohlantiradi', (tester) async {
     final engine = _FakeEngine();
     await _openGames(

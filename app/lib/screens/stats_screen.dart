@@ -380,6 +380,7 @@ class _Openings extends StatefulWidget {
 class _OpeningsState extends State<_Openings>
     with AutomaticKeepAliveClientMixin {
   OpeningStats? _stats;
+  bool _hasImported = false;
 
   @override
   bool get wantKeepAlive => true;
@@ -394,14 +395,15 @@ class _OpeningsState extends State<_Openings>
     final names = await loadOpeningNames();
     final games = await widget.recentGames();
     if (!mounted) return;
-    setState(
-      () => _stats = OpeningStats(
+    setState(() {
+      _hasImported = games.any((g) => ChessGame.isImportedId(g.id));
+      _stats = OpeningStats(
         games: games,
         sideOf: (game) => game.sideOf(widget.user.username),
         names: names,
         analysed: widget.services.store.stats,
-      ),
-    );
+      );
+    });
   }
 
   void _open(OpeningRecord record) => Navigator.of(context).push(
@@ -437,7 +439,9 @@ class _OpeningsState extends State<_Openings>
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 spacing: 12,
                 children: [
-                  Text(strings.openingsBasis(stats.games)),
+                  Text(
+                    strings.openingsBasis(stats.games, imported: _hasImported),
+                  ),
                   if (wide)
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,

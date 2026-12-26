@@ -5,6 +5,7 @@ import 'package:dartchess/dartchess.dart';
 
 import 'chess_game.dart';
 import 'chess_profile.dart';
+import 'pgn_import.dart' show clocksOf;
 import 'site_client.dart';
 
 typedef _Json = Map<String, dynamic>;
@@ -149,7 +150,7 @@ ChessGame? parseChessComGame(Map<String, dynamic> json) {
     initialFen: hasSetup ? setup : null,
     lastFen: json['fen'] as String?,
     // Yozishmali o'yinda bu qolgan vaqt emas.
-    clocks: daily ? const [] : _clocks(moves),
+    clocks: daily ? const [] : clocksOf(moves),
   );
 }
 
@@ -157,20 +158,6 @@ ChessPlayer _player(_Json json) => ChessPlayer(
   name: json['username'] as String?,
   rating: json['rating'] as int?,
 );
-
-/// Bitta yurishda vaqt yozilmagan bo'lsa, qolganlari ham siljib ketmasin.
-List<Duration> _clocks(List<PgnNodeData> moves) {
-  final clocks = <Duration>[];
-  for (final move in moves) {
-    final clock = (move.comments ?? const [])
-        .map((c) => PgnComment.fromPgn(c).clock)
-        .nonNulls
-        .firstOrNull;
-    if (clock == null) break;
-    clocks.add(clock);
-  }
-  return clocks;
-}
 
 String _variant(String rules) => switch (rules) {
   'chess' => 'standard',

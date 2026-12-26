@@ -13,5 +13,6 @@ export 'src/mistake_stats.dart';
 export 'src/move_ideas.dart';
 export 'src/move_review.dart';
 export 'src/opening_stats.dart';
+export 'src/pgn_import.dart' hide clocksOf;
 export 'src/site_client.dart';
 export 'src/uci_engine.dart';

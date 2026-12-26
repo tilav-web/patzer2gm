@@ -754,7 +754,9 @@ class Strings {
       "Undan o'rganilgani va uning uslubidagi raqib bilan o'yinlaringiz shu "
       "qurilmadan o'chadi.";
   String friendMoved(String name, String move) => '$name yurishi: $move.';
-  String friendHistory(int same, int all) => same == all
+  String friendHistory(int same, int all) => all == 1
+      ? "O'yinlarida bu holat bir marta uchragan va aynan shunday yurgan."
+      : same == all
       ? "O'yinlarida bu holatda doim shunday yurgan ($all marta)."
       : "O'yinlarida bu holatda $all martadan $same marta shunday yurgan.";
   String get friendImprovised =>

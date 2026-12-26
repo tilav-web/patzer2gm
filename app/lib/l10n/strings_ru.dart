@@ -1111,7 +1111,9 @@ class RuStrings implements Strings {
   @override
   String friendMoved(String name, String move) => 'Ход $name: $move.';
   @override
-  String friendHistory(int same, int all) => same == all
+  String friendHistory(int same, int all) => all == 1
+      ? 'Эта позиция встретилась в партиях друга один раз, и ход был именно такой.'
+      : same == all
       ? 'В этой позиции в партиях друга всегда так '
             '(${ruCount(all, 'раз', 'раза', 'раз')}).'
       : 'В этой позиции в партиях друга так было '

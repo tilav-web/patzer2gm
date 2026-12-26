@@ -1075,7 +1075,9 @@ class EnStrings implements Strings {
   @override
   String friendMoved(String name, String move) => "$name's move: $move.";
   @override
-  String friendHistory(int same, int all) => same == all
+  String friendHistory(int same, int all) => all == 1
+      ? 'They had this position once in their games and played exactly this.'
+      : same == all
       ? 'In their games they always play this here (${enCount(all, 'time')}).'
       : 'In their games they played this here $same out of $all times.';
   @override

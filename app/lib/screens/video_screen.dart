@@ -1,7 +1,9 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:analysis_core/analysis_core.dart';
+import 'package:crypto/crypto.dart';
 import 'package:dartchess/dartchess.dart' show Side;
 import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
@@ -16,9 +18,10 @@ import '../video/video_export.dart';
 import '../video/video_moves.dart';
 import '../video/video_painter.dart';
 import '../video/video_script.dart';
+import 'line_editor_screen.dart';
 
 /// Videoga o'yinning qaysi qismi tushadi.
-enum VideoPart { moment, range, full }
+enum VideoPart { moment, range, full, ownLine }
 
 /// O'yindan qisqa video yasash: ko'rib turib sozlanadi.
 class VideoScreen extends StatefulWidget {
@@ -71,6 +74,9 @@ class _VideoScreenState extends State<VideoScreen>
   late VideoPart _part;
   late int _moment;
   late RangeValues _range;
+
+  /// Foydalanuvchi o'zi tuzgan variant.
+  List<VideoMove> _line = const [];
   VideoFormat _format = VideoFormat.vertical;
   bool _showsNames = true;
   bool _withSound = true;
@@ -132,6 +138,7 @@ class _VideoScreenState extends State<VideoScreen>
 
   List<VideoMove> get _chosen => switch (_part) {
     VideoPart.full => _moves,
+    VideoPart.ownLine => _line,
     VideoPart.range => _moves.sublist(
       _range.start.round() - 1,
       _range.end.round(),
@@ -142,7 +149,9 @@ class _VideoScreenState extends State<VideoScreen>
     ),
   };
 
-  String _name(ChessPlayer player, String hidden) => _showsNames
+  /// O'yinchilar qilmagan yurishlar ularning ismi bilan chiqmaydi.
+  String _name(ChessPlayer player, String hidden) =>
+      _showsNames && _part != VideoPart.ownLine
       ? [
           context.strings.playerName(player),
           if (player.rating case final rating?) '($rating)',
@@ -154,7 +163,10 @@ class _VideoScreenState extends State<VideoScreen>
     final images = _images;
     if (images == null) return;
     final moves = _chosen;
-    final startScore = _c.analysis?.scoreAt(moves.first.ply - 1);
+    // O'z variantida baho yo'q, ustun ham ko'rinmaydi.
+    final startScore = _part == VideoPart.ownLine
+        ? null
+        : _c.analysis?.scoreAt(moves.first.ply - 1);
     if (_ticker.isActive) {
       _ticker
         ..stop()
@@ -186,10 +198,31 @@ class _VideoScreenState extends State<VideoScreen>
     _rebuildScene();
   }
 
+  Future<void> _editLine() async {
+    final line = await Navigator.of(context).push(
+      MaterialPageRoute<List<VideoMove>>(
+        builder: (_) => LineEditorScreen(
+          controller: _c,
+          orientation: widget.orientation,
+          line: _line,
+        ),
+      ),
+    );
+    if (!mounted || line == null || line.isEmpty) return;
+    _change(() {
+      _line = line;
+      _part = VideoPart.ownLine;
+    });
+  }
+
   Future<String> _newPath() async {
     final moves = _chosen;
+    // Uzunligi bir xil variantlar bir-birining ustiga yozilmasin.
+    final own = _part == VideoPart.ownLine
+        ? '-${sha1.convert(utf8.encode(lineText(moves))).toString().substring(0, 6)}'
+        : '';
     final name =
-        'Patzer2GM-${_c.game.id}-${moves.first.ply}-${moves.last.ply}-'
+        'Patzer2GM-${_c.game.id}-${moves.first.ply}-${moves.last.ply}$own-'
         '${_format.name}.mp4';
     return '${(await widget.folder()).path}${Platform.pathSeparator}$name';
   }
@@ -356,12 +389,26 @@ class _VideoScreenState extends State<VideoScreen>
               label: Text(strings.videoFull),
             ),
           ],
-          selected: {_part},
+          // O'z varianti tanlanganda hech biri belgilanmaydi.
+          emptySelectionAllowed: true,
+          selected: {if (_part != VideoPart.ownLine) _part},
           onSelectionChanged: enabled
-              ? (value) => _change(() => _part = value.first)
+              ? (value) {
+                  if (value.isNotEmpty) _change(() => _part = value.first);
+                }
               : null,
         ),
+        const SizedBox(height: 8),
+        OutlinedButton.icon(
+          onPressed: enabled ? _editLine : null,
+          icon: const Icon(Icons.edit_outlined),
+          label: Text(
+            _line.isEmpty ? strings.videoOwnLine : strings.videoEditLine,
+          ),
+        ),
         const SizedBox(height: 12),
+        if (_part == VideoPart.ownLine)
+          Text(lineText(_line), style: text.bodyLarge),
         if (_part == VideoPart.moment)
           Wrap(
             spacing: 8,
@@ -415,14 +462,15 @@ class _VideoScreenState extends State<VideoScreen>
               ? (value) => _change(() => _format = value.first)
               : null,
         ),
-        SwitchListTile(
-          contentPadding: EdgeInsets.zero,
-          title: Text(strings.videoNames),
-          value: _showsNames,
-          onChanged: enabled
-              ? (value) => _change(() => _showsNames = value)
-              : null,
-        ),
+        if (_part != VideoPart.ownLine)
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(strings.videoNames),
+            value: _showsNames,
+            onChanged: enabled
+                ? (value) => _change(() => _showsNames = value)
+                : null,
+          ),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
           title: Text(strings.videoWithSound),

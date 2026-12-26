@@ -273,6 +273,16 @@ class Strings {
   String get videoMoment => 'Bitta yurish';
   String get videoRange => 'Bir qismi';
   String get videoFull => "To'liq o'yin";
+  String get videoOwnLine => "O'z variantimni tuzish";
+  String get videoEditLine => "Variantni o'zgartirish";
+  String get lineTitle => "O'z variantim";
+  String get lineHint =>
+      "Doskada ikkala tomon uchun yuring: video shu yurishlardan yasaladi. "
+      "Boshlanish joyini pastdagi tugmalar bilan tanlang.";
+  String get lineFromStart => "O'yin boshidan";
+  String lineFrom(String move) => '$move yurishidan keyin';
+  String get lineClear => 'Yurishlarni tozalash';
+  String get lineDone => 'Tayyor';
   String get videoVertical => 'Tik';
   String get videoSquare => 'Kvadrat';
   String get videoNames => "O'yinchilar ismi ko'rinsin";

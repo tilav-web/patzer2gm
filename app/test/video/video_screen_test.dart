@@ -2,7 +2,8 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:analysis_core/analysis_core.dart';
-import 'package:dartchess/dartchess.dart' show Side;
+import 'package:chessground/chessground.dart';
+import 'package:dartchess/dartchess.dart' show Side, Square;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:patzer2gm/app_services.dart';
@@ -213,4 +214,104 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  /// Doska qora tomondan ko'rinadi.
+  Future<void> move(WidgetTester tester, String from, String to) async {
+    for (final name in [from, to]) {
+      final board = tester.getRect(find.byType(Chessboard));
+      final square = Square.fromName(name);
+      final cell = board.width / 8;
+      await tester.tapAt(
+        board.topLeft +
+            Offset((7.5 - square.file) * cell, (square.rank + 0.5) * cell),
+      );
+      await tester.pump();
+    }
+    await tester.pump(const Duration(milliseconds: 400));
+  }
+
+  Future<void> tap(WidgetTester tester, Finder target) async {
+    await tester.ensureVisible(target);
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.tap(target);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+  }
+
+  for (final size in const [
+    Size(320, 568),
+    Size(390, 844),
+    Size(844, 390),
+    Size(1280, 800),
+  ]) {
+    testWidgets("o'z varianti ($size)", (tester) async {
+      await open(tester, engine: _FakeEngine(), size: size);
+      await tap(tester, find.text("O'z variantimni tuzish"));
+      expect(find.text("O'yin boshidan"), findsOneWidget);
+      FilledButton done() =>
+          tester.widget(find.widgetWithText(FilledButton, 'Tayyor'));
+      expect(done().onPressed, isNull);
+
+      // Boshlanish joyi o'yin bo'ylab suriladi.
+      await tap(tester, find.byIcon(Icons.chevron_right));
+      expect(find.text('1. f3 yurishidan keyin'), findsOneWidget);
+      await tap(tester, find.byIcon(Icons.chevron_left));
+
+      // Ikkala tomon uchun yuriladi, oxirgisi qaytariladi.
+      await move(tester, 'e2', 'e4');
+      await move(tester, 'e7', 'e5');
+      await move(tester, 'd2', 'd4');
+      expect(find.text('1. e4 e5 2. d4'), findsOneWidget);
+      await tap(tester, find.byIcon(Icons.chevron_left));
+      for (final (from, to) in [
+        ('g1', 'f3'),
+        ('b8', 'c6'),
+        ('f1', 'c4'),
+        ('g8', 'f6'),
+        ('e1', 'g1'),
+      ]) {
+        await move(tester, from, to);
+      }
+      const line = '1. e4 e5 2. Nf3 Nc6 3. Bc4 Nf6 4. O-O';
+      expect(find.text(line), findsOneWidget);
+      // Yozuv doska yonida, pastdagi tugmalar oldida emas.
+      final board = tester.getRect(find.byType(Chessboard));
+      final top = tester.getRect(find.text(line)).top;
+      expect(top, lessThan(board.bottom + 20));
+      if (size.width > size.height) expect(top, lessThan(board.top + 20));
+      await tap(tester, find.text('Tayyor'));
+      expect(find.text(line), findsOneWidget);
+      // Bu yurishlarni o'yinchilar qilmagan: ismi taklif qilinmaydi.
+      expect(find.text("O'yinchilar ismi ko'rinsin"), findsNothing);
+      expect(tester.takeException(), isNull);
+
+      // Bekor qilinsa, avvalgi variant qoladi.
+      await tap(tester, find.text("Variantni o'zgartirish"));
+      expect(find.text(line), findsOneWidget);
+      await tap(tester, find.byIcon(Icons.delete_outline));
+      expect(find.text("O'yin boshidan"), findsOneWidget);
+      await tester.pageBack();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600));
+      expect(find.text(line), findsOneWidget);
+
+      await tap(tester, find.text("To'liq o'yin"));
+      expect(find.text(line), findsNothing);
+    });
+  }
+
+  testWidgets("o'z variantidan video yaratiladi", (tester) async {
+    await open(tester);
+    await tap(tester, find.text("O'z variantimni tuzish"));
+    await move(tester, 'e2', 'e4');
+    await tap(tester, find.text('Tayyor'));
+    await tester.tap(find.text('Videoni yaratish'));
+    await tester.pump();
+    await work(tester, () => !shows('Video tayyorlanmoqda'));
+    expect(encoder.finishes, 1);
+    expect(
+      encoder.paths.single.replaceAll(r'\', '/'),
+      matches(r'^papka/Patzer2GM-game0001-1-1-[0-9a-f]{6}-vertical\.mp4$'),
+    );
+  });
 }

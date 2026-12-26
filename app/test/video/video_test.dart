@@ -66,6 +66,7 @@ List<VideoMove> _moves(
           ply: i + 1,
           before: before,
           after: position,
+          move: move,
           to: move.to,
           label: san,
           glyph: glyphs[i + 1],

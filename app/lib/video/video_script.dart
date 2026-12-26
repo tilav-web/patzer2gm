@@ -21,6 +21,7 @@ class VideoMove {
     required this.ply,
     required this.before,
     required this.after,
+    required this.move,
     required this.to,
     required this.label,
     this.glyph,
@@ -33,6 +34,7 @@ class VideoMove {
   final int ply;
   final Position before;
   final Position after;
+  final Move move;
 
   /// Belgi qo'yiladigan katak.
   final Square to;

@@ -24,6 +24,33 @@ List<VideoMove> videoMoves(GameController controller, Strings strings) {
   ];
 }
 
+/// Foydalanuvchi o'zi tuzgan variantdagi yurish. Bahosi yo'q.
+VideoMove lineMove(int ply, Position before, Move move, Strings strings) {
+  final normal = before.normalizeMove(move);
+  final (after, san) = before.makeSan(normal);
+  return VideoMove(
+    ply: ply,
+    before: before,
+    after: after,
+    move: normal,
+    to: shownTarget(before, normal),
+    label: moveLabel(before, san),
+    title: after.isCheckmate ? strings.videoMate : null,
+  );
+}
+
+/// `12. Nf3` yoki `12... Nf6`.
+String moveLabel(Position before, String san) =>
+    '${before.fullmoves}${before.turn == Side.white ? '.' : '...'} $san';
+
+/// Variant bitta qatorda: `12. Nf3 Nf6 13. d4`.
+String lineText(List<VideoMove> line) => [
+  for (final (i, move) in line.indexed)
+    i > 0 && move.before.turn == Side.black
+        ? move.label.split(' ').last
+        : move.label,
+].join(' ');
+
 VideoMove _move(
   int ply,
   Position before,
@@ -34,16 +61,15 @@ VideoMove _move(
   Strings strings,
 ) {
   final move = step.move!;
-  final number =
-      '${before.fullmoves}${before.turn == Side.white ? '.' : '...'}';
   final isError = review?.glyph.isError ?? false;
   final idea = isError ? null : ideas.where((i) => !i.kind.isQuiet).firstOrNull;
   return VideoMove(
     ply: ply,
     before: before,
     after: step.position,
+    move: move,
     to: shownTarget(before, move),
-    label: '$number ${step.san}',
+    label: moveLabel(before, step.san!),
     glyph: review?.glyph,
     title: step.position.isCheckmate
         ? strings.videoMate

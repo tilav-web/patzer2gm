@@ -19,22 +19,26 @@ import '../widgets/eval_bar.dart';
 import '../widgets/factor_panel.dart';
 import '../widgets/game_board.dart';
 import '../widgets/game_list.dart';
+import '../widgets/game_window.dart';
 import '../widgets/glyph_badge.dart';
 import '../widgets/idea_text.dart';
 import '../widgets/territory.dart';
 
-/// [game] ni ustoz bilan o'ynashni boshlaydi. Tugamagan o'yin bo'lsa, u
-/// o'chishini oldin so'raydi.
+/// Ustoz bilan o'yinni ochadi, kompyuterda alohida oynada. [game] berilsa,
+/// darhol shundan boshlanadi va tugamagan o'yin o'chishi oldin so'raladi.
 Future<void> openCoach(
   BuildContext context, {
   required AppServices services,
-  required CoachGame game,
+  CoachGame? game,
 }) async {
-  if (!await _mayReplace(context, services) || !context.mounted) return;
-  await Navigator.of(context).push(
-    MaterialPageRoute<void>(
-      builder: (_) => CoachScreen(services: services, game: game),
-    ),
+  if (game != null && !await _mayReplace(context, services)) return;
+  if (!context.mounted) return;
+  openWindow(
+    context,
+    id: 'coach',
+    title: context.strings.coachGame,
+    screen: CoachScreen(services: services, game: game),
+    replace: game != null,
   );
 }
 

@@ -13,6 +13,7 @@ import 'package:patzer2gm/app_store.dart';
 import 'package:patzer2gm/device_status.dart';
 import 'package:patzer2gm/main.dart';
 import 'package:patzer2gm/strong_net.dart';
+import 'package:patzer2gm/screens/coach_screen.dart';
 import 'package:patzer2gm/screens/favorites_screen.dart';
 import 'package:patzer2gm/screens/game_screen.dart';
 import 'package:patzer2gm/screens/games_screen.dart';
@@ -599,6 +600,59 @@ void main() {
       await tester.pumpAndSettle();
       expect(screen, findsNothing);
       expect(owner.windows.every((w) => w.isDestroyed), isTrue);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+    } finally {
+      tester.binding.windowingOwner = oldOwner;
+      isWindowingEnabled = false;
+      tester.view.reset();
+      debugDefaultTargetPlatformOverride = null;
+    }
+  });
+
+  testWidgets("kompyuterda ustoz bilan o'yin ham alohida oynada", (
+    tester,
+  ) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+    tester.view.physicalSize = const Size(1280, 720);
+    tester.view.devicePixelRatio = 1;
+    enableGameWindows();
+    final oldOwner = tester.binding.windowingOwner;
+    final owner = _FakeWindows(tester.view);
+    tester.binding.windowingOwner = owner;
+    try {
+      await _openGames(tester, _FakeLichess(), username: 'Raqib0');
+      final tile = find.text("Ustoz bilan o'yin");
+      await tester.ensureVisible(tile);
+      await tester.pumpAndSettle();
+      await tester.tap(tile);
+      await tester.pumpAndSettle();
+      final coach = find.byType(CoachScreen);
+      expect(owner.windows.single.title, "Ustoz bilan o'yin");
+      expect(tester.viewOf(coach), owner.windows.single.rootView);
+      expect(tester.viewOf(find.byType(GamesScreen)), tester.view);
+
+      // Kartaning o'zi ochiq oynadagi o'yinni almashtirmaydi.
+      final first = tester.state(coach);
+      await tester.tap(tile.first);
+      await tester.pumpAndSettle();
+      expect(owner.windows, hasLength(1));
+      expect(tester.state(coach), same(first));
+
+      // Boshqa joydan boshlangan o'yin esa shu oynaning o'zida ochiladi.
+      final context = tester.element(find.byType(GamesScreen));
+      await openCoach(
+        context,
+        services: tester.widget<GameWindows>(find.byType(GameWindows)).services,
+        game: CoachGame(side: Side.black),
+      );
+      await tester.pumpAndSettle();
+      expect(owner.windows, hasLength(1));
+      expect(tester.widget<CoachScreen>(coach).game?.side, Side.black);
+
+      owner.windows.single.destroy();
+      await tester.pumpAndSettle();
+      expect(coach, findsNothing);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());
     } finally {

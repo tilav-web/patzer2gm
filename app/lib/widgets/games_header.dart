@@ -59,11 +59,7 @@ class GamesHeader extends StatelessWidget {
         text: services.store.coachGame == null
             ? strings.coachTileText
             : strings.unfinishedGame,
-        onTap: () => Navigator.of(context).push(
-          MaterialPageRoute<void>(
-            builder: (_) => CoachScreen(services: services),
-          ),
-        ),
+        onTap: () => openCoach(context, services: services),
       );
       return LayoutBuilder(
         builder: (context, box) => Column(

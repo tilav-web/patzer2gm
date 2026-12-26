@@ -36,19 +36,39 @@ void openGame(
   required Side userSide,
   required AppServices services,
 }) {
-  final screen = GameScreen(game: game, userSide: userSide, services: services);
+  openWindow(
+    context,
+    id: game.id,
+    title: _title(game),
+    screen: GameScreen(game: game, userSide: userSide, services: services),
+  );
+}
+
+/// Ekranni ochadi: kompyuterda alohida oynada, telefonda to'liq ekranda.
+///
+/// [id] li oyna ochiq bo'lsa, u oldinga chiqadi. [replace] bo'lsa, ichidagi
+/// ekran ham [screen] ga almashadi.
+void openWindow(
+  BuildContext context, {
+  required String id,
+  required String title,
+  required Widget screen,
+  bool replace = false,
+}) {
   final opened =
       context.findAncestorStateOfType<_GameWindowsState>()?._open(
-        game,
-        View.of(context).display,
+        id,
+        title,
         screen,
+        display: View.of(context).display,
+        replace: replace,
       ) ??
       false;
   if (opened) return;
   Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen));
 }
 
-/// Asosiy oyna bilan birga ochiq turgan o'yin oynalarini chizadi.
+/// Asosiy oyna bilan birga ochiq turgan alohida oynalarni chizadi.
 class GameWindows extends StatefulWidget {
   const GameWindows({super.key, required this.services, required this.child});
 
@@ -93,16 +113,32 @@ class _GameWindowsState extends State<GameWindows> {
 
   void _closeAll() => _windows.keys.toList().forEach(_close);
 
-  void _close(String gameId) {
-    _placements.remove(gameId)?.close();
-    _windows[gameId]?.controller.destroy();
+  void _close(String id) {
+    _placements.remove(id)?.close();
+    _windows[id]?.controller.destroy();
   }
 
   /// Oyna ochilmasa `false`.
-  bool _open(ChessGame game, Display display, Widget screen) {
+  bool _open(
+    String id,
+    String title,
+    Widget screen, {
+    required Display display,
+    required bool replace,
+  }) {
     if (!isWindowingEnabled) return false;
-    if (_windows[game.id] case final window?) {
-      _bringToFront(window.controller);
+    // Yangi kalit eski ekranni butunlay yopadi, dvijokini ham.
+    final child = AppShell(
+      key: UniqueKey(),
+      settings: widget.services.settings,
+      onClose: () => _close(id),
+      home: screen,
+    );
+    if (_windows[id] case (:final controller, child: _)) {
+      if (replace) {
+        setState(() => _windows[id] = (controller: controller, child: child));
+      }
+      _bringToFront(controller);
       return true;
     }
     final desktop = display.size / display.devicePixelRatio;
@@ -117,30 +153,21 @@ class _GameWindowsState extends State<GameWindows> {
           minWidth: smallest.width,
           minHeight: smallest.height,
         ),
-        title: _title(game),
+        title: title,
         delegate: _WindowDelegate(
-          onClose: () => _close(game.id),
-          onDestroyed: () => _forget(game.id),
+          onClose: () => _close(id),
+          onDestroyed: () => _forget(id),
         ),
       );
       if (controller case final BaseWindowControllerWin32 window) {
-        _placements[game.id] = _PlacementKeeper(
+        _placements[id] = _PlacementKeeper(
           controller,
           window.windowHandle,
           widget.services.settings,
           above: _placements.values.lastOrNull,
         );
       }
-      setState(
-        () => _windows[game.id] = (
-          controller: controller,
-          child: AppShell(
-            settings: widget.services.settings,
-            onClose: () => _close(game.id),
-            home: screen,
-          ),
-        ),
-      );
+      setState(() => _windows[id] = (controller: controller, child: child));
       return true;
     } catch (e) {
       debugPrint("Alohida oyna ochilmadi: $e");
@@ -148,9 +175,9 @@ class _GameWindowsState extends State<GameWindows> {
     }
   }
 
-  void _forget(String gameId) {
-    _placements.remove(gameId)?.dispose();
-    if (_windows.remove(gameId) != null) setState(() {});
+  void _forget(String id) {
+    _placements.remove(id)?.dispose();
+    if (_windows.remove(id) != null) setState(() {});
   }
 
   @override
@@ -200,7 +227,7 @@ class _WindowDelegate with WindowControllerDelegate {
   void onWindowDestroyed() => onDestroyed();
 }
 
-/// O'yin oynasini oldingi joyida ochadi va joyini eslab qoladi.
+/// Alohida oynani oldingi joyida ochadi va joyini eslab qoladi.
 class _PlacementKeeper {
   _PlacementKeeper(
     this._controller,

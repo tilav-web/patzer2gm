@@ -36,7 +36,7 @@ class CoachTimes {
     required this.ponder,
     required this.reply,
     this.minPonder = const Duration(milliseconds: 700),
-    this.pause = const Duration(milliseconds: 450),
+    this.pause = const Duration(milliseconds: 700),
     this.glance = const Duration(milliseconds: 250),
   });
 
@@ -61,7 +61,7 @@ class CoachTimes {
   /// Yurishni tekshirish, javob ham shundan olinadi.
   final Duration reply;
 
-  /// Foydalanuvchi o'z yurishini doskada ko'rib ulgursin.
+  /// Foydalanuvchi o'z yurishi va uning belgisini doskada ko'rib ulgursin.
   final Duration pause;
 
   /// Baho ustuni uchun birinchi, taxminiy hisob.
@@ -75,8 +75,10 @@ class CoachController extends ChangeNotifier {
     required this.game,
     CoachTimes? times,
     math.Random? random,
+    Future<Set<String>> Function()? loadBook,
   }) : _times = times ?? CoachTimes.ofDevice(),
        _random = random ?? math.Random() {
+    loadBook?.call().then((book) => game.book = book).ignore();
     _continue();
   }
 
@@ -110,8 +112,6 @@ class CoachController extends ChangeNotifier {
   int _help = 0;
   bool _why = false;
   int? _costly;
-  CoachVerdict? _praised;
-  CoachVerdict? _slip;
 
   /// Qabul qilingan yurishlar xulosasi, yurishdan oldingi joy bo'yicha.
   final _verdicts = <int, CoachVerdict>{};
@@ -150,7 +150,7 @@ class CoachController extends ChangeNotifier {
 
   /// Tushuntirilayotgan xato: ogohlantirilgan, qaytarib olingan yoki biroz
   /// sust yurish.
-  CoachVerdict? get mistake => _verdict ?? _rejected ?? _slip;
+  CoachVerdict? get mistake => _verdict ?? _rejected ?? slip;
 
   /// Xatoning badali, doskada ko'rsatsa bo'ladigan bo'lsa.
   Punishment? get punishment => switch (mistake) {
@@ -210,10 +210,25 @@ class CoachController extends ChangeNotifier {
   }
 
   /// Foydalanuvchining oxirgi yurishi maqtovga loyiq bo'lsa.
-  CoachVerdict? get praised => _praised;
+  CoachVerdict? get praised => switch (judged?.glyph) {
+    MoveGlyph.brilliant || MoveGlyph.great => judged,
+    _ => null,
+  };
+
+  /// Foydalanuvchi oxirgi yurishining xulosasi. Tekshirilayotgan yurishda va
+  /// ilova qayta ochilganda hali yo'q.
+  CoachVerdict? get judged {
+    final ply = game.lastTurn;
+    if (ply == null || _played != null) return null;
+    final verdict = _verdicts[ply];
+    return verdict?.current.position.fen == game.steps[ply + 1].position.fen
+        ? verdict
+        : null;
+  }
 
   /// Oxirgi yurish biroz sust bo'lsa: o'yin to'xtamaydi, lekin aytiladi.
-  CoachVerdict? get slip => _slip;
+  CoachVerdict? get slip =>
+      judged?.glyph == MoveGlyph.inaccuracy ? judged : null;
 
   /// [CoachPhase.declined]: eng ko'p yo'qotilgan yurish raqami.
   int get costlyMove => game.steps[_costly!].position.fullmoves;
@@ -389,13 +404,6 @@ class CoachController extends ChangeNotifier {
         : null;
     _verdicts[game.ply] = verdict;
     game.accept(verdict);
-    _slip = !asTold && verdict.review.glyph == MoveGlyph.inaccuracy
-        ? verdict
-        : null;
-    _praised = switch (verdict.review.glyph) {
-      MoveGlyph.brilliant || MoveGlyph.great => verdict,
-      _ => null,
-    };
     _played = null;
     _verdict = null;
     _lineStep = null;
@@ -509,8 +517,6 @@ class CoachController extends ChangeNotifier {
   void returnTo(int ply) {
     game.takeBack(ply);
     _score = null;
-    _praised = null;
-    _slip = null;
     _continue();
     _engine?.stop();
   }

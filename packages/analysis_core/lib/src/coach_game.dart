@@ -23,6 +23,7 @@ class CoachVerdict {
     required this.before,
     required this.after,
     this.end,
+    this.inBook = false,
   });
 
   /// Yurishning tartib raqami, [CoachGame.steps] bo'yicha.
@@ -37,11 +38,15 @@ class CoachVerdict {
   /// Yurish o'yinni tugatgan bo'lsa.
   final CoachEnd? end;
 
+  /// Debyut kitobidagi yurishmi.
+  final bool inBook;
+
   late final MoveReview review = reviewMove(
     previous: previous,
     current: current,
     before: before,
     after: after,
+    inBook: inBook,
     explainAlways: true,
   );
 
@@ -54,8 +59,14 @@ class CoachVerdict {
   };
 
   /// Belgisi. Foiz deyarli o'zgarmasa ham dona yo'qotish xato bo'lib turadi.
-  MoveGlyph get glyph =>
-      isWarning && !_isError ? MoveGlyph.mistake : review.glyph;
+  /// Shubhali noaniqlik esa aytilmaydi: bekorga ayblagandan ko'ra jim turgan
+  /// yaxshi.
+  MoveGlyph get glyph => switch (review.glyph) {
+    final glyph when isWarning => _isError ? glyph : MoveGlyph.mistake,
+    MoveGlyph.inaccuracy when end == null && _lost < _clearLoss =>
+      MoveGlyph.good,
+    final glyph => glyph,
+  };
 
   /// Yutib turib durangga yo'l qo'yildi.
   bool get throwsWin =>
@@ -78,11 +89,26 @@ class CoachVerdict {
 
   /// Xulosa chegaraga yaqin: aytishdan oldin uzoqroq tekshirgan ma'qul.
   late final bool isBorderline =
-      isWarning &&
-      end == null &&
+      end == null && (isWarning ? _isWeakWarning : _isUnsure);
+
+  bool get _isWeakWarning =>
       review.reason?.kind != ReasonKind.mateAllowed &&
       review.reason?.kind != ReasonKind.mateMissed &&
       (_isError ? _lost < 15 : _centipawnLoss < 400);
+
+  /// Maqtov ham, noaniqlik ham qisqa hisobda adashishi mumkin. Noaniqlik 5
+  /// punktdan boshlanadi, unga yaqinlashgan yaxshi yurish ham tekshiriladi.
+  bool get _isUnsure => switch (review.glyph) {
+    MoveGlyph.book => false,
+    MoveGlyph.brilliant ||
+    MoveGlyph.great ||
+    MoveGlyph.interesting ||
+    MoveGlyph.inaccuracy => true,
+    _ => _lost >= 3,
+  };
+
+  /// Uzoq tekshiruvdan keyin ham shundan kam yo'qotish aniq emas.
+  static const _clearLoss = 6.0;
 
   /// Kompyuterning javobi nima qiladi. Sokin maqsadlar tahdid emas.
   late final List<MoveIdea> threats = switch (review.replyMove) {
@@ -153,6 +179,9 @@ class CoachGame {
 
   /// Foydalanuvchi tomoni.
   final Side side;
+
+  /// Debyut kitobidagi pozitsiyalar kalitlari, yuklangan bo'lsa.
+  Set<String> book = const {};
 
   /// Boshlang'ich va har bir yurishdan keyingi pozitsiya.
   final List<GameStep> steps;
@@ -229,6 +258,7 @@ class CoachGame {
               ? const [EngineLine(score: Score.cp(0), depth: 0, pv: [])]
               : after!),
       end: end,
+      inBook: book.contains(bookKey(step.position)),
     );
   }
 

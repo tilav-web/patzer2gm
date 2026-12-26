@@ -321,6 +321,7 @@ void main() {
     await c.play(move('a2a3'));
     await settle(c, CoachPhase.thinking);
     expect(c.slip!.current.move, move('a2a3'));
+    expect(c.judged!.glyph, MoveGlyph.inaccuracy);
     expect(c.punishment, isNotNull);
     c.openLine();
     expect(c.board.move, move('a2a3'));
@@ -373,6 +374,7 @@ void main() {
     await c.play(move('e2e4'));
     await settle(c, CoachPhase.thinking);
     expect(c.praised, isNull);
+    expect(c.judged!.current.move, move('e2e4'));
     expect(c.showsWhy, isFalse);
     c.askWhy();
     expect(c.showsWhy, isTrue);

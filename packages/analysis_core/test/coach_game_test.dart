@@ -116,6 +116,35 @@ void main() {
     expect(missed(9).isWarning, isFalse);
   });
 
+  test("shubhali noaniqlik aytilmaydi, shubhali maqtov tekshiriladi", () {
+    CoachVerdict at(int was, int now) => judge(
+      CoachGame(side: Side.white),
+      'a3',
+      line(was, 'e2e4'),
+      line(now, 'e7e5'),
+    );
+    // 5,5 punkt: tekshiriladi, lekin ayblanmaydi.
+    final doubtful = at(30, -30);
+    expect(doubtful.review.glyph, MoveGlyph.inaccuracy);
+    expect(doubtful.isBorderline, isTrue);
+    expect(doubtful.glyph, MoveGlyph.good);
+
+    expect(at(30, -60).glyph, MoveGlyph.inaccuracy);
+    expect(at(30, 20).isBorderline, isFalse);
+    expect(at(30, 20).glyph, MoveGlyph.excellent);
+    // Noaniqlikka oz qolgan yurish ham.
+    expect(at(30, -10).isBorderline, isTrue);
+  });
+
+  test("kitobdagi debyut yurishi noaniqlik deyilmaydi", () {
+    final game = CoachGame(side: Side.white);
+    final e4 = game.preview(game.position.parseSan('e4')!).step.position;
+    game.book = {bookKey(e4)};
+    final verdict = judge(game, 'e4', line(30, 'd2d4'), line(-60, 'e7e5'));
+    expect(verdict.glyph, MoveGlyph.book);
+    expect(verdict.isBorderline, isFalse);
+  });
+
   test("yutib turib pat qilish aytiladi, yutqazayotganda durang emas", () {
     final winning = at('7k/8/8/6Q1/8/8/8/K7 w - - 0 1');
     final pat = judge(winning, 'Qg6', line(900, 'g5g7'));

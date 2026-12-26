@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import '../app_services.dart';
 import '../app_settings.dart';
 import '../coach_controller.dart';
+import '../game_analysis.dart';
 import '../l10n/coach_strings.dart';
 import '../l10n/strings.dart';
 import '../theme.dart';
@@ -73,6 +74,7 @@ class _CoachScreenState extends State<CoachScreen> {
     services: widget.services,
     game: game,
     times: widget.times,
+    loadBook: loadOpeningBook,
   );
 
   void _start(CoachGame game) => setState(() => _controller = _open(game));
@@ -342,13 +344,15 @@ class _GameState extends State<_Game> {
       };
     }
     final advice = _c.advice;
+    final badge = _judgedShape();
     if (_c.phase == CoachPhase.thinking && _c.showsWhy && advice == null) {
-      return ideaArrows(_c.replyIdeas);
+      return {...ideaArrows(_c.replyIdeas), ?badge};
     }
     if (_c.phase != CoachPhase.thinking || advice is! NormalMove) {
-      return const {};
+      return {?badge};
     }
     return {
+      ?badge,
       if (_c.help == 1)
         Circle(color: betterMoveColor, orig: advice.from)
       else ...{
@@ -356,6 +360,17 @@ class _GameState extends State<_Game> {
         ...ideaArrows(findIdeas(_c.game.position, advice)),
       },
     };
+  }
+
+  /// Foydalanuvchi oxirgi yurgan dona ustidagi belgi. Dona olingan bo'lsa
+  /// chizilmaydi: belgi kompyuter donasiniki bo'lib ko'rinardi.
+  Shape? _judgedShape() {
+    final judged = _c.judged;
+    if (judged == null || _c.rejected != null) return null;
+    final square = shownTarget(judged.previous.position, judged.current.move!);
+    return _c.board.position.board.sideAt(square) == _c.game.side
+        ? glyphShape(square, judged.glyph)
+        : null;
   }
 
   @override
@@ -856,6 +871,17 @@ class _InfoCard extends StatelessWidget {
         ],
         const SizedBox(height: 10),
       ],
+      if (c.judged case final judged?
+          when c.rejected == null && c.slip == null && c.praised == null) ...[
+        Row(
+          children: [
+            GlyphBadge(judged.glyph, size: 24),
+            const SizedBox(width: 8),
+            Expanded(child: _Text(strings.coach.glyphTitle(judged.glyph))),
+          ],
+        ),
+        const SizedBox(height: 10),
+      ],
       if (c.rejected case final rejected?)
         _Text(
           rejected.isWarning
@@ -947,6 +973,7 @@ class _Actions extends StatelessWidget {
       onPressed: c.canTakeBack ? c.takeBack : null,
       child: _Label(strings.takeBack),
     );
+    // Orqaga qaytaradigan tugma doim chapda: qo'l o'rganib qoladi.
     final buttons = switch (c.phase) {
       _ when c.isLineOpen => [
         OutlinedButton(
@@ -965,15 +992,15 @@ class _Actions extends StatelessWidget {
           ),
       ],
       CoachPhase.warned => [
-        OutlinedButton(onPressed: c.insist, child: _Label(strings.insist)),
         FilledButton(onPressed: c.rethink, child: _Label(strings.rethink)),
+        OutlinedButton(onPressed: c.insist, child: _Label(strings.insist)),
       ],
       CoachPhase.declined => [
-        OutlinedButton(onPressed: c.playOn, child: _Label(strings.playOn)),
         FilledButton(
           onPressed: c.returnToCostly,
           child: _Label(strings.goBackThere),
         ),
+        OutlinedButton(onPressed: c.playOn, child: _Label(strings.playOn)),
       ],
       CoachPhase.over => [
         takeBack,

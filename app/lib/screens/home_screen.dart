@@ -233,8 +233,8 @@ class _Example extends StatelessWidget {
           ClipRRect(
             borderRadius: BorderRadius.circular(16),
             child: StaticChessboard(
-              settings: const StaticChessboardSettings(
-                colorScheme: boardColors,
+              settings: StaticChessboardSettings(
+                colorScheme: context.boardTheme.colors,
               ),
               size: size,
               orientation: Side.white,

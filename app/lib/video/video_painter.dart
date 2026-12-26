@@ -70,6 +70,7 @@ class VideoScene {
     required this.slogan,
     required this.images,
     this.startWhitePercent,
+    this.board = BoardTheme.pine,
   });
 
   final VideoScript script;
@@ -84,6 +85,7 @@ class VideoScene {
   final String slogan;
   final VideoImages images;
   final double? startWhitePercent;
+  final BoardTheme board;
 
   bool get hasEval =>
       startWhitePercent != null ||
@@ -204,9 +206,6 @@ class _Painter {
   _Painter(this.canvas, this.scene, this.format, this.moment)
     : layout = _Layout.of(format),
       shot = moment.shot;
-
-  static const _light = Color(0xFFF3EAD3);
-  static const _dark = Color(0xFF7FA38C);
 
   final Canvas canvas;
   final VideoScene scene;
@@ -384,7 +383,9 @@ class _Painter {
         _cellOf(square),
         Paint()
           ..isAntiAlias = false
-          ..color = (square.file + square.rank).isEven ? _dark : _light,
+          ..color = (square.file + square.rank).isEven
+              ? scene.board.dark
+              : scene.board.light,
       );
     }
     final shot = this.shot;
@@ -395,7 +396,7 @@ class _Painter {
     } else {
       final change = boardChange(shot.move.before.board, shot.move.after.board);
       for (final (_, from, to) in change.moving) {
-        final color = Paint()..color = const Color(0x8CF2B632);
+        final color = Paint()..color = lastMoveColor;
         canvas
           ..drawRect(_cellOf(from), color)
           ..drawRect(_cellOf(to), color);

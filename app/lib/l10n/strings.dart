@@ -4,6 +4,7 @@ import 'package:dartchess/dartchess.dart' show Side;
 import 'package:material_ui/material_ui.dart';
 
 import '../formatting.dart';
+import '../theme.dart' show BoardTheme;
 import 'coach_strings.dart';
 import 'coach_strings_uz.dart';
 
@@ -328,6 +329,25 @@ class Strings {
       'Nozik xatolarni aniqroq topadi. ${formatBytes(bytes)} bir '
       'marta yuklanadi, Wi-Fi tavsiya qilinadi.';
   String get continueWithCurrent => 'Hozirgisi bilan davom etish';
+
+  // Sozlamalar
+
+  String get settings => 'Sozlamalar';
+  String get themeTitle => 'Mavzu';
+  String themeMode(ThemeMode mode) => switch (mode) {
+    ThemeMode.system => 'Qurilmadagidek',
+    ThemeMode.light => "Yorug'",
+    ThemeMode.dark => "Qorong'i",
+  };
+  String get boardTitle => 'Doska rangi';
+  String boardTheme(BoardTheme board) => switch (board) {
+    BoardTheme.pine => 'Yashil',
+    BoardTheme.brown => 'Jigarrang',
+    BoardTheme.blue => "Ko'k",
+    BoardTheme.purple => 'Binafsha',
+    BoardTheme.grey => 'Kulrang',
+  };
+  String get storageHint => 'Saqlangan tahlillar va egallangan joy';
 
   // Xotira va kuchli dvijok
 

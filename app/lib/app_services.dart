@@ -1,5 +1,6 @@
 import 'package:analysis_core/analysis_core.dart';
 
+import 'app_settings.dart';
 import 'app_store.dart';
 import 'device_status.dart';
 import 'engine_factory.dart';
@@ -14,12 +15,15 @@ class AppServices {
     required this.store,
     required this.strongNet,
     required this.readDevice,
-  }) : _clients = {for (final client in clients) client.site: client},
+    AppSettings? settings,
+  }) : settings = settings ?? AppSettings(MemoryStorage()),
+       _clients = {for (final client in clients) client.site: client},
        engines = EngineHost(engineFactory);
 
   final Map<ChessSite, SiteClient> _clients;
   final EngineHost engines;
   final AppStore store;
+  final AppSettings settings;
   final StrongNet strongNet;
   final DeviceStatusReader readDevice;
 

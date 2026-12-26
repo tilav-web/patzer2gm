@@ -76,7 +76,6 @@ class GameController extends ChangeNotifier {
   AnalysisPrompt? _prompt;
   final _skippedPrompts = <AnalysisPrompt>{};
   bool _batteryDied = false;
-  bool _strongDeclined = false;
   DeviceStatus _device = const DeviceStatus();
   List<StoredText> _oldAnalyses = const [];
   Set<String> _book = const {};
@@ -125,7 +124,7 @@ class GameController extends ChangeNotifier {
   /// Kuchli dvijok hali yuklanmagan, lekin bu o'yinga foydasi tegadi.
   bool get _offersStrong =>
       strongNet.state == StrongNetState.absent &&
-      !_strongDeclined &&
+      !services.settings.strongOfferDeclined &&
       (_device.memoryBytes ?? _strongMemory) >= _strongMemory &&
       (_analyzer?.remaining(_deepStrong) ?? 0) > 0;
 
@@ -347,7 +346,6 @@ class GameController extends ChangeNotifier {
     try {
       _book = await loadOpeningBook();
       final saved = await _store.analysis(game.id);
-      _strongDeclined = await _store.strongOfferDeclined();
       _device = await services.readDevice();
       if (_disposed) return;
       final analyzer = GameAnalyzer(steps: steps, book: _book, saved: saved);
@@ -374,8 +372,7 @@ class GameController extends ChangeNotifier {
     if (prompt == null) return;
     _skippedPrompts.add(prompt);
     if (prompt == AnalysisPrompt.strongOffer) {
-      _strongDeclined = true;
-      await _store.declineStrongOffer();
+      services.settings.declineStrongOffer();
     }
     await _resume();
   }

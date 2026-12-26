@@ -77,8 +77,8 @@ class GameCard extends StatelessWidget {
                           size: _boardSize,
                           orientation: side,
                           fen: fen,
-                          settings: const StaticChessboardSettings(
-                            colorScheme: boardColors,
+                          settings: StaticChessboardSettings(
+                            colorScheme: context.boardTheme.colors,
                           ),
                         ),
                       ),

@@ -299,10 +299,10 @@ class _SessionState extends State<_Session> {
           orientation: _c.exercise.side,
           onMove: (move, {viaDragAndDrop}) => _c.play(move),
           shapes: {..._shapes(), ...drawn},
-          settings: const ChessboardSettings(
-            colorScheme: boardColors,
+          settings: ChessboardSettings(
+            colorScheme: context.boardTheme.colors,
             enablePremoves: false,
-            borderRadius: BorderRadius.all(Radius.circular(8)),
+            borderRadius: const BorderRadius.all(Radius.circular(8)),
           ),
         ),
       );

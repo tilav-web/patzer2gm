@@ -1,0 +1,200 @@
+import 'package:chessground/chessground.dart';
+import 'package:dartchess/dartchess.dart' show Side;
+import 'package:material_ui/material_ui.dart';
+
+import '../app_services.dart';
+import '../l10n/strings.dart';
+import '../theme.dart';
+import 'storage_screen.dart';
+
+/// Ilova ko'rinishi va ishlashi bir joyda. O'zgarish darhol kuchga kiradi.
+class SettingsScreen extends StatelessWidget {
+  const SettingsScreen({super.key, required this.services});
+
+  final AppServices services;
+
+  @override
+  Widget build(BuildContext context) {
+    final strings = context.strings;
+    final settings = services.settings;
+    return Scaffold(
+      appBar: AppBar(title: Text(strings.settings)),
+      body: SafeArea(
+        child: ListenableBuilder(
+          listenable: settings,
+          builder: (context, _) => SingleChildScrollView(
+            padding: const EdgeInsets.all(16),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 640),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: 12,
+                  children: [
+                    _Section(
+                      title: strings.themeTitle,
+                      child: _Choices(
+                        values: ThemeMode.values,
+                        selected: settings.themeMode,
+                        label: strings.themeMode,
+                        onSelected: (mode) => settings.themeMode = mode,
+                      ),
+                    ),
+                    _Section(
+                      title: strings.boardTitle,
+                      child: Wrap(
+                        spacing: 10,
+                        runSpacing: 10,
+                        children: [
+                          for (final board in BoardTheme.values)
+                            _BoardSample(
+                              board: board,
+                              label: strings.boardTheme(board),
+                              selected: board == settings.board,
+                              onTap: () => settings.board = board,
+                            ),
+                        ],
+                      ),
+                    ),
+                    Card(
+                      clipBehavior: Clip.antiAlias,
+                      child: ListTile(
+                        leading: const Icon(Icons.storage),
+                        title: Text(strings.storage),
+                        subtitle: Text(strings.storageHint),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => StorageScreen(services: services),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Section extends StatelessWidget {
+  const _Section({required this.title, required this.child});
+
+  final String title;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Card(
+    child: Padding(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(title, style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: 10),
+          child,
+        ],
+      ),
+    ),
+  );
+}
+
+/// Bittasi tanlanadigan variantlar. Tor ekranda keyingi qatorga o'tadi.
+class _Choices<T> extends StatelessWidget {
+  const _Choices({
+    required this.values,
+    required this.selected,
+    required this.label,
+    required this.onSelected,
+  });
+
+  final List<T> values;
+  final T selected;
+  final String Function(T value) label;
+  final ValueChanged<T> onSelected;
+
+  @override
+  Widget build(BuildContext context) => Wrap(
+    spacing: 8,
+    runSpacing: 8,
+    children: [
+      for (final value in values)
+        ChoiceChip(
+          label: Text(label(value)),
+          selected: value == selected,
+          onSelected: (_) => onSelected(value),
+        ),
+    ],
+  );
+}
+
+/// Doska rangining kichik namunasi.
+class _BoardSample extends StatelessWidget {
+  const _BoardSample({
+    required this.board,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  static const _size = 58.0;
+
+  final BoardTheme board;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: label,
+      excludeSemantics: true,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(4),
+          child: Column(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(3),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    width: 3,
+                    color: selected ? colors.secondary : Colors.transparent,
+                  ),
+                ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(7),
+                  child: StaticChessboard(
+                    size: _size,
+                    orientation: Side.white,
+                    fen: '8/8/8/8/8/8/PPPPPPPP/RNBQKBNR w - - 0 1',
+                    settings: StaticChessboardSettings(
+                      colorScheme: board.colors,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                label,
+                style: TextStyle(
+                  fontWeight: selected ? FontWeight.w800 : FontWeight.w500,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

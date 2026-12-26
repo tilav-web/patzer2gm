@@ -20,8 +20,8 @@ import '../widgets/games_header.dart';
 import '../widgets/selection_bar.dart';
 import 'favorites_screen.dart';
 import 'home_screen.dart';
+import 'settings_screen.dart';
 import 'stats_screen.dart';
-import 'storage_screen.dart';
 
 /// Foydalanuvchining barcha o'yinlari. Davomi pastga aylantirilganda yuklanadi.
 class GamesScreen extends StatefulWidget {
@@ -603,8 +603,8 @@ class _GamesScreenState extends State<GamesScreen> {
           ),
         ),
         PopupMenuItem(
-          value: () => _open(StorageScreen(services: widget.services)),
-          child: _MenuRow(const Icon(Icons.storage), context.strings.storage),
+          value: () => _open(SettingsScreen(services: widget.services)),
+          child: _MenuRow(const Icon(Icons.settings), context.strings.settings),
         ),
         PopupMenuItem(
           value: _logOut,

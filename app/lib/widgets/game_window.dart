@@ -16,7 +16,6 @@ import 'package:flutter/src/widgets/_window_win32.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../app_services.dart';
-import '../app_store.dart';
 import '../screens/game_screen.dart';
 import 'app_shell.dart';
 
@@ -48,9 +47,9 @@ void openGame(
 
 /// Asosiy oyna bilan birga ochiq turgan o'yin oynalarini chizadi.
 class GameWindows extends StatefulWidget {
-  const GameWindows({super.key, required this.store, required this.child});
+  const GameWindows({super.key, required this.services, required this.child});
 
-  final AppStore store;
+  final AppServices services;
   final Widget child;
 
   @override
@@ -59,17 +58,18 @@ class GameWindows extends StatefulWidget {
 
 class _GameWindowsState extends State<GameWindows> {
   final _windows = <String, ({WindowController controller, Widget child})>{};
-  late String? _userId = widget.store.user?.id;
+  late final _store = widget.services.store;
+  late String? _userId = _store.user?.id;
 
   @override
   void initState() {
     super.initState();
-    widget.store.addListener(_closeOnProfileChange);
+    _store.addListener(_closeOnProfileChange);
   }
 
   @override
   void dispose() {
-    widget.store.removeListener(_closeOnProfileChange);
+    _store.removeListener(_closeOnProfileChange);
     final open = _windows.values.toList();
     _windows.clear();
     for (final window in open) {
@@ -80,7 +80,7 @@ class _GameWindowsState extends State<GameWindows> {
 
   /// Boshqa profilning o'yini yangi profil ma'lumotiga yozilib qolmasin.
   void _closeOnProfileChange() {
-    final userId = widget.store.user?.id;
+    final userId = _store.user?.id;
     if (userId == _userId) return;
     _userId = userId;
     _closeAll();
@@ -117,7 +117,11 @@ class _GameWindowsState extends State<GameWindows> {
       setState(
         () => _windows[game.id] = (
           controller: controller,
-          child: AppShell(onClose: controller.destroy, home: screen),
+          child: AppShell(
+            settings: widget.services.settings,
+            onClose: controller.destroy,
+            home: screen,
+          ),
         ),
       );
       return true;

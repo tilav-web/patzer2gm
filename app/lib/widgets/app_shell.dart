@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../app_settings.dart';
 import '../l10n/strings.dart';
 import '../theme.dart';
 
@@ -8,7 +9,14 @@ import '../theme.dart';
 ///
 /// Esc hamma joyda "ortga" tugmasidek ishlaydi.
 class AppShell extends StatefulWidget {
-  const AppShell({super.key, required this.home, this.onClose});
+  const AppShell({
+    super.key,
+    required this.settings,
+    required this.home,
+    this.onClose,
+  });
+
+  final AppSettings settings;
 
   final Widget home;
 
@@ -33,7 +41,12 @@ class _AppShellState extends State<AppShell> {
   }
 
   @override
-  Widget build(BuildContext context) => MaterialApp(
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: widget.settings,
+    builder: (_, _) => _buildApp(widget.settings),
+  );
+
+  Widget _buildApp(AppSettings settings) => MaterialApp(
     title: 'Patzer2GM',
     navigatorKey: _navigator,
     builder: (_, child) => StringsScope(
@@ -48,8 +61,9 @@ class _AppShellState extends State<AppShell> {
         child: child!,
       ),
     ),
-    theme: buildTheme(Brightness.light),
-    darkTheme: buildTheme(Brightness.dark),
+    theme: buildTheme(Brightness.light, board: settings.board),
+    darkTheme: buildTheme(Brightness.dark, board: settings.board),
+    themeMode: settings.themeMode,
     home: widget.home,
   );
 }

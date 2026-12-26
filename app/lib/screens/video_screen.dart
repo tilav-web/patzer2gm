@@ -189,6 +189,7 @@ class _VideoScreenState extends State<VideoScreen>
         startWhitePercent: startScore == null
             ? null
             : winPercent(startScore, Side.white),
+        board: context.boardTheme,
       );
     });
   }

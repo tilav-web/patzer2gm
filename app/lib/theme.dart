@@ -65,7 +65,10 @@ const _dark = ColorScheme(
   surfaceTint: Colors.transparent,
 );
 
-ThemeData buildTheme(Brightness brightness) {
+ThemeData buildTheme(
+  Brightness brightness, {
+  BoardTheme board = BoardTheme.pine,
+}) {
   final scheme = brightness == Brightness.light ? _light : _dark;
   final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(14));
   const buttonSize = Size(48, 48);
@@ -80,6 +83,7 @@ ThemeData buildTheme(Brightness brightness) {
         borderSide: BorderSide(color: color, width: width),
       );
   return ThemeData(
+    extensions: [_BoardExtension(board)],
     colorScheme: scheme,
     fontFamily: 'Figtree',
     textTheme: const TextTheme(
@@ -166,30 +170,65 @@ ThemeData buildTheme(Brightness brightness) {
 /// Yonma-yon joylashuv shu kenglikdan boshlanadi.
 const wideBreakpoint = 840.0;
 
-const _lightSquare = Color(0xFFF3EAD3);
-const _darkSquare = Color(0xFF7FA38C);
+/// Doska ranglari, foydalanuvchi tanlaydi.
+enum BoardTheme {
+  /// Logo ranglarida.
+  pine(Color(0xFFF3EAD3), Color(0xFF7FA38C)),
+  brown(Color(0xFFF0D9B6), Color(0xFFB58863)),
+  blue(Color(0xFFDEE3E6), Color(0xFF8CA2AD)),
+  purple(Color(0xFFE9E1F0), Color(0xFF9A86B5)),
+  grey(Color(0xFFE3E3E3), Color(0xFF9B9B9B));
 
-/// Logo ranglaridagi doska.
-const boardColors = ChessboardColorScheme(
-  lightSquare: _lightSquare,
-  darkSquare: _darkSquare,
-  background: SolidColorChessboardBackground(
-    lightSquare: _lightSquare,
-    darkSquare: _darkSquare,
-  ),
-  whiteCoordBackground: SolidColorChessboardBackground(
-    lightSquare: _lightSquare,
-    darkSquare: _darkSquare,
-    coordinates: true,
-  ),
-  blackCoordBackground: SolidColorChessboardBackground(
-    lightSquare: _lightSquare,
-    darkSquare: _darkSquare,
-    coordinates: true,
-    orientation: Side.black,
-  ),
-  lastMove: HighlightDetails(solidColor: Color(0x8CF2B632)),
-  selected: HighlightDetails(solidColor: Color(0x8CF2B632)),
-  validMoves: Color(0x33000000),
-  validPremoves: Color(0x40203085),
-);
+  const BoardTheme(this.light, this.dark);
+
+  final Color light;
+  final Color dark;
+
+  ChessboardColorScheme get colors {
+    SolidColorChessboardBackground background({
+      bool coordinates = false,
+      Side orientation = Side.white,
+    }) => SolidColorChessboardBackground(
+      lightSquare: light,
+      darkSquare: dark,
+      coordinates: coordinates,
+      orientation: orientation,
+    );
+    return ChessboardColorScheme(
+      lightSquare: light,
+      darkSquare: dark,
+      background: background(),
+      whiteCoordBackground: background(coordinates: true),
+      blackCoordBackground: background(
+        coordinates: true,
+        orientation: Side.black,
+      ),
+      lastMove: const HighlightDetails(solidColor: lastMoveColor),
+      selected: const HighlightDetails(solidColor: lastMoveColor),
+      validMoves: const Color(0x33000000),
+      validPremoves: const Color(0x40203085),
+    );
+  }
+}
+
+/// Oxirgi yurish kataklari ustidagi rang.
+const lastMoveColor = Color(0x8CF2B632);
+
+/// Tanlangan doskani mavzu orqali barcha ekranlarga yetkazadi.
+class _BoardExtension extends ThemeExtension<_BoardExtension> {
+  const _BoardExtension(this.board);
+
+  final BoardTheme board;
+
+  @override
+  _BoardExtension copyWith() => this;
+
+  @override
+  _BoardExtension lerp(_BoardExtension? other, double t) =>
+      t < 0.5 ? this : other ?? this;
+}
+
+extension BoardContext on BuildContext {
+  BoardTheme get boardTheme =>
+      Theme.of(this).extension<_BoardExtension>()?.board ?? BoardTheme.pine;
+}

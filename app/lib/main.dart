@@ -2,6 +2,7 @@ import 'package:analysis_core/analysis_core.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'app_services.dart';
+import 'app_settings.dart';
 import 'app_store.dart';
 import 'device_status.dart';
 import 'engine_factory.dart';
@@ -14,8 +15,10 @@ import 'widgets/game_window.dart';
 Future<void> main() async {
   enableGameWindows();
   WidgetsFlutterBinding.ensureInitialized();
-  final store = AppStore(await createStorage());
-  await store.loadProfiles();
+  final storage = await createStorage();
+  final store = AppStore(storage);
+  final settings = AppSettings(storage);
+  await Future.wait([store.loadProfiles(), settings.load()]);
   runApp(
     Patzer2GmApp(
       services: AppServices(
@@ -24,6 +27,7 @@ Future<void> main() async {
         store: store,
         strongNet: await StrongNet.open(),
         readDevice: readDeviceStatus,
+        settings: settings,
       ),
     ),
   );
@@ -38,8 +42,9 @@ class Patzer2GmApp extends StatelessWidget {
   Widget build(BuildContext context) {
     final user = services.store.user;
     return GameWindows(
-      store: services.store,
+      services: services,
       child: AppShell(
+        settings: services.settings,
         // Kirgan foydalanuvchi kirish sahifasini qayta ko'rmaydi.
         home: user == null
             ? HomeScreen(services: services)

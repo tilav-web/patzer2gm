@@ -273,13 +273,6 @@ class AppStore extends ChangeNotifier {
     }
   }
 
-  /// Kuchli dvijok taklifiga "kerak emas" deyilganmi.
-  Future<bool> strongOfferDeclined() async =>
-      (await _readJson('settings'))?['strongOfferDeclined'] == true;
-
-  Future<void> declineStrongOffer() =>
-      _write('settings', {'strongOfferDeclined': true});
-
   String get _root => 'users/${_user!.id}';
 
   /// [loadSummaries] yoki [saveAnalysis] dan keyin ma'lum bo'ladi.

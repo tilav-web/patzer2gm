@@ -129,10 +129,10 @@ class _LineEditorScreenState extends State<LineEditorScreen> {
         orientation: widget.orientation,
         onMove: (move, {viaDragAndDrop}) => _play(move),
         shapes: drawn,
-        settings: const ChessboardSettings(
-          colorScheme: boardColors,
+        settings: ChessboardSettings(
+          colorScheme: context.boardTheme.colors,
           enablePremoves: false,
-          borderRadius: BorderRadius.all(Radius.circular(8)),
+          borderRadius: const BorderRadius.all(Radius.circular(8)),
         ),
       ),
     );

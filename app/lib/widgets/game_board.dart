@@ -118,7 +118,7 @@ class GameBoard extends StatelessWidget {
                         : shown!.move,
                     shapes: {if (preview == null) ..._shapes(), ...drawn},
                     settings: StaticChessboardSettings(
-                      colorScheme: boardColors,
+                      colorScheme: context.boardTheme.colors,
                       enableCoordinates: true,
                       border: border,
                     ),

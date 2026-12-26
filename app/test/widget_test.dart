@@ -6,6 +6,7 @@ import 'dart:ui' show FlutterView, Scene, SemanticsUpdate;
 
 import 'package:analysis_core/analysis_core.dart';
 import 'package:patzer2gm/app_services.dart';
+import 'package:patzer2gm/app_settings.dart';
 import 'package:patzer2gm/app_store.dart';
 import 'package:patzer2gm/device_status.dart';
 import 'package:patzer2gm/main.dart';
@@ -13,7 +14,9 @@ import 'package:patzer2gm/strong_net.dart';
 import 'package:patzer2gm/screens/favorites_screen.dart';
 import 'package:patzer2gm/screens/game_screen.dart';
 import 'package:patzer2gm/screens/games_screen.dart';
+import 'package:patzer2gm/screens/settings_screen.dart';
 import 'package:patzer2gm/screens/training_screen.dart';
+import 'package:patzer2gm/theme.dart';
 import 'package:patzer2gm/widgets/coach_card.dart';
 import 'package:patzer2gm/widgets/eval_chart.dart';
 import 'package:patzer2gm/widgets/game_window.dart';
@@ -220,6 +223,7 @@ Future<Widget> _app(
         sha256Hex: '',
       ),
       readDevice: () async => device,
+      settings: AppSettings(storage ?? MemoryStorage()),
     ),
   );
 }
@@ -555,7 +559,11 @@ void main() {
       expect(screen, findsNothing);
       await open('Tester (1510)');
       expect(screen, findsOneWidget);
-      await tester.widget<GameWindows>(find.byType(GameWindows)).store.logOut();
+      await tester
+          .widget<GameWindows>(find.byType(GameWindows))
+          .services
+          .store
+          .logOut();
       await tester.pumpAndSettle();
       expect(screen, findsNothing);
       expect(owner.windows.every((w) => w.isDestroyed), isTrue);
@@ -642,6 +650,28 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     }
     tester.view.reset();
+  });
+
+  testWidgets('sozlamalar darhol kuchga kiradi va saqlanadi', (tester) async {
+    final storage = MemoryStorage();
+    await _openGames(tester, _FakeLichess(), storage: storage);
+    await tester.tap(find.byTooltip('Profil menyusi'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Sozlamalar'));
+    await tester.pumpAndSettle();
+    BuildContext context() => tester.element(find.byType(SettingsScreen));
+
+    await tester.tap(find.text("Qorong'i"));
+    await tester.pumpAndSettle();
+    expect(Theme.of(context()).brightness, Brightness.dark);
+    await tester.tap(find.text('Jigarrang'));
+    await tester.pumpAndSettle();
+    expect(context().boardTheme, BoardTheme.brown);
+
+    final reopened = AppSettings(storage);
+    await reopened.load();
+    expect(reopened.themeMode, ThemeMode.dark);
+    expect(reopened.board, BoardTheme.brown);
   });
 
   testWidgets('raqib yurishi va belgilar izohi', (tester) async {

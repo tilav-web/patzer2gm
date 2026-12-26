@@ -576,6 +576,31 @@ void main() {
     expect(find.byType(BackButton), findsOneWidget);
   });
 
+  testWidgets("tepaga qaytish tugmasi pastda chiqadi", (tester) async {
+    for (final size in const [Size(360, 640), Size(1280, 720)]) {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      await _openGames(tester, _FakeLichess());
+      final button = find.byTooltip('Tepaga qaytish');
+      final list = find.byType(CustomScrollView);
+      ScrollPosition position() => tester
+          .state<ScrollableState>(
+            find.descendant(of: list, matching: find.byType(Scrollable)).first,
+          )
+          .position;
+      expect(button, findsNothing);
+      await tester.drag(list, const Offset(0, -2500));
+      await tester.pumpAndSettle();
+      expect(position().pixels, greaterThan(size.height));
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+      expect(position().pixels, 0);
+      expect(button, findsNothing);
+      await tester.pumpWidget(const SizedBox());
+    }
+    tester.view.reset();
+  });
+
   testWidgets('raqib yurishi va belgilar izohi', (tester) async {
     tester.view.physicalSize = const Size(1280, 900);
     tester.view.devicePixelRatio = 1;

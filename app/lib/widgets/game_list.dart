@@ -8,6 +8,7 @@ import '../l10n/strings.dart';
 import '../app_services.dart';
 import 'game_card.dart';
 import 'game_window.dart';
+import 'top_button.dart';
 
 /// Oylar bo'yicha guruhlangan o'yin kartalari.
 class GameList extends StatelessWidget {
@@ -63,66 +64,71 @@ class GameList extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, box) {
         final padding = sidePadding(box.maxWidth);
-        return CustomScrollView(
-          key: const PageStorageKey('games'),
-          controller: controller,
-          // O'yin kam bo'lsa ham pastga tortib yangilanadi.
-          physics: const AlwaysScrollableScrollPhysics(),
-          slivers: [
-            if (header case final header?)
-              SliverPadding(
-                padding: EdgeInsets.fromLTRB(padding, 16, padding, 0),
-                sliver: SliverToBoxAdapter(child: header),
-              ),
-            for (final MapEntry(key: month, value: games)
-                in months.entries) ...[
-              SliverPadding(
-                padding: EdgeInsets.fromLTRB(padding, 18, padding, 10),
-                sliver: SliverToBoxAdapter(
-                  child: !byMonth
-                      ? null
-                      : Text(
-                          month,
-                          style: Theme.of(context).textTheme.titleMedium
-                              ?.copyWith(fontWeight: FontWeight.w800),
-                        ),
+        return TopButton(
+          child: CustomScrollView(
+            key: const PageStorageKey('games'),
+            controller: controller,
+            // O'yin kam bo'lsa ham pastga tortib yangilanadi.
+            physics: const AlwaysScrollableScrollPhysics(),
+            slivers: [
+              if (header case final header?)
+                SliverPadding(
+                  padding: EdgeInsets.fromLTRB(padding, 16, padding, 0),
+                  sliver: SliverToBoxAdapter(child: header),
                 ),
-              ),
-              SliverPadding(
-                padding: EdgeInsets.symmetric(horizontal: padding),
-                sliver: SliverGrid.builder(
-                  gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
-                    maxCrossAxisExtent: 620,
-                    mainAxisExtent: MediaQuery.textScalerOf(context)
-                        .scale(GameCard.height),
-                    mainAxisSpacing: spacing,
-                    crossAxisSpacing: spacing,
+              for (final MapEntry(key: month, value: games)
+                  in months.entries) ...[
+                SliverPadding(
+                  padding: EdgeInsets.fromLTRB(padding, 18, padding, 10),
+                  sliver: SliverToBoxAdapter(
+                    child: !byMonth
+                        ? null
+                        : Text(
+                            month,
+                            style: Theme.of(context).textTheme.titleMedium
+                                ?.copyWith(fontWeight: FontWeight.w800),
+                          ),
                   ),
-                  itemCount: games.length,
-                  itemBuilder: (context, i) {
-                    final game = games[i];
-                    final side = game.sideOf(user.username);
-                    return GameCard(
-                      game: game,
-                      side: side,
-                      store: services.store,
-                      selected: selected?.contains(game),
-                      showsYear: !byMonth,
-                      onOpen: selected != null
-                          ? onToggle!(game)
-                          : () => openGame(
-                              context,
-                              game: game,
-                              userSide: side,
-                              services: services,
-                            ),
-                    );
-                  },
                 ),
+                SliverPadding(
+                  padding: EdgeInsets.symmetric(horizontal: padding),
+                  sliver: SliverGrid.builder(
+                    gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
+                      maxCrossAxisExtent: 620,
+                      mainAxisExtent: MediaQuery.textScalerOf(context)
+                          .scale(GameCard.height),
+                      mainAxisSpacing: spacing,
+                      crossAxisSpacing: spacing,
+                    ),
+                    itemCount: games.length,
+                    itemBuilder: (context, i) {
+                      final game = games[i];
+                      final side = game.sideOf(user.username);
+                      return GameCard(
+                        game: game,
+                        side: side,
+                        store: services.store,
+                        selected: selected?.contains(game),
+                        showsYear: !byMonth,
+                        onOpen: selected != null
+                            ? onToggle!(game)
+                            : () => openGame(
+                                context,
+                                game: game,
+                                userSide: side,
+                                services: services,
+                              ),
+                      );
+                    },
+                  ),
+                ),
+              ],
+              ?footer,
+              const SliverToBoxAdapter(
+                child: SizedBox(height: TopButton.space),
               ),
             ],
-            footer ?? const SliverToBoxAdapter(child: SizedBox(height: 16)),
-          ],
+          ),
         );
       },
     );

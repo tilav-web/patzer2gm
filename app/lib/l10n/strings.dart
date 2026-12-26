@@ -42,6 +42,7 @@ class Strings {
   String get delete => "O'chirish";
   String get stop => "To'xtatish";
   String get tryAgain => 'Qayta urinish';
+  String get toTop => 'Tepaga qaytish';
   String get chooseGame => "O'yin tanlash";
   String get computing => 'Hisoblanmoqda...';
 

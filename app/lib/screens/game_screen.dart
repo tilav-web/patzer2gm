@@ -26,11 +26,16 @@ class GameScreen extends StatefulWidget {
     required this.game,
     required this.userSide,
     required this.services,
+    this.onClose,
   });
 
   final ChessGame game;
   final Side userSide;
   final AppServices services;
+
+  /// Ichki oynada ochilganda uni yopadi. To'liq ekranda `null`: ortga tugmasi
+  /// bor.
+  final VoidCallback? onClose;
 
   @override
   State<GameScreen> createState() => _GameScreenState();
@@ -107,6 +112,12 @@ class _GameScreenState extends State<GameScreen> {
               ),
             ],
           ),
+          if (widget.onClose case final onClose?)
+            IconButton(
+              tooltip: context.strings.close,
+              icon: const Icon(Icons.close),
+              onPressed: onClose,
+            ),
         ],
       ),
       body: c.steps.isEmpty
@@ -118,8 +129,10 @@ class _GameScreenState extends State<GameScreen> {
                 const SingleActivator(LogicalKeyboardKey.home): () => c.goTo(0),
                 const SingleActivator(LogicalKeyboardKey.end): () =>
                     c.goTo(c.lastPly),
-                const SingleActivator(LogicalKeyboardKey.escape):
-                    c.closePreview,
+                const SingleActivator(LogicalKeyboardKey.escape): () =>
+                    c.preview == null
+                    ? widget.onClose?.call()
+                    : c.closePreview(),
               },
               child: Focus(
                 autofocus: true,

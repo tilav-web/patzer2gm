@@ -6,8 +6,8 @@ import 'package:material_ui/material_ui.dart';
 import '../l10n/strings.dart';
 
 import '../app_services.dart';
-import '../screens/game_screen.dart';
 import 'game_card.dart';
+import 'game_window.dart';
 
 /// Oylar bo'yicha guruhlangan o'yin kartalari.
 class GameList extends StatelessWidget {
@@ -110,14 +110,11 @@ class GameList extends StatelessWidget {
                       showsYear: !byMonth,
                       onOpen: selected != null
                           ? onToggle!(game)
-                          : () => Navigator.of(context).push(
-                              MaterialPageRoute<void>(
-                                builder: (_) => GameScreen(
-                                  game: game,
-                                  userSide: side,
-                                  services: services,
-                                ),
-                              ),
+                          : () => openGame(
+                              context,
+                              game: game,
+                              userSide: side,
+                              services: services,
                             ),
                     );
                   },

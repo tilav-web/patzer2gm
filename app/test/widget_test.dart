@@ -6,12 +6,16 @@ import 'package:patzer2gm/app_store.dart';
 import 'package:patzer2gm/device_status.dart';
 import 'package:patzer2gm/main.dart';
 import 'package:patzer2gm/strong_net.dart';
+import 'package:patzer2gm/screens/game_screen.dart';
+import 'package:patzer2gm/screens/games_screen.dart';
+import 'package:patzer2gm/screens/training_screen.dart';
 import 'package:patzer2gm/widgets/coach_card.dart';
 import 'package:patzer2gm/widgets/eval_chart.dart';
 import 'package:patzer2gm/widgets/glyph_badge.dart';
 import 'package:patzer2gm/widgets/move_list.dart';
 import 'package:chessground/chessground.dart';
 import 'package:dartchess/dartchess.dart' show Side, Square;
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -394,6 +398,73 @@ void main() {
     await tester.pumpAndSettle();
     expect(arrows(ideaColor), isEmpty);
     expect(arrows(replyMoveColor), isNotEmpty);
+  });
+
+  testWidgets("kompyuterda o'yin ichki oynada ochiladi", (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+    try {
+      for (final size in const [Size(1280, 720), Size(500, 800)]) {
+        tester.view.physicalSize = size;
+        tester.view.devicePixelRatio = 1;
+        await _openGames(
+          tester,
+          _FakeLichess(),
+          engine: _FakeEngine(),
+          username: 'Raqib0',
+        );
+        Future<void> openFirst() async {
+          await tester.ensureVisible(find.text('Tester (1510)').first);
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('Tester (1510)').first);
+          await tester.pumpAndSettle();
+          expect(find.byType(GameScreen), findsOneWidget);
+        }
+
+        await openFirst();
+        // Ro'yxat orqada ko'rinib turadi, ortga tugmasi o'rnida yopish bor.
+        final wide = size.width > 1000;
+        expect(
+          tester.getSize(find.byType(GameScreen)).width,
+          size.width - (wide ? 48 : 0),
+        );
+        expect(find.byType(GamesScreen), findsOneWidget);
+        expect(find.byType(BackButton), findsNothing);
+
+        // Klavishlar oynada ishlaydi.
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+        await tester.pumpAndSettle();
+        expect(find.textContaining('Siz: Piyoda f3'), findsOneWidget);
+        await tester.sendKeyEvent(LogicalKeyboardKey.home);
+        await tester.pumpAndSettle();
+
+        // Mashq ham shu oynada ochiladi va o'yinga qaytadi.
+        final practice = find.text('Xatolarni mashq qilish (1)');
+        await tester.ensureVisible(practice);
+        await tester.pumpAndSettle();
+        await tester.tap(practice);
+        await tester.pumpAndSettle();
+        expect(
+          tester.getSize(find.byType(TrainingScreen)).width,
+          size.width - (wide ? 48 : 0),
+        );
+        await tester.tap(find.byType(BackButton));
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.byTooltip('Yopish'));
+        await tester.pumpAndSettle();
+        expect(find.byType(GameScreen), findsNothing);
+
+        await openFirst();
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await tester.pumpAndSettle();
+        expect(find.byType(GameScreen), findsNothing);
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox());
+      }
+    } finally {
+      tester.view.reset();
+      debugDefaultTargetPlatformOverride = null;
+    }
   });
 
   testWidgets('raqib yurishi va belgilar izohi', (tester) async {

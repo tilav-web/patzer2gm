@@ -7,6 +7,7 @@ import 'engine.dart';
 import 'evaluation.dart';
 import 'game_analyzer.dart';
 import 'game_replay.dart';
+import 'material.dart';
 import 'mistake_stats.dart';
 import 'move_appeal.dart';
 import 'move_review.dart';
@@ -93,8 +94,40 @@ class PlayerModel {
   ) {
     final options = MoveOptions.of(steps, lines);
     if (options.moves.isEmpty) return null;
-    return _pick(options.moves, skill.probabilities(options), random);
+    final position = steps.last.position;
+    if (_isTechnical(position, lines.first) &&
+        random.nextDouble() < _technique) {
+      return options.moves.first;
+    }
+    final chances = skill.probabilities(options);
+    for (final (i, move) in options.moves.indexed) {
+      // Farzin o'rniga rux yoki ot: faqat eng yaxshi yurish bo'lsa.
+      if (i > 0 &&
+          move is NormalMove &&
+          move.promotion != null &&
+          move.promotion != Role.queen) {
+        chances[i] = 0;
+      }
+    }
+    return _pick(options.moves, chances, random);
   }
+
+  /// Raqibda deyarli dona qolmagan, yutilgan o'yin: matgacha olib borish
+  /// kerak. Bu yerda hamma yurish deyarli bir xil "yutuq" ko'rinadi, faqat
+  /// yo'qotilgan foizga qarab yurilsa, o'yin hech qachon tugamaydi.
+  static bool _isTechnical(Position position, EngineLine best) {
+    final them = position.turn.opposite;
+    final left = position.board
+        .bySide(them)
+        .squares
+        .map((s) => position.board.roleAt(s)!)
+        .where((role) => role != Role.pawn)
+        .fold(0, (sum, role) => sum + pieceValue(role));
+    return left <= 5 && winPercent(best.score, position.turn) >= 90;
+  }
+
+  /// Qolgan safar uslubdagidek yuriladi.
+  static const _technique = 0.8;
 
   static Move _pick(List<Move> moves, List<double> weights, math.Random r) {
     var left = r.nextDouble() * weights.fold(0.0, (a, b) => a + b);

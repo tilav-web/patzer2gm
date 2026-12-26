@@ -191,6 +191,47 @@ void main() {
       expect(model.improvise(steps, const [], Random(1)), isNull);
     });
 
+    test("yutilgan o'yinni matga olib boradi", () {
+      final model = PlayerModel(username: 'Dost', games: const []);
+      final won = [
+        GameStep(
+          position: Position.setupPosition(
+            Rule.chess,
+            Setup.parseFen('8/8/8/4k3/8/8/P7/R3K3 w - - 0 1'),
+          ),
+        ),
+      ];
+      // Hammasi yutuq: foizi bir xil.
+      final lines = [
+        for (final uci in ['a1d1', 'a1b1', 'a1c1', 'a2a3', 'e1e2', 'e1d2'])
+          EngineLine(score: const Score.mate(9), depth: 9, pv: [uci]),
+      ];
+      final random = Random(1);
+      final best = [
+        for (var i = 0; i < 200; i++) model.improvise(won, lines, random),
+      ].where((m) => m == move('a1d1')).length;
+      expect(best, greaterThan(150));
+    });
+
+    test("farzin o'rniga rux tanlamaydi", () {
+      final model = PlayerModel(username: 'Dost', games: const []);
+      final steps = [
+        GameStep(
+          position: Position.setupPosition(
+            Rule.chess,
+            Setup.parseFen('3rr2k/P5pp/8/8/8/8/6PP/3RR2K w - - 0 1'),
+          ),
+        ),
+      ];
+      final lines = [
+        for (final uci in ['a7a8q', 'a7a8r', 'a7a8n'])
+          EngineLine(score: const Score.cp(0), depth: 9, pv: [uci]),
+      ];
+      for (var seed = 0; seed < 40; seed++) {
+        expect(model.improvise(steps, lines, Random(seed)), move('a7a8q'));
+      }
+    });
+
     test("himoyasiz donani olish berib qo'yishdan ko'proq tashlanadi", () {
       Position at(String fen) =>
           Position.setupPosition(Rule.chess, Setup.parseFen(fen));

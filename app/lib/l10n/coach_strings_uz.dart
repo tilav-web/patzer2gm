@@ -192,6 +192,42 @@ class UzCoachStrings extends CoachStrings {
   }
 
   @override
+  String mistakeKind(ReasonKind kind) => switch (kind) {
+    ReasonKind.mateAllowed => "Raqib matini ko'rmaslik",
+    ReasonKind.mateMissed => "O'z matini ko'rmaslik",
+    ReasonKind.pieceLost => 'Himoyasiz qolgan dona',
+    ReasonKind.fork => 'Vilkaga tushish',
+    ReasonKind.materialLost => "Bir necha yurishda dona yo'qotish",
+    ReasonKind.materialMissed => "Yutuqli yurishni ko'rmaslik",
+    ReasonKind.positional => 'Ahvolni yomonlashtirish',
+  };
+
+  @override
+  String mistakeAdvice(ReasonKind kind) => switch (kind) {
+    ReasonKind.mateAllowed =>
+      'Yurishdan oldin raqibning kisht beradigan yurishlarini qarang: '
+          "shohingizning qochadigan joyi bormi?",
+    ReasonKind.mateMissed =>
+      "Raqib shohi ochiq qolsa, avval barcha kisht beradigan yurishlarni "
+          "ko'rib chiqing.",
+    ReasonKind.pieceLost =>
+      "Yurishdan oldin o'zingizdan so'rang: shundan keyin raqib biror "
+          'donamni tekinga oladimi?',
+    ReasonKind.fork =>
+      'Raqib otining keyingi sakrashlarini kuzating: bir yurishda ikki '
+          'donangizga hujum qila oladigan katak bormi?',
+    ReasonKind.materialLost =>
+      "Raqibning eng kuchli javobini, keyin o'zingiznikini o'ylang: kamida "
+          "ikki yurish oldinga qarang.",
+    ReasonKind.materialMissed =>
+      'Har yurishda avval raqibning himoyasiz donalarini qidiring: ularni '
+          'olish yoki ularga hujum qilish mumkinmi?',
+    ReasonKind.positional =>
+      "Aniq reja topilmasa, eng yomon turgan donangizni yaxshiroq joyga "
+          "o'tkazing va shohingiz xavfsizligini tekshiring.",
+  };
+
+  @override
   String idea(MoveIdea idea, {required bool mine}) {
     // Nishon raqib tomonniki, himoyalanadigan dona esa yurgan tomonniki.
     String target(Role role) => _pieceObject(role, mine: !mine);

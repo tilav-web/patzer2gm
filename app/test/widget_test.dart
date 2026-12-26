@@ -226,6 +226,9 @@ void main() {
         engine: engine,
         username: 'Raqib0',
       );
+      // Yonboshlagan telefonda birinchi karta pastroqda.
+      await tester.ensureVisible(find.text('Tester (1510)').first);
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Tester (1510)').first);
       await tester.pumpAndSettle();
 
@@ -653,5 +656,132 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Bu qurilmada Stockfish hali ulanmagan.'), findsOneWidget);
     expect(find.byType(StaticChessboard), findsWidgets);
+  });
+
+  testWidgets("tanlangan o'yinlar tahlili va statistika", (tester) async {
+    final engine = _FakeEngine();
+    await _openGames(
+      tester,
+      _FakeLichess(),
+      engine: engine,
+      username: 'Raqib0',
+    );
+    await tester.tap(find.text('Statistika'));
+    await tester.pumpAndSettle();
+    expect(find.text("Hali statistika yo'q"), findsOneWidget);
+    await tester.tap(find.text("O'yinlarni tanlash"));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text("O'zim tanlayman"));
+    await tester.pumpAndSettle();
+    expect(find.text('0 / 10 tanlandi'), findsOneWidget);
+
+    // Bosilgan o'yin ochilmaydi, belgilanadi.
+    await tester.tap(find.text('Tester (1510)').first);
+    await tester.pump();
+    expect(find.text('1 / 10 tanlandi'), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byType(Checkbox), findsNothing);
+
+    await tester.tap(find.text("10 ta o'yin tahlili"));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text("O'zim tanlayman"));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Tester (1510)').first);
+    await tester.pump();
+    await tester.tap(find.text('Tahlil qilish').last);
+    await tester.pumpAndSettle();
+    expect(engine.calls, 8);
+    expect(find.text("1 ta o'yin tahlil qilindi"), findsOneWidget);
+    await tester.tap(find.text("Statistikani ko'rish"));
+    await tester.pumpAndSettle();
+    expect(
+      find.text("1 ta tahlil qilingan o'yin, 1 ta jiddiy xato"),
+      findsOneWidget,
+    );
+    expect(find.textContaining("Hali o'yin kam"), findsOneWidget);
+    expect(find.text("Raqib matini ko'rmaslik"), findsWidgets);
+    await tester.tap(find.text('Mashq qilish (1)'));
+    await tester.pumpAndSettle();
+    expect(find.byType(Chessboard), findsOneWidget);
+  });
+
+  testWidgets("oxirgi o'yinlar va mag'lubiyatlar", (tester) async {
+    Future<void> choose(String username, String choice) async {
+      await _openGames(
+        tester,
+        _FakeLichess(),
+        engine: _FakeEngine(),
+        username: username,
+      );
+      await tester.tap(find.text("10 ta o'yin tahlili"));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(choice));
+      await tester.pumpAndSettle();
+    }
+
+    await choose('Tester', "Oxirgi 10 ta o'yin");
+    expect(find.text("10 ta o'yin tahlil qilindi"), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    // Tester hamma o'yinda yutgan: qolgan sahifa ham ko'riladi.
+    await choose('Tester', "Oxirgi 10 ta mag'lubiyat");
+    expect(find.text("Tahlil qilinmagan mos o'yin topilmadi."), findsOneWidget);
+  });
+
+  testWidgets('tahlil paytida profil almashtirish va chiqish', (tester) async {
+    Future<void> settle() async {
+      for (var i = 0; i < 12; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    Future<void> menu(String item) async {
+      await tester.tap(find.byTooltip('Profil menyusi'));
+      await settle();
+      await tester.tap(find.text(item).last);
+      await settle();
+    }
+
+    final storage = MemoryStorage();
+    final engine = _FakeEngine()..delay = const Duration(milliseconds: 200);
+    await _openGames(tester, _FakeLichess(), engine: engine, storage: storage);
+    await tester.tap(find.text("10 ta o'yin tahlili"));
+    await settle();
+    await tester.tap(find.text("Oxirgi 10 ta o'yin"));
+    await settle();
+    expect(find.text("Tahlil: 0 / 10 o'yin tayyor"), findsOneWidget);
+
+    await menu('Profildan chiqish');
+    expect(find.textContaining("ketayotgan tahlil to'xtaydi"), findsOneWidget);
+    await tester.tap(find.text('Bekor qilish'));
+    await settle();
+
+    // Rad etilsa, tahlil davom etadi.
+    await menu("Profil qo'shish");
+    await tester.tap(find.text('Bekor qilish'));
+    await settle();
+    expect(find.text("To'xtatish"), findsOneWidget);
+
+    await menu("Profil qo'shish");
+    await tester.tap(find.text("To'xtatib, o'tish"));
+    await settle();
+    final calls = engine.calls;
+    await tester.enterText(find.byType(TextField), 'Raqib0');
+    await tester.tap(find.byType(FilledButton));
+    await tester.pumpAndSettle();
+    expect(find.textContaining("Tahlil to'xtagan"), findsNothing);
+    expect(engine.calls, calls);
+
+    await menu('Tester');
+    await tester.pumpAndSettle();
+    expect(find.textContaining("Tahlil to'xtagan"), findsOneWidget);
+    await tester.tap(find.textContaining("o'yinni davom ettirish"));
+    await settle();
+    await menu('Profildan chiqish');
+    await tester.tap(find.text('Chiqish va tozalash'));
+    await tester.pumpAndSettle();
+    expect(find.text('Raqib0'), findsOneWidget);
+    expect(await storage.list('users/tester'), isEmpty);
+    expect(await storage.list('users/tester/analyses'), isEmpty);
   });
 }

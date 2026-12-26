@@ -1,15 +1,14 @@
 import 'dart:async';
-import 'dart:convert';
 
 import 'package:analysis_core/analysis_core.dart';
 import 'package:dartchess/dartchess.dart';
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'app_services.dart';
 import 'app_store.dart';
 import 'device_status.dart';
 import 'formatting.dart';
+import 'game_analysis.dart';
 import 'strong_net.dart';
 
 /// Tahlil nega ishlamayapti.
@@ -47,25 +46,14 @@ class GameController extends ChangeNotifier {
     unawaited(_start());
   }
 
-  /// Avval butun o'yin tez ko'riladi, keyin baholar aniqlashtiriladi.
-  static const _quick = Duration(milliseconds: 100);
-  static const _normal = Duration(milliseconds: 500);
   static const _deepLight = Duration(seconds: 3);
 
   /// Uzoqroq: yengil dvijok natijalari kuchlisi bilan almashtiriladi.
   static const _deepStrong = Duration(seconds: 4);
 
-  /// Zaryad shundan kam bo'lsa, tahlil o'zi boshlanmaydi.
-  static const _criticalBattery = 5;
-
-  /// Chuqur tahlil bir necha daqiqa davom etadi, shuning uchun ertaroq.
-  static const _lowBattery = 15;
-
   /// Kuchli dvijok bundan kam operativ xotirada taklif qilinmaydi.
   static const _strongMemory = 2500 * 1024 * 1024;
 
-  /// Uzoq tahlil paytida ilova yopilsa, ko'pi bilan shuncha ish yo'qoladi.
-  static const _saveInterval = Duration(seconds: 10);
   static const _previewDelay = Duration(milliseconds: 900);
   static const _previewPlies = 5;
 
@@ -128,7 +116,7 @@ class GameController extends ChangeNotifier {
       _isIdle && _analyzer != null && startTime > Duration.zero;
   bool get canClear => _isIdle && _analysis != null;
   bool get _isIdle => !_running && _notice == null && _prompt == null;
-  Duration get startTime => _timeFor(const [_quick, _normal]);
+  Duration get startTime => _timeFor(analysisStages);
   bool get canRunDeep =>
       _isIdle &&
       startTime == Duration.zero &&
@@ -306,7 +294,7 @@ class GameController extends ChangeNotifier {
     }
     _running = true;
     try {
-      _book = await _loadBook();
+      _book = await loadOpeningBook();
       final saved = await _store.analysis(game.id);
       _strongDeclined = await _store.strongOfferDeclined();
       _device = await services.readDevice();
@@ -319,12 +307,6 @@ class GameController extends ChangeNotifier {
       return;
     }
     await _request(deep: false);
-  }
-
-  Future<Set<String>> _loadBook() async {
-    final data = await rootBundle.load('assets/opening_book.txt');
-    final text = ascii.decode(Uint8List.sublistView(data));
-    return const LineSplitter().convert(text).toSet();
   }
 
   Future<void> start() async {
@@ -390,7 +372,7 @@ class GameController extends ChangeNotifier {
   /// Qurilma holatini tekshirib, tahlilni boshlaydi yoki savol beradi.
   Future<void> _request({required bool deep}) async {
     _deep = deep;
-    _stages = deep ? [_deepStage] : const [_quick, _normal];
+    _stages = deep ? [_deepStage] : analysisStages;
     // Saqlangan tahlil to'liq bo'lsa, dvijok umuman ishga tushirilmaydi.
     _running = remainingTime > Duration.zero || (deep && _offersStrong);
     notifyListeners();
@@ -416,7 +398,7 @@ class GameController extends ChangeNotifier {
     bool asks(AnalysisPrompt prompt) => !_skippedPrompts.contains(prompt);
 
     if (asks(AnalysisPrompt.lowBattery) &&
-        _device.batteryAtMost(_deep ? _lowBattery : _criticalBattery)) {
+        _device.batteryAtMost(_deep ? lowBattery : criticalBattery)) {
       return AnalysisPrompt.lowBattery;
     }
     if (asks(AnalysisPrompt.lowStorage) &&
@@ -434,7 +416,7 @@ class GameController extends ChangeNotifier {
   Future<void> _checkBattery() async {
     if (_skippedPrompts.contains(AnalysisPrompt.lowBattery)) return;
     final device = await services.readDevice();
-    if (_disposed || !_running || !device.batteryAtMost(_criticalBattery)) {
+    if (_disposed || !_running || !device.batteryAtMost(criticalBattery)) {
       return;
     }
     _device = device;
@@ -469,7 +451,7 @@ class GameController extends ChangeNotifier {
           _analysis = analysis;
           notifyListeners();
           if (_stopping) break;
-          if (sinceSave.elapsed >= _saveInterval) {
+          if (sinceSave.elapsed >= analysisSaveInterval) {
             sinceSave.reset();
             unawaited(_save());
             unawaited(_checkBattery());
@@ -497,7 +479,7 @@ class GameController extends ChangeNotifier {
     _engine = null;
     await old?.dispose();
     if (_disposed) return null;
-    final engine = await services.engineFactory(netPath: netPath);
+    final engine = await services.engines.open(netPath: netPath);
     if (_disposed) {
       await engine?.dispose();
       return null;
@@ -516,21 +498,9 @@ class GameController extends ChangeNotifier {
   }
 
   Future<void> _save() async {
-    final analyzer = _analyzer, analysis = _analysis;
-    if (analyzer == null || analysis == null) return;
-    final json = analyzer.toJson();
-    if (analysis.summary != null) {
-      await _store.saveExercises(
-        game.id,
-        findExercises(
-          game: game,
-          side: userSide,
-          steps: steps,
-          analysis: analysis,
-        ),
-      );
-    }
-    await _store.saveAnalysis(game.id, json, analysis.summary);
+    final analyzer = _analyzer;
+    if (analyzer == null || _analysis == null) return;
+    await saveGame(_store, game: game, side: userSide, analyzer: analyzer);
   }
 
   void _fail() {

@@ -3,6 +3,7 @@ package com.patzer2gm.app
 import android.app.ActivityManager
 import android.os.BatteryManager
 import android.os.StatFs
+import android.view.WindowManager
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -12,7 +13,18 @@ class MainActivity : FlutterActivity() {
         super.configureFlutterEngine(flutterEngine)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "patzer2gm/device")
             .setMethodCallHandler { call, result ->
-                if (call.method == "status") result.success(deviceStatus()) else result.notImplemented()
+                when (call.method) {
+                    "status" -> result.success(deviceStatus())
+                    "keepScreenOn" -> {
+                        if (call.arguments == true) {
+                            window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                        } else {
+                            window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                        }
+                        result.success(null)
+                    }
+                    else -> result.notImplemented()
+                }
             }
     }
 

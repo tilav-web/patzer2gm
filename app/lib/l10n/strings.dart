@@ -1,5 +1,5 @@
 import 'package:analysis_core/analysis_core.dart'
-    show LichessException, LichessPlayer;
+    show GamePhase, LichessException, LichessPlayer;
 import 'package:material_ui/material_ui.dart';
 
 import '../formatting.dart';
@@ -109,7 +109,9 @@ class Strings {
     required int analyses,
     required int exercises,
     required int favorites,
+    required bool analysing,
   }) =>
+      '${analysing ? "Hozir ketayotgan tahlil to'xtaydi. " : ''}'
       "Shu profilning qurilmadagi barcha ma'lumoti o'chadi: $analyses ta "
       "tahlil, $exercises ta mashq va $favorites ta sevimli o'yin. "
       "Lichess'dagi o'yinlaringiz o'z joyida qoladi.";
@@ -403,4 +405,108 @@ class Strings {
       'U boshqa chiqmaydi. Keyin mashqlar tugagan sahifadan '
       'qaytarishingiz mumkin.';
   String get remove => 'Olib tashlash';
+
+  // Bir nechta o'yin tahlili
+
+  String batchTile(int count) => "$count ta o'yin tahlili";
+  String get batchTileText => 'Hammasi birdaniga';
+  String get choosingGames => "O'yinlar qidirilmoqda...";
+  String get batchTitle => "Qaysi o'yinlar tahlil qilinsin?";
+  String latestGames(int count) => "Oxirgi $count ta o'yin";
+  String get latestGamesText =>
+      "Tavsiya qilinadi: statistika haqiqiy o'yiningizni ko'rsatadi.";
+  String latestLosses(int count) => "Oxirgi $count ta mag'lubiyat";
+  String get latestLossesText =>
+      "Nega yutqazayotganingizni ko'rsatadi. Statistika odatdagidan "
+      "yomonroq chiqadi.";
+  String get chooseManually => "O'zim tanlayman";
+  String chooseManuallyText(int count) =>
+      "Ro'yxatdan $count tagacha o'yin belgilaysiz.";
+  String get batchNote =>
+      "Tahlil qilingan o'yinlar qayta hisoblanmaydi. Tahlil paytida ilova "
+      'ochiq tursin.';
+  String get nothingToAnalyse => "Tahlil qilinmagan mos o'yin topilmadi.";
+  String selectionHint(int count) =>
+      "Tahlil uchun $count tagacha o'yinni belgilang. Tahlil qilinganlari "
+      'xira turadi.';
+  String selected(int count, int max) => '$count / $max tanlandi';
+  String batchProgress(int done, int total) =>
+      "Tahlil: $done / $total o'yin tayyor";
+  String batchLeft(Duration time) =>
+      "${aboutTime(time)} qoldi. O'yinlarni ko'rib turishingiz mumkin.";
+  String get batchWaiting =>
+      "To'xtab turibdi: Stockfish hozir boshqa sahifada band.";
+  String batchPaused(int done, int total) =>
+      "Tahlil to'xtagan: $done / $total tayyor";
+  String get batchPausedText => "Tayyor o'yinlar saqlangan.";
+  String continueBatch(int left) => "Qolgan $left ta o'yinni davom ettirish";
+  String leaveBatchTitle(int done, int total) =>
+      'Tahlil ketyapti: $done / $total tayyor';
+  String get leaveBatchText =>
+      "Boshqa profilga o'tilsa, tahlil to'xtaydi. Shu profilga qaytganingizda "
+      'qolganini davom ettirishingiz mumkin.';
+  String get leaveBatch => "To'xtatib, o'tish";
+  String batchDone(int count) => "$count ta o'yin tahlil qilindi";
+  String get batchDoneText =>
+      "Eng ko'p qaysi xatoni qilayotganingizni ko'ring va mashq qiling.";
+  String get showStats => "Statistikani ko'rish";
+  String get batchFailed => "Tahlil to'xtadi";
+  String batchFailedText(int done, int total) =>
+      "Stockfish javob bermadi. $total ta o'yindan $done tasi tayyor, "
+      'qolganini davom ettirish mumkin.';
+
+  // Xatolar statistikasi
+
+  /// `4,2`
+  static String _decimal(double value) =>
+      value.toStringAsFixed(1).replaceFirst('.', ',').replaceFirst(',0', '');
+
+  String get stats => 'Xatolar statistikasi';
+  String get statsTileTitle => 'Statistika';
+  String statsTile(int games) =>
+      games == 0 ? "Hali bo'sh" : "$games ta o'yin asosida";
+  String get noStatsTitle => "Hali statistika yo'q";
+  String get noStatsText =>
+      "Bir nechta o'yinni tahlil qiling. Shunda qaysi xatoni ko'p "
+      'qilayotganingiz shu yerda chiqadi.';
+  String get chooseGames => "O'yinlarni tanlash";
+  String statsBasis(int games, int mistakes) =>
+      "$games ta tahlil qilingan o'yin, $mistakes ta jiddiy xato";
+  String fewGames(int needed) =>
+      "Hali o'yin kam. Ishonchli xulosa uchun kamida $needed ta o'yin tahlil "
+      'qiling.';
+  String mostlyLosses(int losses, int games) =>
+      "$games ta o'yindan $losses tasi mag'lubiyat, shuning uchun natija "
+      'odatdagi darajangizdan yomonroq chiqqan.';
+  String get mainWeakness => 'Avval shu xatoni tuzating';
+  String mistakesOfTotal(int count, int total) =>
+      '$total ta xatodan $count tasi';
+  String practiceKind(int count) => 'Mashq qilish ($count)';
+  String get noMistakes => "Zo'r! Bu o'yinlarda jiddiy xato topilmadi.";
+  String lastGames(int games) => "Oxirgi $games ta o'yinda";
+  String get averageAccuracy => "O'rtacha aniqlik";
+  String get mistakesPerGame => "Har o'yinda xato";
+  String perGame(double value) => '${_decimal(value)} ta';
+  String percent(double value) => '${value.round()}%';
+  String before(String value, int games) => "Oldingi $games ta o'yinda: $value";
+  String progressLater(int games) =>
+      "O'sishingiz $games ta o'yin tahlil qilingach ko'rinadi.";
+  String get mistakeKinds => 'Xato turlari';
+  String get mistakeKindsHint => "Mashq qilish uchun turini bosing.";
+  String get phases => "O'yinning qaysi qismida";
+  String get phasesHint => 'Har 100 yurishingizda nechta jiddiy xato';
+  String phase(GamePhase phase) => switch (phase) {
+    GamePhase.opening => "O'yin boshi",
+    GamePhase.middlegame => "O'yin o'rtasi",
+    GamePhase.endgame => 'Oxirgi qismi',
+  };
+  String get littleData => "ma'lumot kam";
+  String get mistakesByGame => "O'yinma-o'yin xatolar";
+  String gameStats(DateTime date, int mistakes, double? accuracy) => [
+    day(date),
+    '$mistakes ta xato',
+    if (accuracy != null) 'aniqlik ${percent(accuracy)}',
+  ].join(' · ');
+  String get older => 'Eskiroq';
+  String get newer => 'Yangi';
 }

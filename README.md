@@ -25,12 +25,16 @@ flutter run -d windows
 Windows'da `%LOCALAPPDATA%\Patzer2GM`, telefonda ilovaning ichki papkasida:
 
 - `profiles.json`: qo'shilgan profillar va ochiq profil
-- `users/<id>/`: shu profilning tahlillari (`analyses/`), ro'yxat uchun xulosalari (`summaries/`), mashqlari (`training/`) va sevimlilari. Profildan chiqilganda o'chadi.
+- `users/<id>/`: shu profilning tahlillari (`analyses/`), ro'yxat uchun xulosalari (`summaries/`), mashqlari va statistikasi (`training/`), sevimlilari va tugamagan tahlil navbati (`batch.json`). Profildan chiqilganda o'chadi.
 - `engine/`: telefondagi kuchli dvijok tarmog'i (94 MB, foydalanuvchi so'rasa yuklanadi)
 
 ## Matnlar va tillar
 
 Barcha matnlar `app/lib/l10n/` da: ekranlarniki `strings.dart`, yurishlar haqidagi gaplar `coach_strings_uz.dart`. `analysis_core` matn qaytarmaydi, faqat faktlarni beradi. Yangi til `implements Strings` va `extends CoachStrings` sinflari bilan qo'shiladi, yetishmagan matn kompilyatsiya xatosi bo'ladi.
+
+## Dvijok navbati
+
+Telefonda bir vaqtda bitta Stockfish ishlaydi. Ekranlar uni `services.engines.open()` bilan oladi, bir nechta o'yin tahlili (`batch_analysis.dart`) esa fonda ishlaydi va ekran dvijok so'raganda to'xtab turadi.
 
 ## Testlar
 

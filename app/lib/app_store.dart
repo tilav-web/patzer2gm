@@ -149,6 +149,9 @@ class AppStore extends ChangeNotifier {
 
   /// O'yin bo'yicha mashqlar. Xatosiz o'yinda ro'yxat bo'sh.
   final _training = <String, List<Exercise>>{};
+
+  /// Statistika uchun o'yin yozuvlari, mashqlar bilan bitta faylda.
+  final _played = <String, PlayedGame>{};
   List<LichessUser> _users = const [];
   LichessUser? _user;
   List<LichessGame> _favorites = const [];
@@ -236,6 +239,7 @@ class AppStore extends ChangeNotifier {
     _favorites = favorites;
     _summaries.clear();
     _training.clear();
+    _played.clear();
     notifyListeners();
   }
 
@@ -331,6 +335,10 @@ class AppStore extends ChangeNotifier {
         return byGame != 0 ? byGame : a.ply.compareTo(b.ply);
       });
 
+  /// [loadTraining] dan keyin to'liq bo'ladi.
+  MistakeStats get stats =>
+      MistakeStats(games: _played.values, mistakes: _allExercises);
+
   Iterable<Exercise> get _allExercises => _training.values.expand((e) => e);
 
   /// Bitta o'yin mashqlari, boshqa o'yinda takrorlangani ham.
@@ -342,6 +350,15 @@ class AppStore extends ChangeNotifier {
     return [
       for (final e in _training[gameId] ?? const <Exercise>[])
         if (e.isClear && !hidden.contains(e.positionKey)) e,
+    ];
+  }
+
+  /// Bir turdagi xatolar, avval o'zlashtirilmaganlari.
+  List<Exercise> exercisesOfKind(ReasonKind kind) {
+    final all = exercises.where((e) => e.review.reason?.kind == kind);
+    return [
+      ...all.where((e) => !e.isLearned),
+      ...all.where((e) => e.isLearned),
     ];
   }
 
@@ -382,19 +399,21 @@ class AppStore extends ChangeNotifier {
     final folder = 'users/${user.id}/training';
     final entries = await _storage.list(folder);
     final loaded = await Future.wait([
-      for (final entry in entries) _readExercises('$folder/${entry.name}'),
+      for (final entry in entries) _readTraining('$folder/${entry.name}'),
     ]);
     if (_user != user) return;
     for (final (i, entry) in entries.indexed) {
       // Shu orada saqlangani yangiroq.
-      if (loaded[i] case final exercises?) {
+      if (loaded[i] case (:final exercises, :final played)) {
         _training.putIfAbsent(entry.name, () => exercises);
+        if (played != null) _played.putIfAbsent(entry.name, () => played);
       }
     }
     notifyListeners();
   }
 
-  /// To'liq tahlil qilingan, lekin mashqlari hali yasalmagan o'yinlar.
+  /// To'liq tahlil qilingan, lekin mashqlari yoki statistikasi hali
+  /// yasalmagan o'yinlar.
   Future<List<String>> gamesWithoutTraining() async {
     final root = _root;
     final analysed = {
@@ -403,17 +422,22 @@ class AppStore extends ChangeNotifier {
     return [
       for (final summary in await _storage.list('$root/summaries'))
         if (analysed.contains(summary.name) &&
-            !_training.containsKey(summary.name))
+            !_played.containsKey(summary.name))
           summary.name,
     ];
   }
 
   /// O'yin mashqlarini yangilaydi, oldingi natijalar saqlanib qoladi.
-  Future<void> saveExercises(String gameId, List<Exercise> exercises) async {
+  Future<void> saveExercises(
+    String gameId,
+    List<Exercise> exercises, {
+    PlayedGame? played,
+  }) async {
     final user = _user;
     if (user == null) return;
     final name = 'users/${user.id}/training/$gameId';
-    final old = _training[gameId] ?? await _readExercises(name) ?? const [];
+    final old =
+        _training[gameId] ?? (await _readTraining(name))?.exercises ?? const [];
     final merged = [
       for (final exercise in exercises)
         switch (old.where((e) => e.ply == exercise.ply).firstOrNull) {
@@ -423,9 +447,10 @@ class AppStore extends ChangeNotifier {
     ];
     if (_user == user) {
       _training[gameId] = merged;
+      if (played != null) _played[gameId] = played;
       notifyListeners();
     }
-    await _writeExercises(name, merged);
+    await _writeTraining(name, merged, played);
   }
 
   /// Bitta mashqning yangi natijasi.
@@ -437,18 +462,61 @@ class AppStore extends ChangeNotifier {
     ];
     _training[exercise.gameId] = exercises;
     notifyListeners();
-    await _writeExercises('$_root/training/${exercise.gameId}', exercises);
+    await _writeTraining(
+      '$_root/training/${exercise.gameId}',
+      exercises,
+      _played[exercise.gameId],
+    );
   }
 
-  Future<List<Exercise>?> _readExercises(String name) async {
-    final json = (await _readJson(name))?['exercises'];
-    return json is List ? [for (final e in json) ?Exercise.tryParse(e)] : null;
+  Future<({List<Exercise> exercises, PlayedGame? played})?> _readTraining(
+    String name,
+  ) async {
+    final json = await _readJson(name);
+    final exercises = json?['exercises'];
+    if (exercises is! List) return null;
+    return (
+      exercises: [for (final e in exercises) ?Exercise.tryParse(e)],
+      played: PlayedGame.tryParse(json?['game']),
+    );
   }
 
-  Future<void> _writeExercises(String name, List<Exercise> exercises) =>
-      _write(name, {
-        'exercises': [for (final e in exercises) e.toJson()],
-      });
+  Future<void> _writeTraining(
+    String name,
+    List<Exercise> exercises,
+    PlayedGame? played,
+  ) => _write(name, {
+    'exercises': [for (final e in exercises) e.toJson()],
+    'game': ?played?.toJson(),
+  });
+
+  /// Bir nechta o'yin tahlilining tugamagan navbati. [userId] profili ochiq
+  /// bo'lmasa ham o'z papkasida turadi.
+  Future<({List<LichessGame> games, int total})?> batchQueue(
+    String userId,
+  ) async {
+    final json = await _readJson('users/$userId/batch');
+    try {
+      final games = [
+        for (final game in json?['games'] as List? ?? const [])
+          LichessGame.fromJson(game as Map<String, dynamic>),
+      ];
+      if (games.isEmpty) return null;
+      return (games: games, total: json!['total'] as int);
+    } on TypeError {
+      return null;
+    }
+  }
+
+  /// Navbat tugagan bo'lsa, [games] bo'sh.
+  Future<void> saveBatchQueue(
+    String userId,
+    List<LichessGame> games, {
+    required int total,
+  }) => _write('users/$userId/batch', {
+    'total': total,
+    'games': [for (final game in games) game.toJson()],
+  });
 
   /// Ochiq profil tahlillari, yangisidan eskisiga.
   Future<List<StoredText>> analyses() async =>

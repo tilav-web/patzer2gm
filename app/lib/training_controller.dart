@@ -6,6 +6,7 @@ import 'package:dartchess/dartchess.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'app_services.dart';
+import 'game_analysis.dart';
 
 /// Oldin tahlil qilingan, lekin hali mashqqa aylantirilmagan o'yinlardan
 /// mashq yasaydi. Yurishlar Lichess'dan olinadi: tahlilda ular yo'q.
@@ -25,15 +26,12 @@ Future<void> prepareTraining(AppServices services) async {
       final saved = await store.analysis(game.id);
       final steps = replayGame(game);
       final analysis = GameAnalyzer(steps: steps, saved: saved).current;
-      if (analysis.summary == null) continue;
-      await store.saveExercises(
-        game.id,
-        findExercises(
-          game: game,
-          side: game.sideOf(user.id),
-          steps: steps,
-          analysis: analysis,
-        ),
+      await saveMistakes(
+        store,
+        game: game,
+        side: game.sideOf(user.id),
+        steps: steps,
+        analysis: analysis,
       );
     }
   } on Exception {
@@ -166,7 +164,7 @@ class TrainingController extends ChangeNotifier {
 
   Future<ChessEngine?> _openEngine() async {
     try {
-      final engine = await services.engineFactory();
+      final engine = await services.engines.open();
       if (_disposed) {
         await engine?.dispose();
         return null;

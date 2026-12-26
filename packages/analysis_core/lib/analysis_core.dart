@@ -7,6 +7,7 @@ export 'src/game_summary.dart';
 export 'src/lichess_client.dart';
 export 'src/lichess_game.dart';
 export 'src/lichess_user.dart';
+export 'src/mistake_stats.dart';
 export 'src/move_ideas.dart';
 export 'src/move_review.dart';
 export 'src/uci_engine.dart';

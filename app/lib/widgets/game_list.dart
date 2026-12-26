@@ -17,6 +17,8 @@ class GameList extends StatelessWidget {
     required this.user,
     required this.services,
     this.header,
+    this.selected,
+    this.onToggle,
     this.footer,
   });
 
@@ -30,6 +32,12 @@ class GameList extends StatelessWidget {
   /// Birinchi oydan oldin turadi, ro'yxat bilan birga aylanadi.
   final Widget? header;
   final Widget? footer;
+
+  /// Berilsa, bosilgan o'yin ochilmaydi, belgilanadi.
+  final Set<LichessGame>? selected;
+
+  /// O'yinni belgilab bo'lmasa `null` qaytaradi.
+  final VoidCallback? Function(LichessGame game)? onToggle;
 
   /// Keng oynada ro'yxat o'rtada turadi, aylantirish esa hamma joyda ishlaydi.
   static double sidePadding(double width) =>
@@ -82,15 +90,18 @@ class GameList extends StatelessWidget {
                       game: game,
                       side: side,
                       store: services.store,
-                      onOpen: () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => GameScreen(
-                            game: game,
-                            userSide: side,
-                            services: services,
-                          ),
-                        ),
-                      ),
+                      selected: selected?.contains(game),
+                      onOpen: selected != null
+                          ? onToggle!(game)
+                          : () => Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) => GameScreen(
+                                  game: game,
+                                  userSide: side,
+                                  services: services,
+                                ),
+                              ),
+                            ),
                     );
                   },
                 ),

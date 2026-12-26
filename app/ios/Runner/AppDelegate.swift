@@ -17,9 +17,13 @@ import UIKit
       name: "patzer2gm/device",
       binaryMessenger: engineBridge.applicationRegistrar.messenger()
     ).setMethodCallHandler { call, result in
-      if call.method == "status" {
+      switch call.method {
+      case "status":
         result(AppDelegate.deviceStatus())
-      } else {
+      case "keepScreenOn":
+        UIApplication.shared.isIdleTimerDisabled = call.arguments as? Bool ?? false
+        result(nil)
+      default:
         result(FlutterMethodNotImplemented)
       }
     }

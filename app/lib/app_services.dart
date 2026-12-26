@@ -3,20 +3,21 @@ import 'package:analysis_core/analysis_core.dart';
 import 'app_store.dart';
 import 'device_status.dart';
 import 'engine_factory.dart';
+import 'engine_host.dart';
 import 'strong_net.dart';
 
 /// Ekranlar uchun umumiy xizmatlar.
 class AppServices {
-  const AppServices({
+  AppServices({
     required this.client,
-    required this.engineFactory,
+    required EngineFactory engineFactory,
     required this.store,
     required this.strongNet,
     required this.readDevice,
-  });
+  }) : engines = EngineHost(engineFactory);
 
   final LichessClient client;
-  final EngineFactory engineFactory;
+  final EngineHost engines;
   final AppStore store;
   final StrongNet strongNet;
   final DeviceStatusReader readDevice;

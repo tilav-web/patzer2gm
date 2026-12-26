@@ -5,14 +5,18 @@ import 'package:material_ui/material_ui.dart';
 import '../l10n/strings.dart';
 
 import '../app_services.dart';
+import '../batch_analysis.dart';
 import '../theme.dart';
 import '../training_controller.dart';
+import '../widgets/batch_sheet.dart';
 import '../widgets/brand_mark.dart';
 import '../widgets/confirm_dialog.dart';
 import '../widgets/game_list.dart';
-import '../widgets/training_card.dart';
+import '../widgets/games_header.dart';
+import '../widgets/selection_bar.dart';
 import 'favorites_screen.dart';
 import 'home_screen.dart';
+import 'stats_screen.dart';
 import 'storage_screen.dart';
 
 /// Foydalanuvchining barcha o'yinlari. Davomi pastga aylantirilganda yuklanadi.
@@ -29,8 +33,20 @@ class GamesScreen extends StatefulWidget {
 class _GamesScreenState extends State<GamesScreen> {
   static const _pageSize = 50;
 
+  /// Mag'lubiyat kam bo'lsa, ko'pi bilan shuncha sahifa ko'riladi.
+  static const _searchPages = 5;
+
   final _games = <LichessGame>[];
   final _ids = <String>{};
+  late final _batch = BatchAnalysis(
+    services: widget.services,
+    user: widget.user,
+  );
+
+  /// Tahlil uchun belgilanganlar. Belgilash rejimida bo'lmasa `null`.
+  Set<LichessGame>? _selected;
+  bool _choosing = false;
+  Future<void>? _loadingPage;
   bool _loading = false;
   bool _hasMore = true;
   String? _error;
@@ -42,6 +58,13 @@ class _GamesScreenState extends State<GamesScreen> {
     _loadMore();
     if (_gameCount == 0) _refreshGameCount();
     prepareTraining(widget.services);
+    _batch.restore();
+  }
+
+  @override
+  void dispose() {
+    _batch.dispose();
+    super.dispose();
   }
 
   /// Saqlangan profil bilan ochilganda o'yinlar soni hali noma'lum.
@@ -65,16 +88,37 @@ class _GamesScreenState extends State<GamesScreen> {
         analyses: analyses,
         exercises: store.exercises.length,
         favorites: store.favorites.length,
+        analysing: _batch.isRunning,
       ),
       action: context.strings.logOutAction,
     );
     if (!accepted) return;
+    // Tahlil o'chirilayotgan papkaga yozib qolmasin.
+    await _batch.stop();
     await store.logOut();
     _showCurrentProfile();
   }
 
+  /// Ketayotgan tahlilni so'rab to'xtatadi. Rad etilsa `false`.
+  Future<bool> _leaveBatch() async {
+    if (!_batch.isRunning) return true;
+    final accepted = await confirm(
+      context,
+      title: context.strings.leaveBatchTitle(_batch.done, _batch.total),
+      text: context.strings.leaveBatchText,
+      action: context.strings.leaveBatch,
+    );
+    if (accepted) await _batch.stop();
+    return accepted;
+  }
+
+  Future<void> _addProfile() async {
+    if (!await _leaveBatch() || !mounted) return;
+    _open(HomeScreen(services: widget.services, adding: true));
+  }
+
   Future<void> _switchTo(LichessUser user) async {
-    if (user.id == widget.user.id) return;
+    if (user.id == widget.user.id || !await _leaveBatch()) return;
     await widget.services.store.logIn(user);
     _showCurrentProfile();
   }
@@ -96,8 +140,84 @@ class _GamesScreenState extends State<GamesScreen> {
       Navigator.of(context)
           .push(MaterialPageRoute<void>(builder: (_) => screen));
 
-  Future<void> _loadMore() async {
-    if (_loading || !_hasMore) return;
+  /// Statistikadan "tahlil qilish" tanlansa, shu yerda davom etadi.
+  Future<void> _openStats() async {
+    final analyse = await Navigator.of(context).push(
+      MaterialPageRoute<bool>(
+        builder: (_) => StatsScreen(services: widget.services),
+      ),
+    );
+    if (analyse == true && mounted && _batch.state == BatchState.idle) {
+      await _startBatch();
+    }
+  }
+
+  Future<void> _startBatch() async {
+    final choice = await showBatchSheet(context);
+    if (choice == null || !mounted) return;
+    if (choice == BatchChoice.manual) {
+      setState(() => _selected = {});
+      return;
+    }
+    setState(() => _choosing = true);
+    final games = await _findGames(lossesOnly: choice == BatchChoice.losses);
+    if (!mounted) return;
+    setState(() => _choosing = false);
+    if (games.isNotEmpty) return _batch.start(games);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(_error ?? context.strings.nothingToAnalyse)),
+    );
+  }
+
+  bool _canAnalyse(LichessGame game) =>
+      BatchAnalysis.accepts(game) &&
+      widget.services.store.summary(game.id) == null;
+
+  /// Hali tahlil qilinmagan eng yangi o'yinlar. Yetmasa, eskiroqlari
+  /// yuklanadi.
+  Future<List<LichessGame>> _findGames({required bool lossesOnly}) async {
+    for (var pages = 0; ; pages++) {
+      final found = _games
+          .where(
+            (g) =>
+                _canAnalyse(g) &&
+                (!lossesOnly ||
+                    g.resultFor(g.sideOf(widget.user.id)) == GameResult.loss),
+          )
+          .take(BatchAnalysis.maxGames)
+          .toList();
+      if (found.length == BatchAnalysis.maxGames ||
+          !_hasMore ||
+          pages == _searchPages) {
+        return found;
+      }
+      await _loadMore();
+      if (!mounted || _error != null) return found;
+    }
+  }
+
+  VoidCallback? _toggleFor(LichessGame game) {
+    final selected = _selected!;
+    final isSelected = selected.contains(game);
+    final isFull = selected.length == BatchAnalysis.maxGames;
+    if (!isSelected && (isFull || !_canAnalyse(game))) return null;
+    return () =>
+        setState(() => isSelected ? selected.remove(game) : selected.add(game));
+  }
+
+  void _analyseSelected() {
+    final games = [..._selected!]
+      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    setState(() => _selected = null);
+    _batch.start(games);
+  }
+
+  /// Sahifa allaqachon yuklanayotgan bo'lsa, o'shani kutadi.
+  Future<void> _loadMore() =>
+      _loadingPage ??= _loadPage().whenComplete(() => _loadingPage = null);
+
+  Future<void> _loadPage() async {
+    if (!_hasMore) return;
     setState(() {
       _loading = true;
       _error = null;
@@ -114,9 +234,9 @@ class _GamesScreenState extends State<GamesScreen> {
       setState(() {
         _games.addAll(page.where((g) => _ids.add(g.id)));
         _hasMore = page.length == _pageSize;
-        _loading = false;
       });
       await widget.services.store.loadSummaries(page.map((g) => g.id));
+      if (mounted) setState(() => _loading = false);
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -127,7 +247,24 @@ class _GamesScreenState extends State<GamesScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) => PopScope(
+    // Belgilash paytida "orqaga" ilovadan chiqarmaydi.
+    canPop: _selected == null,
+    onPopInvokedWithResult: (didPop, _) {
+      if (!didPop) setState(() => _selected = null);
+    },
+    child: _buildPage(),
+  );
+
+  Widget _buildPage() => Scaffold(
+    bottomNavigationBar: switch (_selected) {
+      null => null,
+      final selected => SelectionBar(
+        selected: [...selected],
+        onCancel: () => setState(() => _selected = null),
+        onStart: _analyseSelected,
+      ),
+    },
     body: Column(
       children: [
         _buildHeader(),
@@ -138,9 +275,19 @@ class _GamesScreenState extends State<GamesScreen> {
               games: _games,
               user: widget.user,
               services: widget.services,
+              selected: _selected,
+              onToggle: _toggleFor,
               header: _games.isEmpty
                   ? null
-                  : TrainingCard(services: widget.services),
+                  : _selected != null
+                  ? Text(context.strings.selectionHint(BatchAnalysis.maxGames))
+                  : GamesHeader(
+                      services: widget.services,
+                      batch: _batch,
+                      choosing: _choosing,
+                      onBatch: _startBatch,
+                      onStats: _openStats,
+                    ),
               // Faqat ekranga yaqinlashganda quriladi.
               footer: SliverLayoutBuilder(
                 builder: (_, constraints) => SliverToBoxAdapter(
@@ -248,8 +395,7 @@ class _GamesScreenState extends State<GamesScreen> {
             ),
           ),
         PopupMenuItem(
-          value: () =>
-              _open(HomeScreen(services: widget.services, adding: true)),
+          value: _addProfile,
           child: _MenuRow(
             const Icon(Icons.person_add_alt),
             context.strings.addProfile,

@@ -17,12 +17,20 @@ import '../widgets/idea_text.dart';
 
 /// Xatolar ustida mashg'ulot.
 class TrainingScreen extends StatefulWidget {
-  const TrainingScreen({super.key, required this.services, this.gameId});
+  const TrainingScreen({
+    super.key,
+    required this.services,
+    this.gameId,
+    this.kind,
+  });
 
   final AppServices services;
 
   /// Berilsa, faqat shu o'yin xatolari, muddatidan qat'i nazar.
   final String? gameId;
+
+  /// Berilsa, faqat shu turdagi xatolar, avval o'zlashtirilmaganlari.
+  final ReasonKind? kind;
 
   @override
   State<TrainingScreen> createState() => _TrainingScreenState();
@@ -35,9 +43,11 @@ class _TrainingScreenState extends State<TrainingScreen> {
   void initState() {
     super.initState();
     final store = widget.services.store;
-    final exercises = widget.gameId == null
-        ? store.dueExercises(DateTime.now())
-        : store.exercisesOf(widget.gameId!);
+    final exercises = switch (widget) {
+      TrainingScreen(:final gameId?) => store.exercisesOf(gameId),
+      TrainingScreen(:final kind?) => store.exercisesOfKind(kind),
+      _ => store.dueExercises(DateTime.now()),
+    };
     if (exercises.isNotEmpty) _controller = _session(exercises);
   }
 

@@ -1,5 +1,7 @@
 import 'package:dartchess/dartchess.dart' show Side;
 
+import 'mistake_stats.dart' show GameResult;
+
 /// Lichess o'yini. Faqat ilovaga kerakli maydonlar.
 class LichessGame {
   const LichessGame({
@@ -91,6 +93,12 @@ class LichessGame {
 
   /// Halol o'yin qoidasi: faqat tugagan o'yin tahlil qilinadi.
   bool get isFinished => status != 'created' && status != 'started';
+
+  GameResult resultFor(Side side) => winner == null
+      ? GameResult.draw
+      : winner == side.name
+      ? GameResult.win
+      : GameResult.loss;
 
   /// [userId] (kichik harflarda) o'ynagan tomon.
   Side sideOf(String userId) =>

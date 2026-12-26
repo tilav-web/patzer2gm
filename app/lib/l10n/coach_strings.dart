@@ -91,6 +91,12 @@ abstract class CoachStrings {
   /// Mashqda yuradigan dona haqida maslahat.
   String pieceHint(Role role);
 
+  /// Xato turi, statistika uchun: `Himoyasiz qolgan dona`.
+  String mistakeKind(ReasonKind kind);
+
+  /// Shu xatoni kamaytirish uchun nima qilish kerak.
+  String mistakeAdvice(ReasonKind kind);
+
   /// Yurish maqsadi.
   String idea(MoveIdea idea, {required bool mine});
 

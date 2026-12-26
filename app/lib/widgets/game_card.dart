@@ -20,6 +20,7 @@ class GameCard extends StatelessWidget {
     required this.side,
     required this.store,
     required this.onOpen,
+    this.selected,
   });
 
   /// Matn kattalashtirilmagandagi balandlik.
@@ -32,12 +33,29 @@ class GameCard extends StatelessWidget {
   /// Foydalanuvchi o'ynagan tomon.
   final Side side;
   final AppStore store;
-  final VoidCallback onOpen;
+
+  /// `null` bo'lsa, kartani bosib bo'lmaydi.
+  final VoidCallback? onOpen;
+
+  /// O'yinlar belgilanayotgan bo'lsa, shu o'yin belgilanganmi. Aks holda
+  /// `null`.
+  final bool? selected;
 
   @override
   Widget build(BuildContext context) {
+    final card = _buildCard(context);
+    return onOpen == null ? Opacity(opacity: 0.45, child: card) : card;
+  }
+
+  Widget _buildCard(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     return Card(
+      shape: selected == true
+          ? RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(18),
+              side: BorderSide(color: colors.tertiary, width: 2.5),
+            )
+          : null,
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onOpen,
@@ -73,14 +91,16 @@ class GameCard extends StatelessWidget {
               child: ListenableBuilder(
                 listenable: store,
                 builder: (context, _) => switch (store.summary(game.id)) {
-                  null => const _NotAnalysed(),
+                  null => _NotAnalysed(showsAction: selected == null),
                   final summary => _MyMoves(
                     summary.of(side),
-                    onClear: () async {
-                      if (await confirmClearAnalysis(context)) {
-                        await store.deleteAnalyses([game.id]);
-                      }
-                    },
+                    onClear: selected != null
+                        ? null
+                        : () async {
+                            if (await confirmClearAnalysis(context)) {
+                              await store.deleteAnalyses([game.id]);
+                            }
+                          },
                   ),
                 },
               ),
@@ -123,7 +143,13 @@ class GameCard extends StatelessWidget {
                 style: text.titleMedium?.copyWith(fontWeight: FontWeight.w700),
               ),
             ),
-            FavoriteButton(store: store, game: game),
+            if (selected case final selected?)
+              Checkbox(
+                value: selected,
+                onChanged: onOpen == null ? null : (_) => onOpen!(),
+              )
+            else
+              FavoriteButton(store: store, game: game),
           ],
         ),
         Padding(
@@ -224,7 +250,9 @@ class _Result extends StatelessWidget {
 }
 
 class _NotAnalysed extends StatelessWidget {
-  const _NotAnalysed();
+  const _NotAnalysed({required this.showsAction});
+
+  final bool showsAction;
 
   @override
   Widget build(BuildContext context) {
@@ -241,14 +269,16 @@ class _NotAnalysed extends StatelessWidget {
               style: TextStyle(color: colors.onSurfaceVariant),
             ),
           ),
-          Text(
-            context.strings.analyse,
-            style: TextStyle(
-              color: colors.secondary,
-              fontWeight: FontWeight.w700,
+          if (showsAction) ...[
+            Text(
+              context.strings.analyse,
+              style: TextStyle(
+                color: colors.secondary,
+                fontWeight: FontWeight.w700,
+              ),
             ),
-          ),
-          Icon(Icons.chevron_right, size: 20, color: colors.secondary),
+            Icon(Icons.chevron_right, size: 20, color: colors.secondary),
+          ],
         ],
       ),
     );
@@ -269,7 +299,9 @@ class _MyMoves extends StatelessWidget {
   ];
 
   final SideSummary summary;
-  final VoidCallback onClear;
+
+  /// `null` bo'lsa, menyu ko'rinmaydi.
+  final VoidCallback? onClear;
 
   @override
   Widget build(BuildContext context) => Row(
@@ -299,20 +331,21 @@ class _MyMoves extends StatelessWidget {
           ),
         ),
       ),
-      PopupMenuButton<VoidCallback>(
-        tooltip: context.strings.gameMenu,
-        icon: Icon(
-          Icons.more_vert,
-          color: Theme.of(context).colorScheme.onSurfaceVariant,
-        ),
-        onSelected: (action) => action(),
-        itemBuilder: (_) => [
-          PopupMenuItem(
-            value: onClear,
-            child: Text(context.strings.clearAnalysis),
+      if (onClear case final onClear?)
+        PopupMenuButton<VoidCallback>(
+          tooltip: context.strings.gameMenu,
+          icon: Icon(
+            Icons.more_vert,
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
           ),
-        ],
-      ),
+          onSelected: (action) => action(),
+          itemBuilder: (_) => [
+            PopupMenuItem(
+              value: onClear,
+              child: Text(context.strings.clearAnalysis),
+            ),
+          ],
+        ),
     ],
   );
 }

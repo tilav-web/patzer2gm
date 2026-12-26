@@ -49,6 +49,18 @@ Future<DeviceStatus> readDeviceStatus() async {
   }
 }
 
+/// Uzoq tahlil paytida telefon ekrani o'chsa, tizim ilovani to'xtatib qo'yadi.
+Future<void> keepScreenOn(bool on) async {
+  if (Platform.isWindows) return;
+  try {
+    await _channel.invokeMethod<void>('keepScreenOn', on);
+  } on PlatformException {
+    // Tahlil ekran yoniq turganicha davom etadi.
+  } on MissingPluginException {
+    // Testlarda.
+  }
+}
+
 /// `SYSTEM_POWER_STATUS`.
 final class _PowerStatus extends Struct {
   @Uint8()

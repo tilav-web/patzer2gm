@@ -11,6 +11,7 @@ class DeviceStatus {
     this.charging = false,
     this.freeBytes,
     this.memoryBytes,
+    this.availableMemoryBytes,
   });
 
   /// Zaryad, foiz. Batareyasiz kompyuterda `null`.
@@ -22,6 +23,9 @@ class DeviceStatus {
 
   /// Operativ xotira hajmi.
   final int? memoryBytes;
+
+  /// Shundan hozir bo'sh turgani. Faqat Windows'da.
+  final int? availableMemoryBytes;
 
   bool batteryAtMost(int percent) =>
       !charging && battery != null && battery! <= percent;
@@ -77,6 +81,20 @@ final class _PowerStatus extends Struct {
   external int fullLifeTime;
 }
 
+/// `MEMORYSTATUSEX`.
+final class _MemoryStatus extends Struct {
+  @Uint32()
+  external int length;
+  @Uint32()
+  external int load;
+  @Uint64()
+  external int total;
+  @Uint64()
+  external int available;
+  @Array(5)
+  external Array<Uint64> rest;
+}
+
 DeviceStatus _readWindows() {
   final kernel = DynamicLibrary.open('kernel32.dll');
   final getPower = kernel
@@ -99,6 +117,11 @@ DeviceStatus _readWindows() {
           Pointer<Uint64>,
         )
       >('GetDiskFreeSpaceExW');
+  final getMemory = kernel
+      .lookupFunction<
+        Int32 Function(Pointer<_MemoryStatus>),
+        int Function(Pointer<_MemoryStatus>)
+      >('GlobalMemoryStatusEx');
 
   return using((arena) {
     final power = arena<_PowerStatus>();
@@ -116,10 +139,15 @@ DeviceStatus _readWindows() {
           nullptr,
         ) !=
         0;
+    final memory = arena<_MemoryStatus>();
+    memory.ref.length = sizeOf<_MemoryStatus>();
+    final hasMemory = getMemory(memory) != 0;
     return DeviceStatus(
       battery: percent <= 100 ? percent : null,
       charging: hasPower && power.ref.acLine == 1,
       freeBytes: hasFree ? free.value : null,
+      memoryBytes: hasMemory ? memory.ref.total : null,
+      availableMemoryBytes: hasMemory ? memory.ref.available : null,
     );
   });
 }

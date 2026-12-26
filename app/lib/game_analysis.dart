@@ -7,11 +7,33 @@ import 'package:flutter/services.dart';
 import 'app_store.dart';
 
 /// Oddiy tahlil: avval butun o'yin tez ko'riladi, keyin baholar
-/// aniqlashtiriladi. Har pozitsiyaga ketadigan vaqt.
-const analysisStages = [
-  Duration(milliseconds: 100),
-  Duration(milliseconds: 500),
-];
+/// aniqlashtiriladi.
+enum AnalysisLevel {
+  fast(Duration(milliseconds: 200)),
+  normal(Duration(milliseconds: 500)),
+  thorough(Duration(seconds: 1));
+
+  const AnalysisLevel(this._second);
+
+  static const _first = Duration(milliseconds: 100);
+
+  final Duration _second;
+
+  /// Har bosqichda bitta pozitsiyaga ketadigan vaqt.
+  List<Duration> get stages => [_first, _second];
+
+  Duration timeOf(int positions) => (_first + _second) * positions;
+
+  /// Tahlilga qolgan vaqt. Boshqa darajada tugagan tahlil ham tayyor: daraja
+  /// almashsa, eski o'yinlar qaytadan hisoblanmaydi.
+  Duration remaining(GameAnalyzer analyzer) =>
+      analyzer.remaining(fast._second) == 0
+      ? Duration.zero
+      : stages.fold(
+          Duration.zero,
+          (sum, stage) => sum + stage * analyzer.remaining(stage),
+        );
+}
 
 /// Uzoq tahlil paytida ilova yopilsa, ko'pi bilan shuncha ish yo'qoladi.
 const analysisSaveInterval = Duration(seconds: 10);

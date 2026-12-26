@@ -412,6 +412,7 @@ class _GamesScreenState extends State<GamesScreen> {
     bottomNavigationBar: switch (_selected) {
       null => null,
       final selected => SelectionBar(
+        level: widget.services.settings.analysisLevel,
         selected: [...selected],
         onCancel: () => setState(() => _selected = null),
         onStart: _analyseSelected,

@@ -4,27 +4,56 @@ import 'dart:io';
 import 'package:analysis_core/analysis_core.dart';
 import 'package:multistockfish/multistockfish.dart';
 
+import 'device_status.dart';
+
+/// Kompyuterda dvijok qancha protsessor va xotira oladi. Telefonda chegara
+/// doim bir xil: u qizib ketmasligi kerak.
+enum EnginePower {
+  saver(0.25),
+  normal(0.5),
+  strong(0.75);
+
+  const EnginePower(this._share);
+
+  /// [strong] uchun kerakli operativ xotira. "8 GB" li kompyuterda tizim
+  /// ko'radigan hajm biroz kamroq bo'ladi.
+  static const strongMemory = 7 * 1024 * 1024 * 1024;
+
+  final double _share;
+
+  int threadsOf(int processors) => (processors * _share).floor().clamp(1, 24);
+
+  /// Xotira shu paytda band bo'lsa, [strong] ham odatdagicha oladi.
+  int hashMbFor(int? availableBytes) =>
+      this == strong && (availableBytes ?? 0) >= 3 * 1024 * 1024 * 1024
+      ? 1024
+      : 256;
+}
+
 /// Dvijokni ishga tushiradi. Bu qurilmada dvijok bo'lmasa `null`.
 ///
 /// Telefonda `netPath` berilsa, kuchli dvijok shu neyron tarmoq bilan ishlaydi.
 typedef EngineFactory = Future<ChessEngine?> Function({String? netPath});
 
-Future<ChessEngine?> createEngine({String? netPath}) async {
-  if (Platform.isWindows) return _startProcess();
+Future<ChessEngine?> createEngine({
+  String? netPath,
+  EnginePower power = EnginePower.normal,
+}) async {
+  if (Platform.isWindows) return _startProcess(power);
   if (Platform.isAndroid || Platform.isIOS) return _startInApp(netPath);
   return null;
 }
 
-Future<ChessEngine?> _startProcess() async {
+Future<ChessEngine?> _startProcess(EnginePower power) async {
   final path =
       '${File(Platform.resolvedExecutable).parent.path}'
       r'\stockfish.exe';
   if (!File(path).existsSync()) return null;
   return UciEngine.start(
     path,
-    // Yarmi bo'sh qoladi: tahlil paytida kompyuter sekinlashmasin.
-    threads: (Platform.numberOfProcessors ~/ 2).clamp(1, 16),
-    hashMb: 256,
+    // Bir qismi doim bo'sh: tahlil paytida kompyuter sekinlashmasin.
+    threads: power.threadsOf(Platform.numberOfProcessors),
+    hashMb: power.hashMbFor((await readDeviceStatus()).availableMemoryBytes),
   );
 }
 

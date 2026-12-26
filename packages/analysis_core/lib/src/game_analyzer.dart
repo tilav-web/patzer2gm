@@ -30,6 +30,34 @@ class GameAnalysis {
   Score? scoreAt(int ply) => lines[ply]?.first.score;
 }
 
+/// Chuqur tahlilda bitta pozitsiyaga ketadigan vaqt.
+class DeepTime {
+  const DeepTime({required this.critical, required this.rest});
+
+  /// Xulosani hal qiladigan pozitsiyalar: xato yoki alohida maqtalgan
+  /// yurishdan oldingi va keyingi holat.
+  final Duration critical;
+  final Duration rest;
+}
+
+/// Chuqur tahlil bitta yurish haqidagi xulosani o'zgartirgan.
+class ReviewChange {
+  const ReviewChange({
+    required this.ply,
+    required this.before,
+    required this.after,
+  });
+
+  final int ply;
+  final MoveGlyph before;
+
+  /// [before] bilan bir xil bo'lsa, faqat tavsiya qilingan yurish o'zgargan.
+  final MoveGlyph after;
+
+  bool get isErrorCancelled => before.isError && !after.isError;
+  bool get isErrorFound => !before.isError && after.isError;
+}
+
 /// O'yinni pozitsiyama-pozitsiya tahlil qiladi.
 class GameAnalyzer {
   GameAnalyzer({
@@ -74,6 +102,12 @@ class GameAnalyzer {
   final List<MoveReview?> _reviews;
   int _bookPlies = 0;
 
+  /// Birinchi chuqur tahlildan oldingi baholar va tavsiya qilingan yurishlar.
+  List<({MoveGlyph glyph, String? best})?>? _beforeDeep;
+
+  /// Shundan ko'p yo'qotilgan (foiz punkti) yurish chuqurroq tekshiriladi.
+  static const _criticalLoss = 5.0;
+
   GameAnalysis get current => _snapshot(steps.length);
 
   /// Hali [moveTime] davomida ko'rilmagan pozitsiyalar soni.
@@ -106,6 +140,92 @@ class GameAnalyzer {
     }
   }
 
+  /// Chuqur tahlilga (yoki uning qolgan qismiga) ketadigan vaqt.
+  ///
+  /// Yangi xato topilsa yoki eskisi bekor bo'lsa, yo'l-yo'lakay o'zgaradi.
+  Duration deepRemaining(DeepTime time) {
+    var sum = Duration.zero;
+    for (var i = 0; i < steps.length; i++) {
+      final target = _deepTarget(i, time);
+      if (_spent[i] < target.inMilliseconds) sum += target;
+    }
+    return sum;
+  }
+
+  /// Vaqtning ko'pini hal qiluvchi pozitsiyalarga beradi. Avval ular ko'riladi:
+  /// to'xtatilsa ham, foydaning asosiy qismi qoladi.
+  Stream<GameAnalysis> runDeep(ChessEngine engine, DeepTime time) async* {
+    _beforeDeep ??= [
+      for (final review in _reviews)
+        review == null
+            ? null
+            : (glyph: review.glyph, best: review.bestMove?.uci),
+    ];
+    final moves = [
+      for (var i = 1; i < steps.length; i++)
+        steps[i - 1].position.normalizeMove(steps[i].move!).uci,
+    ];
+    while (true) {
+      int? next;
+      for (var i = 0; i < steps.length; i++) {
+        final target = _deepTarget(i, time);
+        if (_spent[i] >= target.inMilliseconds) continue;
+        next ??= i;
+        if (target != time.critical) continue;
+        next = i;
+        break;
+      }
+      if (next == null) return;
+      final i = next, moveTime = _deepTarget(i, time);
+      _lines[i] = await engine.analyse(
+        initialFen: steps.first.position.fen,
+        moves: moves.sublist(0, i),
+        turn: steps[i].position.turn,
+        moveTime: moveTime,
+      );
+      _spent[i] = moveTime.inMilliseconds;
+      _review(i);
+      _review(i + 1);
+      _review(i + 2);
+      yield current;
+    }
+  }
+
+  Duration _deepTarget(int i, DeepTime time) {
+    if (_spent[i] == _finished) return Duration.zero;
+    if (_isCritical(i) || _isCritical(i + 1)) return time.critical;
+    // Nazariyadagi yurishlar bahosi baribir "kitob".
+    return i < _bookPlies ? Duration.zero : time.rest;
+  }
+
+  bool _isCritical(int ply) {
+    if (ply < 1 || ply >= steps.length) return false;
+    final review = _reviews[ply];
+    return switch (review?.glyph) {
+      null || MoveGlyph.book => false,
+      MoveGlyph.brilliant || MoveGlyph.great => true,
+      _ => review!.lostPercent > _criticalLoss,
+    };
+  }
+
+  /// Chuqur tahlil o'zgartirgan xulosalar. Hali qilinmagan bo'lsa `null`.
+  ///
+  /// Faqat xatolarga tegishlilari: "a'lo" bilan "yaxshi" farqi hisobga
+  /// olinmaydi.
+  List<ReviewChange>? get deepChanges {
+    final before = _beforeDeep;
+    if (before == null) return null;
+    final changes = <ReviewChange>[];
+    for (var i = 1; i < steps.length; i++) {
+      final old = before[i], now = _reviews[i];
+      if (old == null || now == null) continue;
+      if (!old.glyph.isError && !now.glyph.isError) continue;
+      if (old.glyph == now.glyph && old.best == now.bestMove?.uci) continue;
+      changes.add(ReviewChange(ply: i, before: old.glyph, after: now.glyph));
+    }
+    return changes;
+  }
+
   /// Saqlash uchun: faqat dvijok natijalari. Yurish baholari ulardan qayta
   /// hisoblanadi, shuning uchun qoidalar o'zgarsa ham saqlangani yaroqli.
   Map<String, Object?> toJson() => {
@@ -120,6 +240,11 @@ class GameAnalyzer {
             'lines': [for (final line in _lines[i]!) line.toJson()],
           },
     ],
+    if (_beforeDeep case final before?)
+      'beforeDeep': [
+        for (final review in before)
+          review == null ? null : [review.glyph.name, review.best],
+      ],
   };
 
   /// Mos kelmaydigan yoki buzilgan yozuv e'tiborsiz qoldiriladi.
@@ -134,6 +259,19 @@ class GameAnalyzer {
         _lines[i] = parsed;
         _spent[i] = ms;
       }
+    }
+    if (saved['beforeDeep'] case final List before
+        when before.length == steps.length) {
+      final glyphs = MoveGlyph.values.asNameMap();
+      _beforeDeep = [
+        for (final review in before)
+          switch (review) {
+            [final String glyph, final String? best]
+                when glyphs.containsKey(glyph) =>
+              (glyph: glyphs[glyph]!, best: best),
+            _ => null,
+          },
+      ];
     }
   }
 

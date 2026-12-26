@@ -7,6 +7,7 @@ import 'dart:ui' show FlutterView, Scene, SemanticsUpdate;
 import 'package:analysis_core/analysis_core.dart';
 import 'package:patzer2gm/app_services.dart';
 import 'package:patzer2gm/app_settings.dart';
+import 'package:patzer2gm/game_analysis.dart';
 import 'package:patzer2gm/app_store.dart';
 import 'package:patzer2gm/device_status.dart';
 import 'package:patzer2gm/main.dart';
@@ -155,6 +156,7 @@ class _FakeEngine implements ChessEngine {
   int calls = 0;
   bool disposed = false;
   Duration delay = Duration.zero;
+  Duration longest = Duration.zero;
 
   @override
   Future<List<EngineLine>> analyse({
@@ -165,6 +167,7 @@ class _FakeEngine implements ChessEngine {
     int multiPv = 2,
   }) async {
     calls++;
+    if (moveTime > longest) longest = moveTime;
     if (delay > Duration.zero) await Future<void>.delayed(delay);
     EngineLine line(Score score, String pv) =>
         EngineLine(score: score, depth: 20, pv: pv.split(' '));
@@ -178,6 +181,30 @@ class _FakeEngine implements ChessEngine {
 
   @override
   Future<void> dispose() async => disposed = true;
+}
+
+/// Chuqurroq qarasa, 2-yurishdan oldin ham mag'lubiyat turgan ekan.
+class _SecondThoughts extends _FakeEngine {
+  @override
+  Future<List<EngineLine>> analyse({
+    required String initialFen,
+    required List<String> moves,
+    required Side turn,
+    required Duration moveTime,
+    int multiPv = 2,
+  }) async {
+    if (moves.length == 2 && moveTime >= const Duration(seconds: 5)) {
+      return const [
+        EngineLine(score: Score.mate(-2), depth: 30, pv: ['e2e4']),
+      ];
+    }
+    return super.analyse(
+      initialFen: initialFen,
+      moves: moves,
+      turn: turn,
+      moveTime: moveTime,
+    );
+  }
 }
 
 /// `e4 d5 exd5`: hech kim xato qilmaydi.
@@ -772,7 +799,8 @@ void main() {
 
     // Chuqur tahlil to'xtatiladi, keyin qolgan joyidan davom etadi.
     second.delay = const Duration(seconds: 1);
-    final deep = find.text('Chuqurroq tahlil (~20 soniya)');
+    // Faqat xato atrofidagi ikki pozitsiya: qolgani kitobda bor.
+    final deep = find.text('Chuqurroq tahlil (~10 soniya)');
     await tester.tap(deep);
     await tester.pump();
     await tester.tap(find.text("To'xtatish"));
@@ -781,12 +809,74 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     await tester.pumpAndSettle();
     expect(second.calls, 1);
-    await tester.tap(find.text('Chuqurroq tahlil (~10 soniya)'));
+    expect(find.text('Chuqur tahlil natijasi'), findsNothing);
+    await tester.tap(deep);
     for (var i = 0; i < 5; i++) {
       await tester.pump(const Duration(seconds: 1));
     }
-    expect(second.calls, 4);
+    expect(second.calls, 2);
     expect(find.textContaining('Chuqurroq tahlil'), findsNothing);
+    expect(find.textContaining("Hech narsa o'zgarmadi"), findsOneWidget);
+  });
+
+  testWidgets("chuqur tahlil o'zgartirgan yurishlar ko'rsatiladi", (
+    tester,
+  ) async {
+    final storage = MemoryStorage();
+    await _openGames(
+      tester,
+      _FakeLichess(),
+      engine: _SecondThoughts(),
+      storage: storage,
+    );
+    await tester.tap(find.text('Raqib0 (1500)'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining('Chuqurroq tahlil'));
+    await tester.pumpAndSettle();
+    expect(find.text("1 ta xato bekor bo'ldi."), findsOneWidget);
+    final change = find.textContaining('2. g4 · xato emas ekan');
+    await tester.ensureVisible(change);
+    await tester.tap(change);
+    await tester.pumpAndSettle();
+
+    // Yurishda ham turadi, yopilsa faqat o'yin boshida qoladi.
+    await tester.ensureVisible(find.byTooltip('Yopish'));
+    await tester.tap(find.byTooltip('Yopish'));
+    await tester.pumpAndSettle();
+    expect(find.text('Chuqur tahlil natijasi'), findsNothing);
+    await tester.tap(find.byTooltip('Oldingi yurish'));
+    await tester.tap(find.byTooltip('Oldingi yurish'));
+    await tester.tap(find.byTooltip('Oldingi yurish'));
+    await tester.pumpAndSettle();
+    expect(find.text('Chuqur tahlil natijasi'), findsOneWidget);
+  });
+
+  testWidgets("tahlil darajasi va o'zi boshlanishi sozlanadi", (tester) async {
+    final storage = MemoryStorage();
+    await storage.write(
+      'settings',
+      '{"analysisLevel":"thorough","autoAnalyse":false}',
+    );
+    final engine = _FakeEngine();
+    final app = await _app(_FakeLichess(), engine: engine, storage: storage);
+    final settings = (app as Patzer2GmApp).services.settings;
+    await settings.load();
+    await tester.pumpWidget(app);
+    await tester.enterText(find.byType(TextField), 'Tester');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Raqib0 (1500)'));
+    await tester.pumpAndSettle();
+    expect(engine.calls, 0);
+    await tester.tap(find.textContaining('Tahlilni boshlash'));
+    await tester.pumpAndSettle();
+    expect(engine.calls, 8);
+    expect(engine.longest, const Duration(seconds: 1));
+
+    // Tugagan tahlil daraja almashsa ham tayyor hisoblanadi.
+    settings.analysisLevel = AnalysisLevel.fast;
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Tahlilni boshlash'), findsNothing);
   });
 
   Future<void> openMenu(WidgetTester tester, String item) async {
@@ -955,7 +1045,7 @@ void main() {
     expect(engine.calls, 8);
     await tester.tap(find.text('Baribir davom etish'));
     await tester.pumpAndSettle();
-    expect(engine.calls, 12);
+    expect(engine.calls, 10);
 
     // Tahlil tozalanadi va qaytadan boshlanadi.
     await tester.tap(find.byTooltip('Yana'));
@@ -966,7 +1056,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.textContaining('Tahlilni boshlash'));
     await tester.pumpAndSettle();
-    expect(engine.calls, 20);
+    expect(engine.calls, 18);
   });
 
   testWidgets('joy kam: eskilari tozalanib, tahlil boshlanadi', (tester) async {

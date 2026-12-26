@@ -10,6 +10,7 @@ import '../game_controller.dart';
 import '../theme.dart';
 import '../widgets/coach_card.dart';
 import '../widgets/confirm_dialog.dart';
+import '../widgets/deep_result_card.dart';
 import '../widgets/eval_chart.dart';
 import '../widgets/favorite_button.dart';
 import '../widgets/game_board.dart';
@@ -220,6 +221,7 @@ class _GameScreenState extends State<GameScreen> {
         children: [
           ..._buildStatus(),
           CoachCard(controller: c, onVideo: _canMakeVideo ? _openVideo : null),
+          ..._buildDeepResult(),
           if (c.ply == 0) ..._buildDeeper(),
           ...more,
         ],
@@ -288,6 +290,21 @@ class _GameScreenState extends State<GameScreen> {
         GameNotice.engineMissing => strings.engineMissing,
         GameNotice.engineFailed => strings.engineFailed,
       };
+
+  List<Widget> _buildDeepResult() {
+    final c = _controller;
+    final changes = c.deepResult;
+    if (changes == null) return const [];
+    return [
+      const SizedBox(height: 8),
+      DeepResultCard(
+        changes: changes,
+        steps: c.steps,
+        onSelect: c.goTo,
+        onClose: c.canCloseDeepResult ? c.closeDeepResult : null,
+      ),
+    ];
+  }
 
   /// Kam kerak bo'ladigan amal: har yurishda ko'z oldida turmaydi.
   List<Widget> _buildDeeper() {

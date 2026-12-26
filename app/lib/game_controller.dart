@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:analysis_core/analysis_core.dart';
 import 'package:dartchess/dartchess.dart';
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:material_ui/material_ui.dart';
 
 import 'app_services.dart';
@@ -46,10 +47,20 @@ class GameController extends ChangeNotifier {
     unawaited(_start());
   }
 
-  static const _deepLight = Duration(seconds: 3);
+  static const _deepComputer = DeepTime(
+    critical: Duration(seconds: 10),
+    rest: Duration(milliseconds: 1500),
+  );
+  static const _deepPhone = DeepTime(
+    critical: Duration(seconds: 5),
+    rest: Duration(milliseconds: 1500),
+  );
 
   /// Uzoqroq: yengil dvijok natijalari kuchlisi bilan almashtiriladi.
-  static const _deepStrong = Duration(seconds: 4);
+  static const _deepStrong = DeepTime(
+    critical: Duration(seconds: 6),
+    rest: Duration(seconds: 2),
+  );
 
   /// Kuchli dvijok bundan kam operativ xotirada taklif qilinmaydi.
   static const _strongMemory = 2500 * 1024 * 1024;
@@ -72,7 +83,9 @@ class GameController extends ChangeNotifier {
   bool _running = false;
   bool _stopping = false;
   bool _deep = false;
-  List<Duration> _stages = const [];
+  AnalysisLevel _level = AnalysisLevel.normal;
+  Duration _total = Duration.zero;
+  bool _deepJustEnded = false;
   AnalysisPrompt? _prompt;
   final _skippedPrompts = <AnalysisPrompt>{};
   bool _batteryDied = false;
@@ -115,7 +128,10 @@ class GameController extends ChangeNotifier {
       _isIdle && _analyzer != null && startTime > Duration.zero;
   bool get canClear => _isIdle && _analysis != null;
   bool get _isIdle => !_running && _notice == null && _prompt == null;
-  Duration get startTime => _timeFor(analysisStages);
+  Duration get startTime => switch (_analyzer) {
+    null => Duration.zero,
+    final analyzer => services.settings.analysisLevel.remaining(analyzer),
+  };
   bool get canRunDeep =>
       _isIdle &&
       startTime == Duration.zero &&
@@ -126,28 +142,45 @@ class GameController extends ChangeNotifier {
       strongNet.state == StrongNetState.absent &&
       !services.settings.strongOfferDeclined &&
       (_device.memoryBytes ?? _strongMemory) >= _strongMemory &&
-      (_analyzer?.remaining(_deepStrong) ?? 0) > 0;
+      _deepLeft(_deepStrong) > Duration.zero;
 
   /// Chuqur tahlilga (yoki uning qolgan qismiga) ketadigan vaqt.
-  Duration get deepTime => _timeFor([_deepStage]);
-  Duration get _deepStage => strongNet.isReady ? _deepStrong : _deepLight;
+  Duration get deepTime => _deepLeft(_deepTime);
+  DeepTime get _deepTime => strongNet.isReady
+      ? _deepStrong
+      : defaultTargetPlatform == TargetPlatform.windows
+      ? _deepComputer
+      : _deepPhone;
+  Duration _deepLeft(DeepTime time) =>
+      _analyzer?.deepRemaining(time) ?? Duration.zero;
 
-  /// Ishlayotgan bosqichning bajarilgan qismi, 0..1.
-  double get progress {
-    for (final stage in _stages) {
-      final left = _analyzer?.remaining(stage) ?? steps.length;
-      if (left > 0) return 1 - left / steps.length;
-    }
-    return 1;
+  /// Chuqur tahlil o'zgartirgan xulosalar. Ko'rsatadigan narsa bo'lmasa `null`.
+  /// Tahlil tugagach yopilguncha, keyin esa o'yin boshida ko'rinadi.
+  List<ReviewChange>? get deepResult {
+    if (!_isIdle || !(_deepJustEnded || _ply == 0)) return null;
+    final changes = _analyzer?.deepChanges;
+    if (changes == null) return null;
+    // Yarim yo'lda "hech narsa o'zgarmadi" deyishga hali erta.
+    return changes.isEmpty && deepTime > Duration.zero ? null : changes;
   }
 
-  /// Ishlayotgan tahlilning tugashiga qolgan vaqt.
-  Duration get remainingTime => _timeFor(_stages);
+  bool get canCloseDeepResult => _deepJustEnded && _ply > 0;
 
-  Duration _timeFor(List<Duration> stages) => stages.fold(
-    Duration.zero,
-    (sum, stage) => sum + stage * (_analyzer?.remaining(stage) ?? 0),
-  );
+  void closeDeepResult() {
+    _deepJustEnded = false;
+    notifyListeners();
+  }
+
+  /// Ishlayotgan tahlilning bajarilgan qismi, 0..1.
+  double get progress => _total == Duration.zero
+      ? 0
+      : (1 - remainingTime.inMilliseconds / _total.inMilliseconds).clamp(0, 1);
+
+  /// Ishlayotgan tahlilning tugashiga qolgan vaqt.
+  Duration get remainingTime => switch (_analyzer) {
+    null => Duration.zero,
+    final analyzer => _deep ? deepTime : _level.remaining(analyzer),
+  };
 
   /// Joriy yurish nega yaxshi. Xato uchun bo'sh: uning sababi izohda.
   List<MoveIdea> get ideas => review == null || review!.glyph.isError
@@ -355,6 +388,11 @@ class GameController extends ChangeNotifier {
       _fail();
       return;
     }
+    if (!services.settings.autoAnalyse) {
+      _running = false;
+      notifyListeners();
+      return;
+    }
     await _request(deep: false);
   }
 
@@ -420,7 +458,9 @@ class GameController extends ChangeNotifier {
   /// Qurilma holatini tekshirib, tahlilni boshlaydi yoki savol beradi.
   Future<void> _request({required bool deep}) async {
     _deep = deep;
-    _stages = deep ? [_deepStage] : analysisStages;
+    _level = services.settings.analysisLevel;
+    _total = remainingTime;
+    _deepJustEnded = false;
     // Saqlangan tahlil to'liq bo'lsa, dvijok umuman ishga tushirilmaydi.
     _running = remainingTime > Duration.zero || (deep && _offersStrong);
     notifyListeners();
@@ -493,8 +533,11 @@ class GameController extends ChangeNotifier {
         return;
       }
       final sinceSave = Stopwatch()..start();
-      for (final moveTime in _stages) {
-        await for (final analysis in analyzer.run(engine, moveTime)) {
+      final parts = _deep
+          ? [analyzer.runDeep(engine, _deepTime)]
+          : [for (final stage in _level.stages) analyzer.run(engine, stage)];
+      for (final part in parts) {
+        await for (final analysis in part) {
           if (_disposed) return;
           _analysis = analysis;
           notifyListeners();
@@ -509,6 +552,7 @@ class GameController extends ChangeNotifier {
       }
       _running = false;
       _stopping = false;
+      _deepJustEnded = _deep;
       if (_batteryDied && remainingTime > Duration.zero) {
         _prompt = AnalysisPrompt.lowBattery;
       }

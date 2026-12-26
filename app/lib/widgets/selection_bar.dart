@@ -2,6 +2,7 @@ import 'package:analysis_core/analysis_core.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../batch_analysis.dart';
+import '../game_analysis.dart';
 import '../l10n/strings.dart';
 
 /// O'yinlar belgilanayotganda ekran pastida turadi.
@@ -9,11 +10,13 @@ class SelectionBar extends StatelessWidget {
   const SelectionBar({
     super.key,
     required this.selected,
+    required this.level,
     required this.onCancel,
     required this.onStart,
   });
 
   final List<ChessGame> selected;
+  final AnalysisLevel level;
   final VoidCallback onCancel;
   final VoidCallback onStart;
 
@@ -46,7 +49,11 @@ class SelectionBar extends StatelessWidget {
                       style: Theme.of(context).textTheme.titleMedium,
                     ),
                     if (selected.isNotEmpty)
-                      Text(strings.aboutTime(BatchAnalysis.timeFor(selected))),
+                      Text(
+                        strings.aboutTime(
+                          BatchAnalysis.timeFor(selected, level),
+                        ),
+                      ),
                   ],
                 ),
               ),

@@ -7,6 +7,8 @@ void main() {
   test("Windows holati o'qiladi", () async {
     final status = await readDeviceStatus();
     expect(status.freeBytes, greaterThan(0));
+    expect(status.memoryBytes, greaterThan(1 << 30));
+    expect(status.availableMemoryBytes, lessThan(status.memoryBytes!));
     expect(status.battery, anyOf(isNull, inInclusiveRange(0, 100)));
   }, skip: !Platform.isWindows);
 

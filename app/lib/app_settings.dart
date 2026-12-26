@@ -4,6 +4,8 @@ import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 
 import 'app_store.dart';
+import 'engine_factory.dart';
+import 'game_analysis.dart';
 import 'theme.dart';
 
 /// Foydalanuvchi tanlovlari, barcha profillar uchun bitta.
@@ -40,6 +42,19 @@ class AppSettings extends ChangeNotifier {
   BoardTheme get board =>
       _choice('board', BoardTheme.values) ?? BoardTheme.pine;
   set board(BoardTheme value) => _set('board', value.name);
+
+  AnalysisLevel get analysisLevel =>
+      _choice('analysisLevel', AnalysisLevel.values) ?? AnalysisLevel.normal;
+  set analysisLevel(AnalysisLevel value) => _set('analysisLevel', value.name);
+
+  /// O'yin ochilganda tahlil o'zi boshlanadi.
+  bool get autoAnalyse => _values['autoAnalyse'] != false;
+  set autoAnalyse(bool value) => _set('autoAnalyse', value);
+
+  /// Faqat kompyuterda.
+  EnginePower get enginePower =>
+      _choice('enginePower', EnginePower.values) ?? EnginePower.normal;
+  set enginePower(EnginePower value) => _set('enginePower', value.name);
 
   /// Kuchli dvijok taklifiga "kerak emas" deyilgan.
   bool get strongOfferDeclined => _values['strongOfferDeclined'] == true;

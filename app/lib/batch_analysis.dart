@@ -58,12 +58,10 @@ class BatchAnalysis extends ChangeNotifier {
       game.moves.length >= _minMoves &&
       GameAnalyzer.supportedVariants.contains(game.variant);
 
-  static Duration timeFor(Iterable<ChessGame> games) =>
-      games.fold(Duration.zero, (sum, g) => sum + _timeOf(g.moves.length + 1));
+  static Duration timeFor(Iterable<ChessGame> games, AnalysisLevel level) =>
+      level.timeOf(games.fold(0, (sum, g) => sum + g.moves.length + 1));
 
-  static Duration _timeOf(int positions) =>
-      analysisStages.fold(Duration.zero, (sum, stage) => sum + stage) *
-      positions;
+  AnalysisLevel get _level => services.settings.analysisLevel;
 
   BatchState get state => _state;
   DeviceStatus get device => _device;
@@ -78,16 +76,11 @@ class BatchAnalysis extends ChangeNotifier {
   Duration get remainingTime {
     if (_queue.isEmpty) return Duration.zero;
     final current = switch (_analyzer) {
-      null => timeFor(_queue.take(1)),
-      final analyzer => _left(analyzer),
+      null => timeFor(_queue.take(1), _level),
+      final analyzer => _level.remaining(analyzer),
     };
-    return current + timeFor(_queue.skip(1));
+    return current + timeFor(_queue.skip(1), _level);
   }
-
-  static Duration _left(GameAnalyzer analyzer) => analysisStages.fold(
-    Duration.zero,
-    (sum, stage) => sum + stage * analyzer.remaining(stage),
-  );
 
   /// Bajarilgan qismi, 0..1.
   double get progress {
@@ -96,8 +89,8 @@ class BatchAnalysis extends ChangeNotifier {
       null => 0.0,
       final analyzer =>
         1 -
-            _left(analyzer).inMilliseconds /
-                _timeOf(analyzer.steps.length).inMilliseconds,
+            _level.remaining(analyzer).inMilliseconds /
+                _level.timeOf(analyzer.steps.length).inMilliseconds,
     };
     return ((done + part) / _total).clamp(0, 1);
   }
@@ -234,7 +227,9 @@ class BatchAnalysis extends ChangeNotifier {
 
     final sinceSave = Stopwatch()..start();
     try {
-      for (final stage in analysisStages) {
+      final level = _level;
+      for (final stage in level.stages) {
+        if (level.remaining(analyzer) == Duration.zero) break;
         if (analyzer.remaining(stage) == 0) continue;
         if (_mustYield) return null;
         final engine = await _openEngine();

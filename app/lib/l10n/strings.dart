@@ -3,7 +3,9 @@ import 'package:analysis_core/analysis_core.dart'
 import 'package:dartchess/dartchess.dart' show Side;
 import 'package:material_ui/material_ui.dart';
 
+import '../engine_factory.dart' show EnginePower;
 import '../formatting.dart';
+import '../game_analysis.dart' show AnalysisLevel;
 import '../theme.dart' show BoardTheme;
 import 'coach_strings.dart';
 import 'coach_strings_uz.dart';
@@ -247,6 +249,27 @@ class Strings {
   }
 
   String get stopping => "To'xtayapti...";
+  String get deepResultTitle => 'Chuqur tahlil natijasi';
+  String get deepResultSame =>
+      "Hech narsa o'zgarmadi: oddiy tahlil xulosalari tasdiqlandi.";
+  String deepResultSummary({
+    required int cancelled,
+    required int found,
+    required int changed,
+  }) {
+    final parts = [
+      if (cancelled > 0) "$cancelled ta xato bekor bo'ldi",
+      if (found > 0) '$found ta yangi xato topildi',
+      if (changed > 0) '$changed ta xatoning izohi aniqlashdi',
+    ];
+    return '${parts.join(', ')}.';
+  }
+
+  String get reviewCancelled => 'xato emas ekan';
+  String get reviewFound => 'xato ekan';
+  String get reviewRegraded => "bahosi o'zgardi";
+  String get reviewNewBest => "yaxshiroq yurish boshqa ekan";
+  String showMore(int count) => 'Yana $count ta';
   String get previousMove => 'Oldingi yurish';
   String get nextMove => 'Keyingi yurish';
   String keyMoments(int count) =>
@@ -346,6 +369,29 @@ class Strings {
     BoardTheme.blue => "Ko'k",
     BoardTheme.purple => 'Binafsha',
     BoardTheme.grey => 'Kulrang',
+  };
+  String get analysisSettings => 'Tahlil';
+  String analysisLevel(AnalysisLevel level) => switch (level) {
+    AnalysisLevel.fast => 'Tez',
+    AnalysisLevel.normal => "O'rtacha",
+    AnalysisLevel.thorough => 'Puxta',
+  };
+  String analysisLevelHint(Duration time) =>
+      "40 yurishli o'yinga ${aboutTime(time)}. Yangi tahlillarga ta'sir "
+      'qiladi.';
+  String get autoAnalyse => "O'yin ochilganda tahlil o'zi boshlansin";
+  String get enginePowerTitle => 'Dvijok kuchi';
+  String enginePower(EnginePower power) => switch (power) {
+    EnginePower.saver => 'Tejamkor',
+    EnginePower.normal => "O'rtacha",
+    EnginePower.strong => 'Kuchli',
+  };
+  String enginePowerHint(EnginePower power) => switch (power) {
+    EnginePower.saver =>
+      'Kompyuter jim va salqin qoladi, lekin tahlil sayozroq.',
+    EnginePower.normal => 'Tahlil paytida boshqa ishlar sekinlashmaydi.',
+    EnginePower.strong =>
+      'Eng chuqur tahlil. Shu payt kompyuter sekinlashishi mumkin.',
   };
   String get storageHint => 'Saqlangan tahlillar va egallangan joy';
 

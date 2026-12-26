@@ -1,8 +1,11 @@
 import 'package:chessground/chessground.dart';
 import 'package:dartchess/dartchess.dart' show Side;
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:material_ui/material_ui.dart';
 
 import '../app_services.dart';
+import '../engine_factory.dart';
+import '../game_analysis.dart';
 import '../l10n/strings.dart';
 import '../theme.dart';
 import 'storage_screen.dart';
@@ -56,6 +59,7 @@ class SettingsScreen extends StatelessWidget {
                         ],
                       ),
                     ),
+                    _AnalysisSection(services: services),
                     Card(
                       clipBehavior: Clip.antiAlias,
                       child: ListTile(
@@ -76,6 +80,84 @@ class SettingsScreen extends StatelessWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _AnalysisSection extends StatefulWidget {
+  const _AnalysisSection({required this.services});
+
+  final AppServices services;
+
+  @override
+  State<_AnalysisSection> createState() => _AnalysisSectionState();
+}
+
+class _AnalysisSectionState extends State<_AnalysisSection> {
+  /// 40 yurish: ikkala tomonniki va boshlang'ich holat.
+  static const _samplePositions = 81;
+
+  bool _enoughMemory = false;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.services.readDevice().then((device) {
+      if (!mounted) return;
+      setState(
+        () => _enoughMemory =
+            (device.memoryBytes ?? 0) >= EnginePower.strongMemory,
+      );
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final strings = context.strings;
+    final settings = widget.services.settings;
+    final level = settings.analysisLevel, power = settings.enginePower;
+    final title = Theme.of(context).textTheme.titleSmall;
+    return _Section(
+      title: strings.analysisSettings,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _Choices(
+            values: AnalysisLevel.values,
+            selected: level,
+            label: strings.analysisLevel,
+            onSelected: (value) => settings.analysisLevel = value,
+          ),
+          const SizedBox(height: 6),
+          Text(strings.analysisLevelHint(level.timeOf(_samplePositions))),
+          const SizedBox(height: 6),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(strings.autoAnalyse),
+            value: settings.autoAnalyse,
+            onChanged: (value) => settings.autoAnalyse = value,
+          ),
+          if (defaultTargetPlatform == TargetPlatform.windows) ...[
+            const SizedBox(height: 6),
+            Text(strings.enginePowerTitle, style: title),
+            const SizedBox(height: 8),
+            _Choices(
+              values: [
+                for (final value in EnginePower.values)
+                  if (value != EnginePower.strong ||
+                      _enoughMemory ||
+                      power == value)
+                    value,
+              ],
+              selected: power,
+              label: strings.enginePower,
+              onSelected: (value) => settings.enginePower = value,
+            ),
+            const SizedBox(height: 6),
+            Text(strings.enginePowerHint(power)),
+          ],
+        ],
       ),
     );
   }

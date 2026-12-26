@@ -4,8 +4,9 @@ import 'package:dartchess/dartchess.dart' show Side, Square;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/strings.dart';
+
 import '../app_services.dart';
-import '../formatting.dart';
 import '../theme.dart';
 import '../widgets/brand_mark.dart';
 import '../widgets/glyph_badge.dart';
@@ -38,7 +39,7 @@ class _HomeScreenState extends State<HomeScreen> {
     if (_loading) return;
     final username = parseUsername(_controller.text);
     if (username == null) {
-      setState(() => _error = 'Username yoki profil havolasini kiriting.');
+      setState(() => _error = context.strings.usernameInvalid);
       return;
     }
     setState(() {
@@ -60,7 +61,7 @@ class _HomeScreenState extends State<HomeScreen> {
       if (!mounted) return;
       setState(() {
         _loading = false;
-        _error = errorText(e);
+        _error = context.strings.networkError(e);
       });
     }
   }
@@ -79,7 +80,7 @@ class _HomeScreenState extends State<HomeScreen> {
     return Scaffold(
       backgroundColor: pine,
       appBar: widget.adding
-          ? AppBar(title: const Text("Profil qo'shish"))
+          ? AppBar(title: Text(context.strings.addProfile))
           : null,
       body: SafeArea(
         child: LayoutBuilder(
@@ -118,6 +119,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _buildForm(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    final strings = context.strings;
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -152,7 +154,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                     ),
                     Text(
-                      'Havaskordan grossmeystergacha',
+                      strings.slogan,
                       style: text.bodyMedium?.copyWith(color: creamMuted),
                     ),
                   ],
@@ -163,18 +165,14 @@ class _HomeScreenState extends State<HomeScreen> {
           const SizedBox(height: 28),
         ],
         Text(
-          "O'yiningizda nima xato ketganini tushuning",
+          strings.homeTitle,
           style: text.headlineMedium?.copyWith(
             fontWeight: FontWeight.w800,
             height: 1.15,
           ),
         ),
         const SizedBox(height: 12),
-        Text(
-          "Lichess o'yinlaringiz bepul tahlil qilinadi. Har bir xato oddiy "
-          "tilda tushuntiriladi va to'g'ri yurish doskada ko'rsatiladi.",
-          style: text.bodyLarge,
-        ),
+        Text(strings.homeText, style: text.bodyLarge),
         const SizedBox(height: 24),
         TextField(
           controller: _controller,
@@ -183,7 +181,7 @@ class _HomeScreenState extends State<HomeScreen> {
           textInputAction: TextInputAction.go,
           onSubmitted: (_) => _open(),
           decoration: InputDecoration(
-            labelText: 'Lichess username yoki havola',
+            labelText: strings.usernameLabel,
             prefixIcon: const Icon(Icons.person_outline),
             errorText: _error,
           ),
@@ -191,13 +189,10 @@ class _HomeScreenState extends State<HomeScreen> {
         const SizedBox(height: 12),
         FilledButton(
           onPressed: _loading ? null : _open,
-          child: Text(_loading ? 'Yuklanmoqda...' : "O'yinlarimni ko'rsat"),
+          child: Text(_loading ? strings.loading : strings.showMyGames),
         ),
         const SizedBox(height: 8),
-        Text(
-          "Parol kerak emas: faqat ommaviy o'yinlar o'qiladi.",
-          style: text.bodySmall,
-        ),
+        Text(strings.noPasswordNeeded, style: text.bodySmall),
       ],
     );
   }
@@ -246,13 +241,11 @@ class _Example extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 12),
-          const Row(
+          Row(
             children: [
-              GlyphBadge(MoveGlyph.blunder, size: 28),
-              SizedBox(width: 10),
-              Expanded(
-                child: Text('Namuna: endi raqib 1 yurishda mat qila oladi.'),
-              ),
+              const GlyphBadge(MoveGlyph.blunder, size: 28),
+              const SizedBox(width: 10),
+              Expanded(child: Text(context.strings.homeExample)),
             ],
           ),
         ],

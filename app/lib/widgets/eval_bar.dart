@@ -2,6 +2,8 @@ import 'package:analysis_core/analysis_core.dart';
 import 'package:dartchess/dartchess.dart' show Side;
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/strings.dart';
+
 /// Doska yonidagi ustun: oq qismi oqlarning yutish ehtimoli.
 class EvalBar extends StatelessWidget {
   const EvalBar({
@@ -22,8 +24,8 @@ class EvalBar extends StatelessWidget {
     final white = score == null ? 50.0 : winPercent(score!, Side.white);
     return Tooltip(
       message: score == null
-          ? 'Hisoblanmoqda'
-          : 'Oqlarning yutish ehtimoli: ${white.round()}%',
+          ? context.strings.calculating
+          : context.strings.whiteWinChance(white.round()),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(width / 2),
         child: Container(

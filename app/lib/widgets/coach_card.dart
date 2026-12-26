@@ -2,7 +2,8 @@ import 'package:analysis_core/analysis_core.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../game_controller.dart';
-import '../plain_text.dart';
+import '../l10n/coach_strings.dart';
+import '../l10n/strings.dart';
 import '../screens/training_screen.dart';
 import 'analysis_summary.dart';
 import 'glyph_badge.dart';
@@ -37,8 +38,8 @@ class CoachCard extends StatelessWidget {
     } else {
       child = Text(
         controller.isRunning
-            ? 'Bu yurish hali hisoblanmoqda...'
-            : controller.describe(controller.ply),
+            ? context.strings.moveComputing
+            : _describe(context, controller, controller.ply),
       );
     }
     return Card(
@@ -50,29 +51,27 @@ class CoachCard extends StatelessWidget {
   }
 }
 
+/// [ply] yurishi so'z bilan.
+String _describe(BuildContext context, GameController c, int ply) => context
+    .strings
+    .coach
+    .describeMove(c.steps[ply - 1].position, c.steps[ply].move!);
+
 class _Overview extends StatelessWidget {
   const _Overview({required this.controller, required this.detailed});
 
   final GameController controller;
   final bool detailed;
 
-  String _summary(SideSummary mine) {
-    final blunders = mine.count(MoveGlyph.blunder);
-    final mistakes = mine.count(MoveGlyph.mistake) + mine.count(MoveGlyph.miss);
-    final good =
+  String _summary(Strings strings, SideSummary mine) => strings.gameSummary(
+    blunders: mine.count(MoveGlyph.blunder),
+    mistakes: mine.count(MoveGlyph.mistake) + mine.count(MoveGlyph.miss),
+    good:
         mine.count(MoveGlyph.brilliant) +
         mine.count(MoveGlyph.great) +
         mine.count(MoveGlyph.best) +
-        mine.count(MoveGlyph.excellent);
-    final errors = [
-      if (blunders > 0) "$blunders ta qo'pol xato",
-      if (mistakes > 0) '$mistakes ta xato',
-    ].join(' va ');
-    return errors.isEmpty
-        ? "Zo'r o'yin! Katta xato qilmadingiz va $good ta kuchli yurish topdingiz."
-        : 'Siz $good ta kuchli yurish topdingiz. $errors ham bor, '
-              "ularni birga ko'rib chiqamiz.";
-  }
+        mine.count(MoveGlyph.excellent),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -84,13 +83,12 @@ class _Overview extends StatelessWidget {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text("O'yin", style: text.titleMedium),
+          Text(context.strings.game, style: text.titleMedium),
           const SizedBox(height: 4),
           Text(
             controller.isRunning
-                ? "Stockfish o'yiningizni ko'rib chiqmoqda. Kutmasdan yurishlarni "
-                      "ko'rishni boshlashingiz mumkin."
-                : "Yurishlarni pastdagi tugmalar bilan ko'rib chiqing.",
+                ? context.strings.overviewRunning
+                : context.strings.overviewIdle,
           ),
         ],
       );
@@ -107,12 +105,15 @@ class _Overview extends StatelessWidget {
             ),
             const SizedBox(width: 10),
             Expanded(
-              child: Text("O'yiningiz aniqligi", style: text.titleMedium),
+              child: Text(
+                context.strings.yourAccuracy,
+                style: text.titleMedium,
+              ),
             ),
           ],
         ),
         const SizedBox(height: 6),
-        Text(_summary(mine), style: text.bodyLarge),
+        Text(_summary(context.strings, mine), style: text.bodyLarge),
         if (detailed) ...[const SizedBox(height: 12), AnalysisSummary(summary)],
         if (!controller.isRunning) _PracticeButton(controller),
       ],
@@ -149,7 +150,7 @@ class _PracticeButton extends StatelessWidget {
               );
             },
             icon: const Icon(Icons.fitness_center),
-            label: Text('Xatolarni mashq qilish ($count)'),
+            label: Text(context.strings.practiceMistakes(count)),
           ),
         );
       },
@@ -173,6 +174,8 @@ class _Review extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     final ply = controller.ply;
     final step = controller.step;
+    final strings = context.strings;
+    final previous = controller.steps[ply - 1].position;
     final mine = controller.isMine(ply);
     final before = controller.analysis?.scoreAt(ply - 1);
     final after = controller.analysis?.scoreAt(ply);
@@ -188,10 +191,17 @@ class _Review extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(review.glyph.title, style: text.titleMedium),
                   Text(
-                    '${mine ? 'Siz' : 'Raqib'}: '
-                    '${detailed ? step.san : controller.describe(ply)}',
+                    strings.coach.glyphTitle(review.glyph),
+                    style: text.titleMedium,
+                  ),
+                  Text(
+                    strings.movedBy(
+                      detailed
+                          ? step.san!
+                          : _describe(context, controller, ply),
+                      mine: mine,
+                    ),
                     style: text.bodySmall,
                   ),
                 ],
@@ -201,7 +211,9 @@ class _Review extends StatelessWidget {
               Text(
                 detailed
                     ? '${before?.text} → ${after.text}'
-                    : advantageText(after, controller.userSide),
+                    : strings.coach.advantage(
+                        Advantage.of(after, controller.userSide),
+                      ),
                 style: text.labelMedium,
               ),
           ],
@@ -209,8 +221,8 @@ class _Review extends StatelessWidget {
         const SizedBox(height: 8),
         Text(
           detailed
-              ? review.explanation
-              : plainExplanation(review, step, mine: mine),
+              ? strings.coach.fullExplanation(review, previous, step)
+              : strings.coach.explanation(review, step, mine: mine),
           style: detailed ? text.bodyMedium : text.bodyLarge,
         ),
         if (controller.ideas case final ideas when ideas.isNotEmpty) ...[
@@ -219,7 +231,7 @@ class _Review extends StatelessWidget {
               crossAxisAlignment: WrapCrossAlignment.center,
               spacing: 8,
               children: [
-                Text("Raqibning g'oyasi", style: text.titleSmall),
+                Text(strings.opponentIdea, style: text.titleSmall),
                 if (controller.hasIdeaArrows)
                   TextButton.icon(
                     onPressed: controller.toggleIdeas,
@@ -229,7 +241,9 @@ class _Review extends StatelessWidget {
                           : Icons.visibility,
                     ),
                     label: Text(
-                      controller.showsIdeas ? 'Yashirish' : "Doskada ko'rsat",
+                      controller.showsIdeas
+                          ? strings.hide
+                          : strings.showOnBoard,
                     ),
                   ),
               ],
@@ -238,24 +252,24 @@ class _Review extends StatelessWidget {
         ],
         if (controller.playedPly case final played?)
           _LineText(
-            played == ply ? 'Siz shunday yurdingiz' : "O'yinda siz yurdingiz",
+            played == ply ? strings.youPlayedThis : strings.youPlayedInGame,
             detailed
                 ? controller.steps[played].san!
-                : controller.describe(played),
+                : _describe(context, controller, played),
             playedMoveColor,
           ),
         if (!detailed && mine && review.showsBetterMove)
           if (review.bestMove case final best?)
             _LineText(
-              "Yaxshirog'i",
-              describeMove(controller.steps[ply - 1].position, best),
+              strings.better,
+              strings.coach.describeMove(previous, best),
               betterMoveColor,
             ),
         if (detailed) ...[
           if (review.showsBetterMove && review.bestLine != null)
-            _LineText("Yaxshirog'i", review.bestLine!, betterMoveColor),
+            _LineText(strings.better, review.bestLine!, betterMoveColor),
           if (review.replyLine != null)
-            _LineText('Eng yaxshi javob', review.replyLine!, replyMoveColor),
+            _LineText(strings.bestReply, review.replyLine!, replyMoveColor),
         ],
         if (mine) IdeaTexts(controller.betterIdeas, mine: true),
         const SizedBox(height: 10),
@@ -265,13 +279,13 @@ class _Review extends StatelessWidget {
           children: [
             if (review.showsBetterMove && review.bestMove != null)
               _LineButton(
-                label: "Yaxshirog'i",
+                label: strings.better,
                 color: betterMoveColor,
                 onPressed: () => controller.showLine(betterMove: true),
               ),
             if (review.replyMove != null)
               _LineButton(
-                label: mine ? 'Raqib javobi' : 'Mening javobim',
+                label: mine ? strings.opponentReply : strings.myReply,
                 color: replyMoveColor,
                 onPressed: () => controller.showLine(betterMove: false),
               ),
@@ -358,12 +372,12 @@ class _PreviewInfo extends StatelessWidget {
       children: [
         Text(
           preview.isBetterMove
-              ? "Shunday yurish yaxshiroq bo'lardi"
-              : "O'yin shunday davom etishi mumkin",
+              ? context.strings.previewBetter
+              : context.strings.previewReply,
           style: text.titleMedium,
         ),
         const SizedBox(height: 4),
-        const Text("Doskaga qarang: bu taxminiy variant, haqiqiy o'yin emas."),
+        Text(context.strings.previewText),
         const SizedBox(height: 10),
         LinearProgressIndicator(
           value: preview.index / (preview.steps.length - 1),
@@ -377,12 +391,12 @@ class _PreviewInfo extends StatelessWidget {
             FilledButton.icon(
               onPressed: controller.closePreview,
               icon: const Icon(Icons.undo),
-              label: const Text("O'yinga qaytish"),
+              label: Text(context.strings.backToGame),
             ),
             OutlinedButton.icon(
               onPressed: controller.replayPreview,
               icon: const Icon(Icons.replay),
-              label: const Text("Yana ko'rsat"),
+              label: Text(context.strings.replay),
             ),
           ],
         ),

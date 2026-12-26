@@ -10,23 +10,22 @@ import 'material.dart';
 /// `?!`, `?`, `??` chegaralari Lichess qoidalari bo'yicha, qolganlari
 /// [reviewMove] dagi o'z qoidalarimiz.
 enum MoveGlyph {
-  brilliant('!!', 'Ajoyib yurish'),
-  great('!', 'Kuchli yurish'),
-  best('', 'Eng yaxshi yurish'),
-  excellent('', "A'lo yurish"),
-  good('', 'Yaxshi yurish'),
-  interesting('!?', 'Qiziqarli yurish'),
-  book('', 'Kitobiy yurish'),
-  inaccuracy('?!', 'Noaniqlik'),
-  miss('', 'Boy berilgan imkoniyat'),
-  mistake('?', 'Xato'),
-  blunder('??', "Qo'pol xato");
+  brilliant('!!'),
+  great('!'),
+  best(''),
+  excellent(''),
+  good(''),
+  interesting('!?'),
+  book(''),
+  inaccuracy('?!'),
+  miss(''),
+  mistake('?'),
+  blunder('??');
 
-  const MoveGlyph(this.symbol, this.title);
+  const MoveGlyph(this.symbol);
 
   /// Shaxmat yozuvidagi belgi; umumiy belgisi bo'lmasa bo'sh.
   final String symbol;
-  final String title;
 
   bool get isError => switch (this) {
     inaccuracy || miss || mistake || blunder => true,
@@ -67,6 +66,8 @@ class MoveReason {
     this.mateIn,
     this.material = 0,
     this.pieces = const [],
+    this.square,
+    this.available,
   });
 
   final ReasonKind kind;
@@ -77,14 +78,22 @@ class MoveReason {
 
   /// Olinadigan yoki vilkaga tushadigan donalar.
   final List<Role> pieces;
+
+  /// [ReasonKind.pieceLost]: olinadigan dona turgan katak.
+  final Square? square;
+
+  /// [ReasonKind.materialMissed]: eng yaxshi yurish beradigan material. O'yinda
+  /// ham biror narsa yutilgan bo'lsa `null`, unda farq [material] da.
+  final int? available;
 }
 
 class MoveReview {
   const MoveReview({
     required this.glyph,
     required this.isBest,
-    required this.explanation,
     this.reason,
+    this.lostPercent = 0,
+    this.leadPercent = 0,
     this.bestMove,
     this.bestLine,
     this.replyMove,
@@ -94,11 +103,14 @@ class MoveReview {
   final MoveGlyph glyph;
   final bool isBest;
 
-  /// Bahoning sababi, foydalanuvchiga ko'rsatiladigan matn.
-  final String explanation;
-
   /// Faqat xato yurishlar uchun.
   final MoveReason? reason;
+
+  /// Yutish ehtimoli eng yaxshi yurishdagidan qancha kam, foiz punkti.
+  final double lostPercent;
+
+  /// Eng yaxshi yurish ikkinchi variantdan qancha ustun, foiz punkti.
+  final double leadPercent;
 
   /// Dvijok tavsiya qilgan yurish va uning davomi (SAN).
   final Move? bestMove;
@@ -193,51 +205,28 @@ MoveReview reviewMove({
     };
   }
 
-  final (reason, errorText) = glyph.isError
+  final reason = glyph.isError
       ? _explainError(
           position: position,
           current: current,
           before: best,
           after: after.first,
           gained: gained,
-          lostPercent: winBefore - winAfter,
         )
-      : (null, '');
+      : null;
 
   return MoveReview(
     glyph: glyph,
     isBest: isBest,
     reason: reason,
+    lostPercent: winBefore - winAfter,
+    leadPercent: alternative == null ? 0 : winBefore - alternative,
     bestMove: bestMove,
     bestLine: best.pv.isEmpty ? null : sanLine(position, best.pv),
     replyMove: after.first.pv.isEmpty ? null : Move.parse(after.first.pv.first),
     replyLine: after.first.pv.isEmpty
         ? null
         : sanLine(current.position, after.first.pv),
-    explanation: switch (glyph) {
-      _ when current.position.isCheckmate =>
-        "Mat! O'yin shu yurish bilan tugadi.",
-      MoveGlyph.brilliant =>
-        "Material qurbon qilinadi, lekin bu pozitsiyadagi eng kuchli yurish: "
-            "raqib qurbonni olsa ham ustunlikka erisha olmaydi.",
-      MoveGlyph.great =>
-        "Pozitsiyani ushlab turgan yagona yaxshi yurish. Keyingi eng yaxshi "
-            "variantda yutish ehtimoli ${(winBefore - alternative!).round()} "
-            "foiz punktiga kamroq bo'lardi.",
-      MoveGlyph.interesting =>
-        "Material evaziga faol o'yin. Eng aniq yurish emas, lekin pozitsiya "
-            "buzilmaydi va raqibga qiyin masala qo'yiladi.",
-      MoveGlyph.book => "Debyut nazariyasida ma'lum yurish.",
-      MoveGlyph.best => 'Dvijok tavsiya qilgan eng yaxshi yurish.',
-      MoveGlyph.excellent => 'Eng yaxshi yurishdan deyarli farq qilmaydi.',
-      MoveGlyph.good => 'Yaxshi yurish, lekin biroz kuchliroq variant bor edi.',
-      MoveGlyph.miss when !best.score.isMateFor(mover) =>
-        'Raqibning xatosidan foydalanilmadi. $errorText',
-      MoveGlyph.inaccuracy ||
-      MoveGlyph.miss ||
-      MoveGlyph.mistake ||
-      MoveGlyph.blunder => errorText,
-    },
   );
 }
 
@@ -272,132 +261,74 @@ MoveGlyph? _praise({
 int _legalMoveCount(Position position) =>
     position.legalMoves.values.fold(0, (sum, squares) => sum + squares.size);
 
-(MoveReason, String) _explainError({
+MoveReason _explainError({
   required Position position,
   required GameStep current,
   required EngineLine before,
   required EngineLine after,
   required int gained,
-  required double lostPercent,
 }) {
   final mover = position.turn;
-  final bestSan = _firstSan(position, before.pv);
-  final replySan = _firstSan(current.position, after.pv);
-
   if (after.score.isMateFor(mover.opposite)) {
-    return (
-      MoveReason(ReasonKind.mateAllowed, mateIn: after.score.mate!.abs()),
-      'Endi raqib ${after.score.mate!.abs()} yurishda mat qiladi'
-          '${replySan == null ? '' : ', $replySan dan boshlab'}.',
-    );
+    return MoveReason(ReasonKind.mateAllowed, mateIn: after.score.mate!.abs());
   }
   if (before.score.isMateFor(mover)) {
-    final moves = before.score.mate!.abs();
-    return (
-      MoveReason(ReasonKind.mateMissed, mateIn: moves),
-      "Majburiy mat qo'ldan chiqdi: $bestSan bilan "
-          '$moves yurishda mat bor edi.',
-    );
+    return MoveReason(ReasonKind.mateMissed, mateIn: before.score.mate!.abs());
   }
 
   final playedOutcome = gained + lineOutcome(current.position, after.pv, mover);
   final bestOutcome = lineOutcome(position, before.pv, mover);
-  final percent =
-      "Yutish ehtimoli ${lostPercent.round()} foiz punktiga tushdi.";
-
   if (playedOutcome <= -1 && playedOutcome < bestOutcome) {
-    final (kind, pieces, text) = _threat(current, after.pv, mover);
-    return (
-      MoveReason(kind, material: -playedOutcome, pieces: pieces),
-      '$text Natijada taxminan '
-          "${-playedOutcome} birlik material yo'qotiladi (piyoda = 1). $percent",
-    );
+    return _threat(current, after.pv, mover, material: -playedOutcome);
   }
   if (bestOutcome >= 1 && bestOutcome > playedOutcome) {
-    final difference = bestOutcome - playedOutcome;
-    return (
-      MoveReason(ReasonKind.materialMissed, material: difference),
-      playedOutcome > 0 || gained > 0
-          ? "$bestSan yaxshiroq edi: material bo'yicha taxminan $difference "
-                "birlik foydaliroq (piyoda = 1). $percent"
-          : "Material yutish imkoni boy berildi: $bestSan taxminan "
-                "$bestOutcome birlik ustunlik berardi (piyoda = 1). $percent",
+    return MoveReason(
+      ReasonKind.materialMissed,
+      material: bestOutcome - playedOutcome,
+      available: playedOutcome > 0 || gained > 0 ? null : bestOutcome,
     );
   }
-  return (
-    const MoveReason(ReasonKind.positional),
-    "Material darhol yo'qolmaydi, lekin pozitsiya yomonlashadi"
-        '${replySan == null ? '' : ": raqibning eng kuchli javobi $replySan"}. '
-        '$percent',
-  );
+  return const MoveReason(ReasonKind.positional);
 }
 
-/// Raqibning birinchi javobi nima qilishini aytadi.
-(ReasonKind, List<Role>, String) _threat(
+/// Raqibning birinchi javobi nima qiladi.
+MoveReason _threat(
   GameStep current,
   List<String> pv,
-  Side mover,
-) {
+  Side mover, {
+  required int material,
+}) {
   final position = current.position;
   final reply = pv.isEmpty ? null : Move.parse(pv.first);
-  if (reply is! NormalMove || !position.isLegal(reply)) {
-    return (ReasonKind.materialLost, const [], 'Raqib material yutadi.');
-  }
-  final (next, san) = position.makeSanUnchecked(reply);
-  final victim = position.board.pieceAt(reply.to);
-  if (victim != null && victim.color == mover) {
-    final name = _accusative(victim.role);
-    return (
-      ReasonKind.pieceLost,
-      [victim.role],
-      reply.to == current.move!.to
-          ? 'Hozir yurgan donangiz zarba ostida qoldi: '
-                'raqib $san bilan $name oladi.'
-          : 'Raqib $san bilan ${reply.to.name} dagi $name oladi.',
-    );
-  }
-
-  final attacker = next.board.pieceAt(reply.to);
-  if (attacker != null && attacker.role != Role.king) {
-    final targets = [
-      for (final square in attacks(
-        attacker,
-        reply.to,
-        next.board.occupied,
-      ).squares)
-        if (next.board.pieceAt(square) case final piece?
-            when piece.color == mover &&
-                (piece.role == Role.king ||
-                    pieceValue(piece.role) > pieceValue(attacker.role)))
-          piece.role,
-    ];
-    if (targets.length >= 2) {
-      return (
-        ReasonKind.fork,
-        targets,
-        'Raqib $san bilan vilka qiladi: bir yurishda '
-            '${targets.map(_accusative).join(' va ')} nishonga oladi.',
+  if (reply is NormalMove && position.isLegal(reply)) {
+    final victim = position.board.pieceAt(reply.to);
+    if (victim != null && victim.color == mover) {
+      return MoveReason(
+        ReasonKind.pieceLost,
+        material: material,
+        pieces: [victim.role],
+        square: reply.to,
       );
     }
+    final next = position.playUnchecked(reply);
+    final attacker = next.board.pieceAt(reply.to);
+    if (attacker != null && attacker.role != Role.king) {
+      final targets = [
+        for (final square in attacks(
+          attacker,
+          reply.to,
+          next.board.occupied,
+        ).squares)
+          if (next.board.pieceAt(square) case final piece?
+              when piece.color == mover &&
+                  (piece.role == Role.king ||
+                      pieceValue(piece.role) > pieceValue(attacker.role)))
+            piece.role,
+      ];
+      if (targets.length >= 2) {
+        return MoveReason(ReasonKind.fork, material: material, pieces: targets);
+      }
+    }
   }
-  return (
-    ReasonKind.materialLost,
-    const [],
-    'Raqib $san bilan kuchli tahdid yaratadi.',
-  );
+  return MoveReason(ReasonKind.materialLost, material: material);
 }
-
-String? _firstSan(Position position, List<String> pv) {
-  final move = pv.isEmpty ? null : Move.parse(pv.first);
-  if (move == null || !position.isLegal(move)) return null;
-  return position.makeSanUnchecked(move).$2;
-}
-
-String _accusative(Role role) => switch (role) {
-  Role.pawn => 'piyodani',
-  Role.knight => 'otni',
-  Role.bishop => 'filni',
-  Role.rook => 'ruxni',
-  Role.queen => 'farzinni',
-  Role.king => 'shohni',
-};

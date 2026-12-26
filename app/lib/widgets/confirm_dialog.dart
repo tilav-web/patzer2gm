@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/strings.dart';
+
 /// Qaytarib bo'lmaydigan yoki muhim amaldan oldin so'raydi.
 Future<bool> confirm(
   BuildContext context, {
@@ -15,7 +17,7 @@ Future<bool> confirm(
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Bekor qilish'),
+            child: Text(context.strings.cancel),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
@@ -28,7 +30,7 @@ Future<bool> confirm(
 
 Future<bool> confirmClearAnalysis(BuildContext context) => confirm(
   context,
-  title: "Tahlil o'chirilsinmi?",
-  text: "O'yinning o'zi qoladi, uni istalgan payt qayta tahlil qilish mumkin.",
-  action: "O'chirish",
+  title: context.strings.clearAnalysisTitle,
+  text: context.strings.clearAnalysisText,
+  action: context.strings.delete,
 );

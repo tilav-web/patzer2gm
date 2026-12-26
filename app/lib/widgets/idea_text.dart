@@ -1,7 +1,8 @@
 import 'package:analysis_core/analysis_core.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../plain_text.dart';
+import '../l10n/strings.dart';
+
 import 'glyph_badge.dart';
 
 /// Yurish nega yaxshi: har bir maqsad alohida qatorda.
@@ -26,7 +27,7 @@ class IdeaTexts extends StatelessWidget {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  ideaText(idea, mine: mine),
+                  context.strings.coach.idea(idea, mine: mine),
                   style: Theme.of(context).textTheme.bodyLarge,
                 ),
               ),

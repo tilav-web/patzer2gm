@@ -5,8 +5,9 @@ import 'package:dartchess/dartchess.dart' show Side;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/strings.dart';
+
 import '../app_services.dart';
-import '../formatting.dart';
 import '../game_controller.dart';
 import '../theme.dart';
 import '../widgets/coach_card.dart';
@@ -58,39 +59,39 @@ class _GameScreenState extends State<GameScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text(
-          widget.game.openingName ?? "O'yin",
+          widget.game.openingName ?? context.strings.game,
           overflow: TextOverflow.ellipsis,
           style: const TextStyle(fontSize: 17),
         ),
         actions: [
           FavoriteButton(store: widget.services.store, game: widget.game),
           IconButton(
-            tooltip: 'Belgilar nimani bildiradi?',
+            tooltip: context.strings.legendTooltip,
             icon: const Icon(Icons.help_outline),
             onPressed: () => showLegend(context),
           ),
           PopupMenuButton<VoidCallback>(
-            tooltip: 'Yana',
+            tooltip: context.strings.more,
             onSelected: (action) => action(),
             itemBuilder: (_) => [
               PopupMenuItem(
                 value: () =>
                     setState(() => _orientation = _orientation.opposite),
-                child: const Text('Doskani aylantirish'),
+                child: Text(context.strings.flipBoard),
               ),
               PopupMenuItem(
                 enabled: c.canClear,
                 value: () async {
                   if (await confirmClearAnalysis(context)) await c.clear();
                 },
-                child: const Text("Tahlilni o'chirish"),
+                child: Text(context.strings.clearAnalysis),
               ),
             ],
           ),
         ],
       ),
       body: c.steps.isEmpty
-          ? const Center(child: Text("Bu o'yin yurishlarini o'qib bo'lmadi."))
+          ? Center(child: Text(context.strings.unreadableGame))
           : CallbackShortcuts(
               bindings: {
                 const SingleActivator(LogicalKeyboardKey.arrowLeft): c.previous,
@@ -242,9 +243,12 @@ class _GameScreenState extends State<GameScreen> {
     width: double.infinity,
     child: SegmentedButton<bool>(
       showSelectedIcon: false,
-      segments: const [
-        ButtonSegment(value: false, label: Text('Oddiy izoh')),
-        ButtonSegment(value: true, label: Text("To'liq izoh")),
+      segments: [
+        ButtonSegment(
+          value: false,
+          label: Text(context.strings.simpleComments),
+        ),
+        ButtonSegment(value: true, label: Text(context.strings.fullComments)),
       ],
       selected: {_detailed},
       onSelectionChanged: (value) => setState(() => _detailed = value.first),
@@ -267,11 +271,22 @@ class _GameScreenState extends State<GameScreen> {
     ];
   }
 
+  static String _noticeText(Strings strings, GameNotice notice) =>
+      switch (notice) {
+        GameNotice.unfinished => strings.gameUnfinished,
+        GameNotice.unsupportedVariant => strings.variantUnsupported,
+        GameNotice.engineMissing => strings.engineMissing,
+        GameNotice.engineFailed => strings.engineFailed,
+      };
+
   List<Widget> _buildStatus() {
     final c = _controller;
     if (c.notice case final notice?) {
       return [
-        SizedBox(width: double.infinity, child: Text(notice)),
+        SizedBox(
+          width: double.infinity,
+          child: Text(_noticeText(context.strings, notice)),
+        ),
         const SizedBox(height: 8),
       ];
     }
@@ -288,7 +303,7 @@ class _GameScreenState extends State<GameScreen> {
           child: FilledButton.icon(
             onPressed: c.start,
             icon: const Icon(Icons.play_arrow),
-            label: Text('Tahlilni boshlash (${aboutTime(c.startTime)})'),
+            label: Text(context.strings.startAnalysis(c.startTime)),
           ),
         ),
         const SizedBox(height: 8),
@@ -303,8 +318,8 @@ class _GameScreenState extends State<GameScreen> {
             icon: const Icon(Icons.search),
             label: Text(
               c.deepTime > Duration.zero
-                  ? 'Chuqurroq tahlil (${aboutTime(c.deepTime)})'
-                  : 'Kuchli dvijokda tahlil',
+                  ? context.strings.deeperAnalysis(c.deepTime)
+                  : context.strings.analyseWithStrongEngine,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
@@ -322,12 +337,11 @@ class _GameScreenState extends State<GameScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  '${c.usesStrongEngine
-                      ? 'Kuchli dvijok'
-                      : c.isDeep
-                      ? 'Chuqur tahlil'
-                      : 'Tahlil'}: '
-                  '${aboutTime(c.remainingTime)} qoldi',
+                  context.strings.analysisLeft(
+                    c.remainingTime,
+                    strong: c.usesStrongEngine,
+                    deep: c.isDeep,
+                  ),
                   style: Theme.of(context).textTheme.labelMedium,
                 ),
                 const SizedBox(height: 6),
@@ -339,7 +353,9 @@ class _GameScreenState extends State<GameScreen> {
             const SizedBox(width: 10),
             TextButton(
               onPressed: c.isStopping ? null : c.stop,
-              child: Text(c.isStopping ? "To'xtayapti..." : "To'xtatish"),
+              child: Text(
+                c.isStopping ? context.strings.stopping : context.strings.stop,
+              ),
             ),
           ],
         ],
@@ -363,7 +379,7 @@ class _Controls extends StatelessWidget {
     return Row(
       children: [
         IconButton.filledTonal(
-          tooltip: 'Oldingi yurish',
+          tooltip: context.strings.previousMove,
           iconSize: 28,
           constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
           icon: const Icon(Icons.chevron_left),
@@ -374,11 +390,9 @@ class _Controls extends StatelessWidget {
           child: FilledButton(
             onPressed: moments.isEmpty ? null : c.goToNextKeyMoment,
             child: Text(
-              moments.isEmpty
-                  ? 'Muhim lahzalar'
-                  : position >= 0
-                  ? 'Keyingi lahza (${position + 1}/${moments.length})'
-                  : 'Muhim lahzalar (${moments.length})',
+              position >= 0
+                  ? context.strings.nextMoment(position + 1, moments.length)
+                  : context.strings.keyMoments(moments.length),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
@@ -386,7 +400,7 @@ class _Controls extends StatelessWidget {
         ),
         const SizedBox(width: 8),
         IconButton.filledTonal(
-          tooltip: 'Keyingi yurish',
+          tooltip: context.strings.nextMove,
           iconSize: 28,
           constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
           icon: const Icon(Icons.chevron_right),

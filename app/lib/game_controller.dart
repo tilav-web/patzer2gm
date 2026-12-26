@@ -10,8 +10,10 @@ import 'app_services.dart';
 import 'app_store.dart';
 import 'device_status.dart';
 import 'formatting.dart';
-import 'plain_text.dart';
 import 'strong_net.dart';
+
+/// Tahlil nega ishlamayapti.
+enum GameNotice { unfinished, unsupportedVariant, engineMissing, engineFailed }
 
 /// Tahlildan oldin foydalanuvchidan so'raladigan narsa.
 enum AnalysisPrompt { strongOffer, lowBattery, lowStorage }
@@ -78,7 +80,7 @@ class GameController extends ChangeNotifier {
 
   int _ply = 0;
   GameAnalysis? _analysis;
-  String? _notice;
+  GameNotice? _notice;
   bool _running = false;
   bool _stopping = false;
   bool _deep = false;
@@ -106,7 +108,7 @@ class GameController extends ChangeNotifier {
   LinePreview? get preview => _preview;
 
   /// Tahlil nega yo'qligi.
-  String? get notice => _notice;
+  GameNotice? get notice => _notice;
   bool get isRunning => _running;
   bool get isStopping => _stopping;
   bool get isDeep => _running && _deep;
@@ -159,9 +161,6 @@ class GameController extends ChangeNotifier {
     Duration.zero,
     (sum, stage) => sum + stage * (_analyzer?.remaining(stage) ?? 0),
   );
-
-  String describe(int ply) =>
-      describeMove(steps[ply - 1].position, steps[ply].move!);
 
   /// Joriy yurish nega yaxshi. Xato uchun bo'sh: uning sababi izohda.
   List<MoveIdea> get ideas =>
@@ -298,11 +297,11 @@ class GameController extends ChangeNotifier {
   Future<void> _start() async {
     if (steps.length < 2) return;
     if (!game.isFinished) {
-      _notice = "O'yin tugagandan keyin tahlil qilinadi.";
+      _notice = GameNotice.unfinished;
       return;
     }
     if (!GameAnalyzer.supportedVariants.contains(game.variant)) {
-      _notice = "Bu shaxmat turi uchun tahlil hali yo'q.";
+      _notice = GameNotice.unsupportedVariant;
       return;
     }
     _running = true;
@@ -459,7 +458,7 @@ class GameController extends ChangeNotifier {
       if (_disposed) return;
       if (engine == null) {
         _running = false;
-        _notice = 'Bu qurilmada Stockfish hali ulanmagan.';
+        _notice = GameNotice.engineMissing;
         notifyListeners();
         return;
       }
@@ -539,7 +538,7 @@ class GameController extends ChangeNotifier {
     unawaited(_save());
     _running = false;
     _stopping = false;
-    _notice = "Tahlil to'xtadi: Stockfish javob bermadi. O'yinni qayta oching.";
+    _notice = GameNotice.engineFailed;
     notifyListeners();
   }
 

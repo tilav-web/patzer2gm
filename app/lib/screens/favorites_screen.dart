@@ -1,6 +1,8 @@
 import 'package:analysis_core/analysis_core.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/strings.dart';
+
 import '../app_services.dart';
 import '../theme.dart';
 import '../widgets/game_list.dart';
@@ -32,7 +34,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
   Widget build(BuildContext context) {
     final store = widget.services.store;
     return Scaffold(
-      appBar: AppBar(title: const Text("Sevimli o'yinlar")),
+      appBar: AppBar(title: Text(context.strings.favoriteGames)),
       body: SafeArea(
         child: ListenableBuilder(
           listenable: store,
@@ -69,20 +71,19 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
               ),
               const SizedBox(height: 20),
               Text(
-                "Hali sevimli o'yin yo'q",
+                context.strings.noFavoritesTitle,
                 textAlign: TextAlign.center,
                 style: text.titleLarge?.copyWith(fontWeight: FontWeight.w800),
               ),
               const SizedBox(height: 8),
-              const Text(
-                "O'yin yonidagi yulduzchani bosing. O'yin shu yerda turadi, "
-                "eski tahlillar tozalanganda ham tahlili o'chmaydi.",
+              Text(
+                context.strings.noFavoritesText,
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 20),
               FilledButton(
                 onPressed: () => Navigator.of(context).pop(),
-                child: const Text("O'yin tanlash"),
+                child: Text(context.strings.chooseGame),
               ),
             ],
           ),

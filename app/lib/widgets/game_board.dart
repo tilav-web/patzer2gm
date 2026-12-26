@@ -5,6 +5,8 @@ import 'package:chessground/chessground.dart';
 import 'package:dartchess/dartchess.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/strings.dart';
+
 import '../formatting.dart';
 import '../game_controller.dart';
 import '../theme.dart';
@@ -199,7 +201,7 @@ class _Player extends StatelessWidget {
           Expanded(
             child: Text(
               [
-                playerName(player),
+                context.strings.playerName(player),
                 if (player.rating case final rating?) '($rating)',
                 if (side == controller.userSide) '· siz',
               ].join(' '),

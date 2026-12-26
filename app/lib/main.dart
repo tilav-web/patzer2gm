@@ -1,6 +1,8 @@
 import 'package:analysis_core/analysis_core.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'l10n/strings.dart';
+
 import 'app_services.dart';
 import 'app_store.dart';
 import 'device_status.dart';
@@ -37,6 +39,8 @@ class Patzer2GmApp extends StatelessWidget {
     final user = services.store.user;
     return MaterialApp(
       title: 'Patzer2GM',
+      builder: (_, child) =>
+          StringsScope(strings: const Strings(), child: child!),
       theme: buildTheme(Brightness.light),
       darkTheme: buildTheme(Brightness.dark),
       // Kirgan foydalanuvchi kirish sahifasini qayta ko'rmaydi.

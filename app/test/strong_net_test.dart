@@ -80,7 +80,7 @@ void main() {
     final small = net();
     await small.refresh();
     expect(await small.download(freeBytes: 1000), isFalse);
-    expect(small.error, contains('Joy yetarli emas'));
+    expect(small.error, isA<NoSpaceError>());
     expect(ranges, isEmpty);
   });
 }

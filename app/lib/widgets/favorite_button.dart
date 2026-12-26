@@ -1,6 +1,8 @@
 import 'package:analysis_core/analysis_core.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/strings.dart';
+
 import '../app_store.dart';
 import '../theme.dart';
 
@@ -17,7 +19,9 @@ class FavoriteButton extends StatelessWidget {
       builder: (context, _) {
         final favorite = store.isFavorite(game.id);
         return IconButton(
-          tooltip: favorite ? 'Sevimlilardan olish' : "Sevimlilarga qo'shish",
+          tooltip: favorite
+              ? context.strings.removeFavorite
+              : context.strings.addFavorite,
           isSelected: favorite,
           icon: const Icon(Icons.star_border),
           selectedIcon: Icon(

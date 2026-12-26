@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/strings.dart';
+
 import '../app_services.dart';
 import '../app_store.dart';
 import '../device_status.dart';
@@ -47,23 +49,21 @@ class _StorageScreenState extends State<StorageScreen> {
     final accepted = await confirm(
       context,
       title: title,
-      text:
-          "${analyses.length} ta tahlil o'chiriladi, "
-          "${_size(analyses)} bo'shaydi. O'yinlaringiz, sevimlilar va "
-          'mashqlar qoladi, o\'yinlarni qayta tahlil qilish mumkin.',
-      action: 'Tozalash',
+      text: context.strings.cleanText(analyses.length, _size(analyses)),
+      action: context.strings.clean,
     );
     if (!accepted) return;
     await _store.deleteAnalyses([for (final a in analyses) a.name]);
     await _load();
   }
 
-  static String _size(List<StoredText> analyses) =>
-      formatBytes(analyses.fold(0, (sum, a) => sum + a.bytes));
+  static int _size(List<StoredText> analyses) =>
+      analyses.fold(0, (sum, a) => sum + a.bytes);
 
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    final strings = context.strings;
     final analyses = _analyses;
     final free = _device.freeBytes;
     final net = widget.services.strongNet;
@@ -82,7 +82,7 @@ class _StorageScreenState extends State<StorageScreen> {
     );
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Xotira')),
+      appBar: AppBar(title: Text(strings.storage)),
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
@@ -90,17 +90,20 @@ class _StorageScreenState extends State<StorageScreen> {
             child: ListView(
               padding: const EdgeInsets.all(16),
               children: [
-                section('${_store.user?.username}: saqlangan tahlillar', [
+                section(strings.savedAnalyses(_store.user?.username ?? ''), [
                   Text(
                     analyses == null
-                        ? 'Hisoblanmoqda...'
+                        ? strings.computing
                         : analyses.isEmpty
-                        ? "Hali saqlangan tahlil yo'q."
-                        : '${analyses.length} ta tahlil, ${_size(analyses)}',
+                        ? strings.noSavedAnalyses
+                        : strings.analysesSize(
+                            analyses.length,
+                            _size(analyses),
+                          ),
                   ),
                   if (free != null)
                     Text(
-                      "Qurilmada ${formatBytes(free)} bo'sh joy bor.",
+                      strings.freeSpace(free),
                       style: free < lowStorageBytes
                           ? TextStyle(
                               color: Theme.of(context).colorScheme.error,
@@ -110,32 +113,27 @@ class _StorageScreenState extends State<StorageScreen> {
                   if (_old.isNotEmpty) ...[
                     const SizedBox(height: 12),
                     FilledButton(
-                      onPressed: () =>
-                          _delete(_old, 'Eski tahlillar tozalansinmi?'),
-                      child: Text('Eskilarini tozalash (${_old.length} ta)'),
+                      onPressed: () => _delete(_old, strings.cleanOldTitle),
+                      child: Text(strings.cleanOld(_old.length)),
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'Oxirgi ${AppStore.recentCount} tasi va sevimlilar qoladi.',
+                      strings.recentKept(AppStore.recentCount),
                       style: text.bodySmall,
                     ),
                   ],
                   if (analyses != null && analyses.isNotEmpty) ...[
                     const SizedBox(height: 12),
                     OutlinedButton(
-                      onPressed: () =>
-                          _delete(analyses, 'Barcha tahlillar tozalansinmi?'),
-                      child: const Text('Hammasini tozalash'),
+                      onPressed: () => _delete(analyses, strings.cleanAllTitle),
+                      child: Text(strings.cleanAll),
                     ),
                   ],
                 ]),
                 if (net.state != StrongNetState.unsupported) ...[
                   const SizedBox(height: 12),
-                  section('Kuchli dvijok', [
-                    Text(
-                      'Chuqur tahlilda nozik xatolarni aniqroq topadi. '
-                      '${formatBytes(net.size)} joy egallaydi.',
-                    ),
+                  section(strings.strongEngine, [
+                    Text(strings.strongEngineText(net.size)),
                     const SizedBox(height: 12),
                     ListenableBuilder(
                       listenable: net,
@@ -145,7 +143,7 @@ class _StorageScreenState extends State<StorageScreen> {
                                 await net.delete();
                                 await _load();
                               },
-                              child: const Text("O'chirish"),
+                              child: Text(strings.delete),
                             )
                           : StrongNetProgress(
                               net: net,

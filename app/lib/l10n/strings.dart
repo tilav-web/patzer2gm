@@ -1,0 +1,406 @@
+import 'package:analysis_core/analysis_core.dart'
+    show LichessException, LichessPlayer;
+import 'package:material_ui/material_ui.dart';
+
+import '../formatting.dart';
+import 'coach_strings.dart';
+import 'coach_strings_uz.dart';
+
+extension StringsContext on BuildContext {
+  /// Joriy tildagi matnlar.
+  Strings get strings =>
+      dependOnInheritedWidgetOfExactType<StringsScope>()?.strings ??
+      const Strings();
+}
+
+/// Ilova tilini pastdagi barcha ekranlarga yetkazadi.
+class StringsScope extends InheritedWidget {
+  const StringsScope({super.key, required this.strings, required super.child});
+
+  final Strings strings;
+
+  @override
+  bool updateShouldNotify(StringsScope old) => old.strings != strings;
+}
+
+/// Ekranlardagi barcha matnlar, o'zbekcha.
+///
+/// Yangi til `class RuStrings implements Strings` ko'rinishida qo'shiladi:
+/// birorta matni yetishmasa, ilova yig'ilmaydi. Son va nom qatnashgan gaplar
+/// funksiya, chunki har tilda ular boshqacha tuziladi.
+class Strings {
+  const Strings();
+
+  /// Yurishlar va xatolar haqidagi gaplar.
+  CoachStrings get coach => const UzCoachStrings();
+
+  // Umumiy
+
+  String get cancel => 'Bekor qilish';
+  String get close => 'Yopish';
+  String get delete => "O'chirish";
+  String get stop => "To'xtatish";
+  String get tryAgain => 'Qayta urinish';
+  String get chooseGame => "O'yin tanlash";
+  String get computing => 'Hisoblanmoqda...';
+
+  static const _months = [
+    'Yanvar', 'Fevral', 'Mart', 'Aprel', 'May', 'Iyun', //
+    'Iyul', 'Avgust', 'Sentabr', 'Oktabr', 'Noyabr', 'Dekabr',
+  ];
+
+  /// `Dekabr 2026`.
+  String month(DateTime date) {
+    final d = date.toLocal();
+    return '${_months[d.month - 1]} ${d.year}';
+  }
+
+  /// `Bugun 17:10`, `Kecha 09:05` yoki `24-dekabr 17:10`. Yil oy sarlavhasida.
+  String day(DateTime date, {DateTime? now}) {
+    final d = date.toLocal();
+    final day = switch (daysBetween(d, now ?? DateTime.now())) {
+      0 => 'Bugun',
+      1 => 'Kecha',
+      _ => '${d.day}-${_months[d.month - 1].toLowerCase()}',
+    };
+    return '$day ${formatTime(d)}';
+  }
+
+  /// `~40 soniya` yoki `~4 daqiqa`.
+  String aboutTime(Duration time) {
+    final seconds = time.inMilliseconds / 1000;
+    return seconds <= 55
+        ? '~${(seconds / 10).ceil().clamp(1, 6) * 10} soniya'
+        : '~${(seconds / 60).ceil()} daqiqa';
+  }
+
+  String networkError(Object error) => switch (error) {
+    LichessException(isNotFound: true) => 'Bunday foydalanuvchi topilmadi.',
+    LichessException(isRateLimited: true) =>
+      "So'rovlar juda ko'p. Bir daqiqadan keyin qayta urinib ko'ring.",
+    LichessException(:final statusCode) => 'Lichess xatosi: $statusCode.',
+    _ => "Lichess'ga ulanib bo'lmadi. Internetni tekshiring.",
+  };
+
+  // Kirish sahifasi
+
+  String get addProfile => "Profil qo'shish";
+  String get slogan => 'Havaskordan grossmeystergacha';
+  String get homeTitle => "O'yiningizda nima xato ketganini tushuning";
+  String get homeText =>
+      "Lichess o'yinlaringiz bepul tahlil qilinadi. Har bir xato oddiy "
+      "tilda tushuntiriladi va to'g'ri yurish doskada ko'rsatiladi.";
+  String get usernameLabel => 'Lichess username yoki havola';
+  String get usernameInvalid => 'Username yoki profil havolasini kiriting.';
+  String get loading => 'Yuklanmoqda...';
+  String get showMyGames => "O'yinlarimni ko'rsat";
+  String get noPasswordNeeded =>
+      "Parol kerak emas: faqat ommaviy o'yinlar o'qiladi.";
+  String get homeExample => 'Namuna: endi raqib 1 yurishda mat qila oladi.';
+
+  // O'yinlar ro'yxati va profillar
+
+  String get profileMenu => 'Profil menyusi';
+  String get openProfile => 'Ochiq profil';
+  String get logOut => 'Profildan chiqish';
+  String get logOutAction => 'Chiqish va tozalash';
+  String logOutTitle(String username) => '$username profilidan chiqilsinmi?';
+  String logOutText({
+    required int analyses,
+    required int exercises,
+    required int favorites,
+  }) =>
+      "Shu profilning qurilmadagi barcha ma'lumoti o'chadi: $analyses ta "
+      "tahlil, $exercises ta mashq va $favorites ta sevimli o'yin. "
+      "Lichess'dagi o'yinlaringiz o'z joyida qoladi.";
+  String totalGames(int count) => "Jami: $count ta o'yin";
+  String get noGames => "O'yinlar yo'q.";
+  String get allGamesLoaded => "Barcha o'yinlar yuklandi.";
+
+  String get favoriteGames => "Sevimli o'yinlar";
+  String favorites(int count) =>
+      count == 0 ? 'Sevimlilar' : 'Sevimlilar ($count)';
+  String get addFavorite => "Sevimlilarga qo'shish";
+  String get removeFavorite => 'Sevimlilardan olish';
+  String get noFavoritesTitle => "Hali sevimli o'yin yo'q";
+  String get noFavoritesText =>
+      "O'yin yonidagi yulduzchani bosing. O'yin shu yerda turadi, "
+      "eski tahlillar tozalanganda ham tahlili o'chmaydi.";
+
+  // O'yin kartasi
+
+  String playerName(LichessPlayer player) => switch (player.aiLevel) {
+    final level? => 'Kompyuter ($level-daraja)',
+    null => player.name ?? 'Anonim',
+  };
+  String get won => "G'alaba";
+  String get lost => "Mag'lubiyat";
+  String get drawn => 'Durang';
+  String get notPlayed => "O'ynalmagan";
+  String get unrated => 'reytingsiz';
+  String moveCount(int count) => '$count yurish';
+  String get notAnalysed => 'Hali tahlil qilinmagan';
+  String get analyse => 'Tahlil qilish';
+  String get gameMenu => "O'yin menyusi";
+  String get yourAccuracy => "O'yiningiz aniqligi";
+
+  /// Lichess'ning `speed` maydoni.
+  String speed(String speed) => switch (speed) {
+    'ultraBullet' => 'UltraBullet',
+    'bullet' => 'Bullet',
+    'blitz' => 'Blits',
+    'rapid' => 'Rapid',
+    'classical' => 'Klassik',
+    'correspondence' => 'Yozishmali',
+    _ => speed,
+  };
+
+  /// Lichess'ning `status` maydoni: o'yin qanday tugagani.
+  String gameStatus(String status) => switch (status) {
+    'mate' => 'mat',
+    'resign' => 'taslim',
+    'outoftime' => 'vaqt tugadi',
+    'timeout' => 'raqib chiqib ketdi',
+    'stalemate' => 'pat',
+    'draw' => 'durang',
+    'aborted' => 'bekor qilingan',
+    'noStart' => 'boshlanmagan',
+    _ => status,
+  };
+
+  // O'yin sahifasi
+
+  String get game => "O'yin";
+  String get legendTooltip => 'Belgilar nimani bildiradi?';
+  String get more => 'Yana';
+  String get flipBoard => 'Doskani aylantirish';
+  String get clearAnalysis => "Tahlilni o'chirish";
+  String get clearAnalysisTitle => "Tahlil o'chirilsinmi?";
+  String get clearAnalysisText =>
+      "O'yinning o'zi qoladi, uni istalgan payt qayta tahlil qilish mumkin.";
+  String get unreadableGame => "Bu o'yin yurishlarini o'qib bo'lmadi.";
+  String get simpleComments => 'Oddiy izoh';
+  String get fullComments => "To'liq izoh";
+  String startAnalysis(Duration time) =>
+      'Tahlilni boshlash (${aboutTime(time)})';
+  String deeperAnalysis(Duration time) =>
+      'Chuqurroq tahlil (${aboutTime(time)})';
+  String get analyseWithStrongEngine => 'Kuchli dvijokda tahlil';
+  String analysisLeft(
+    Duration time, {
+    required bool strong,
+    required bool deep,
+  }) {
+    final name = strong
+        ? strongEngine
+        : deep
+        ? 'Chuqur tahlil'
+        : 'Tahlil';
+    return '$name: ${aboutTime(time)} qoldi';
+  }
+
+  String get stopping => "To'xtayapti...";
+  String get previousMove => 'Oldingi yurish';
+  String get nextMove => 'Keyingi yurish';
+  String keyMoments(int count) =>
+      count == 0 ? 'Muhim lahzalar' : 'Muhim lahzalar ($count)';
+  String nextMoment(int number, int count) => 'Keyingi lahza ($number/$count)';
+  String get gameUnfinished => "O'yin tugagandan keyin tahlil qilinadi.";
+  String get variantUnsupported => "Bu shaxmat turi uchun tahlil hali yo'q.";
+  String get engineMissing => 'Bu qurilmada Stockfish hali ulanmagan.';
+  String get engineFailed =>
+      "Tahlil to'xtadi: Stockfish javob bermadi. O'yinni qayta oching.";
+
+  String get calculating => 'Hisoblanmoqda';
+  String whiteWinChance(int percent) => 'Oqlarning yutish ehtimoli: $percent%';
+  String get chartTitle => "O'yin qanday kechdi (tepa: siz yutyapsiz)";
+  String get gameStart => 'Boshlanish';
+  String get accuracy => 'Aniqlik';
+  String get white => 'Oq';
+  String get black => 'Qora';
+
+  // Tahlildan oldingi ogohlantirishlar
+
+  String lowBatteryTitle(int percent) => 'Zaryad kam: $percent%';
+  String get lowBatteryText =>
+      "Tahlil batareyani tez sarflaydi. Quvvatlagichga ulab, keyin davom "
+      'ettirgan yaxshi.';
+  String get continueAnyway => 'Baribir davom etish';
+  String lowStorageTitle(int freeBytes) =>
+      'Qurilmada joy kam: ${formatBytes(freeBytes)} qoldi';
+  String get lowStorageText =>
+      "Tahlil saqlanmay qolishi mumkin. Keraksiz fayllardan joy bo'shating.";
+  String lowStorageClean({
+    required int count,
+    required int bytes,
+    required int kept,
+  }) =>
+      '$count ta eski tahlilni tozalab, ${formatBytes(bytes)} '
+      "bo'shatish mumkin. ${recentKept(kept)}";
+  String get cleanAndStart => 'Eskilarini tozalab, boshlash';
+  String get startAnyway => 'Baribir boshlash';
+  String get strongOfferTitle => 'Kuchliroq dvijok kerakmi?';
+  String strongOfferText(int bytes) =>
+      'Nozik xatolarni aniqroq topadi. ${formatBytes(bytes)} bir '
+      'marta yuklanadi, Wi-Fi tavsiya qilinadi.';
+  String get continueWithCurrent => 'Hozirgisi bilan davom etish';
+
+  // Xotira va kuchli dvijok
+
+  String get storage => 'Xotira';
+  String savedAnalyses(String username) => '$username: saqlangan tahlillar';
+  String get noSavedAnalyses => "Hali saqlangan tahlil yo'q.";
+  String analysesSize(int count, int bytes) =>
+      '$count ta tahlil, ${formatBytes(bytes)}';
+  String freeSpace(int bytes) =>
+      "Qurilmada ${formatBytes(bytes)} bo'sh joy bor.";
+  String get cleanOldTitle => 'Eski tahlillar tozalansinmi?';
+  String cleanOld(int count) => 'Eskilarini tozalash ($count ta)';
+  String recentKept(int count) => 'Oxirgi $count tasi va sevimlilar qoladi.';
+  String get cleanAllTitle => 'Barcha tahlillar tozalansinmi?';
+  String get cleanAll => 'Hammasini tozalash';
+  String cleanText(int count, int bytes) =>
+      "$count ta tahlil o'chiriladi, ${formatBytes(bytes)} bo'shaydi. "
+      "O'yinlaringiz, sevimlilar va mashqlar qoladi, o'yinlarni qayta "
+      'tahlil qilish mumkin.';
+  String get clean => 'Tozalash';
+  String get strongEngine => 'Kuchli dvijok';
+  String strongEngineText(int bytes) =>
+      'Chuqur tahlilda nozik xatolarni aniqroq topadi. '
+      '${formatBytes(bytes)} joy egallaydi.';
+  String get download => 'Yuklash';
+  String resumeDownload(String percent) => 'Davom ettirish ($percent)';
+  String downloadNoSpace({required int needed, required int free}) =>
+      'Joy yetarli emas: ${formatBytes(needed)} kerak, '
+      "${formatBytes(free)} bo'sh.";
+  String get downloadNotSaved =>
+      "Faylni saqlab bo'lmadi. Bo'sh joyni tekshiring.";
+  String get downloadFailed =>
+      "Yuklab bo'lmadi. Internetni tekshirib, davom ettiring.";
+
+  // Yurish izohi kartasi
+
+  String get moveComputing => 'Bu yurish hali hisoblanmoqda...';
+  String get overviewRunning =>
+      "Stockfish o'yiningizni ko'rib chiqmoqda. Kutmasdan yurishlarni "
+      "ko'rishni boshlashingiz mumkin.";
+  String get overviewIdle =>
+      "Yurishlarni pastdagi tugmalar bilan ko'rib chiqing.";
+  String gameSummary({
+    required int blunders,
+    required int mistakes,
+    required int good,
+  }) {
+    final errors = [
+      if (blunders > 0) "$blunders ta qo'pol xato",
+      if (mistakes > 0) '$mistakes ta xato',
+    ].join(' va ');
+    return errors.isEmpty
+        ? "Zo'r o'yin! Katta xato qilmadingiz va $good ta kuchli yurish topdingiz."
+        : 'Siz $good ta kuchli yurish topdingiz. $errors ham bor, '
+              "ularni birga ko'rib chiqamiz.";
+  }
+
+  String practiceMistakes(int count) => 'Xatolarni mashq qilish ($count)';
+
+  /// Yurishni kim qilgani.
+  String movedBy(String move, {required bool mine}) =>
+      '${mine ? 'Siz' : 'Raqib'}: $move';
+  String get opponentIdea => "Raqibning g'oyasi";
+  String get showOnBoard => "Doskada ko'rsat";
+  String get hide => 'Yashirish';
+  String get youPlayedThis => 'Siz shunday yurdingiz';
+  String get youPlayedInGame => "O'yinda siz yurdingiz";
+  String get better => "Yaxshirog'i";
+  String get bestReply => 'Eng yaxshi javob';
+  String get opponentReply => 'Raqib javobi';
+  String get myReply => 'Mening javobim';
+  String get previewBetter => "Shunday yurish yaxshiroq bo'lardi";
+  String get previewReply => "O'yin shunday davom etishi mumkin";
+  String get previewText =>
+      "Doskaga qarang: bu taxminiy variant, haqiqiy o'yin emas.";
+  String get backToGame => "O'yinga qaytish";
+  String get replay => "Yana ko'rsat";
+
+  // Belgilar izohi
+
+  String get legendTitle => 'Bu nimani bildiradi?';
+  String get goldLine => 'Oltin chiziq';
+  String get goldLineText =>
+      "Yurish g'oyasi: nimaga hujum qiladi yoki nimani himoya qiladi";
+  String get greenLine => 'Yashil chiziq';
+  String get greenLineText => "Shu yurish o'rniga yaxshiroq bo'lgan yurish";
+  String get blueLine => "Ko'k chiziq";
+  String get blueLineText => 'Bu yurishga eng yaxshi javob';
+  String get orangeLine => "To'q sariq chiziq";
+  String get orangeLineText => "O'yinda siz aslida qilgan yurish";
+
+  // Mashq
+
+  String get training => 'Xatolarim ustida mashq';
+  String get trainingCardEmpty =>
+      "O'yinni tahlil qiling, xatolaringiz shu yerda mashqqa aylanadi.";
+  String get trainingCardDone => 'Bugungi mashqlar bajarildi.';
+  String trainingCardDue(int count) => '$count ta mashq tayyor';
+  String get noExercisesTitle => "Hali mashq yo'q";
+  String get noExercisesText =>
+      "O'yinlaringizdan birini tahlil qiling. Unda jiddiy xato topilsa, "
+      "shu yerda mashq paydo bo'ladi: siz xato qilgan joyda to'g'ri "
+      'yurishni topasiz.';
+  String get trainingDoneTitle => 'Bugungi mashqlar bajarildi';
+  String learned(int count, int total) => "O'zlashtirildi: $count / $total.";
+  String get analyseForMore => "Yangi mashq uchun yana o'yin tahlil qiling.";
+  String nextTraining(int days) =>
+      'Keyingisi ${days <= 1 ? 'ertaga' : '$days kundan keyin'}.';
+  String get backToGames => "O'yinlarga qaytish";
+  String get practiceAnyway => 'Baribir mashq qilish';
+  String restoreRemoved(int count) => 'Olib tashlanganlarni qaytarish ($count)';
+  String get allFoundTitle => "Zo'r! Hammasini topdingiz";
+  String get sessionOverTitle => "Mashg'ulot tugadi";
+  String get removedNotShown => 'Olib tashlangan mashqlar boshqa chiqmaydi.';
+  String sessionResult({required int found, required int total}) =>
+      '$total ta mashqdan $found tasini birinchi urinishda '
+      'topdingiz. Ular ertaga va keyingi kunlarda yana chiqadi: shunda '
+      'esda qoladi.';
+  String continueTraining(int count) => 'Davom etish (yana $count ta)';
+  String get finish => 'Tugatish';
+
+  String get findBetter => 'Yaxshiroq yurishni toping';
+  String get findAgain => "Yana bir bor urinib ko'ring";
+  String get findNext => "To'g'ri! Endi davomini toping";
+  String opponentReplied(String move) => 'Raqib javobi: $move.';
+  String youPlayed(String move) => "O'yinda siz: $move";
+  String playedInGame(String move) => "O'yinda: $move";
+  String repeatedMistake(int games) =>
+      "Bu pozitsiyada $games ta o'yinda adashgansiz.";
+  String get checking => 'Tekshirilmoqda...';
+  String get uncheckedTitle => "Yurishni tekshirib bo'lmadi";
+  String get uncheckedText =>
+      'Dvijok javob bermadi. Bu xato hisoblanmaydi: qayta urinib '
+      "ko'ring yoki javobni oching.";
+  String get correct => "To'g'ri!";
+  String get opponentThinking => 'Raqib javob beryapti...';
+  String get sameMistake => "Bu o'yindagi xatoning o'zi";
+  String get notGoodMove => 'Bu yurish yaxshi emas';
+  String get strongerExists => 'Bundan kuchliroq yurish bor.';
+  String get rightAnswer => "To'g'ri javob";
+  String get alsoGood => 'Bu ham yaxshi yurish!';
+  String get foundMate => 'Mat! Barakalla!';
+  String get foundBest => 'Barakalla, topdingiz!';
+  String strongest(String move) => 'Eng kuchlisi: $move.';
+  String get youWhite => 'Siz oqlarda';
+  String get youBlack => 'Siz qoralarda';
+  String opponent(String name) => 'raqib $name';
+  String get hint => 'Maslahat';
+  String get mateHere => 'Bu yerda mat bor!';
+  String get showAnswer => "Javobni ko'rsat";
+  String get showContinuation => "Davomini ko'rsat";
+  String get next => 'Keyingi';
+  String get finishSession => 'Yakunlash';
+  String get removeExercise => 'Bu mashq kerak emas';
+  String get removeExerciseTitle => 'Mashq olib tashlansinmi?';
+  String get removeExerciseText =>
+      'U boshqa chiqmaydi. Keyin mashqlar tugagan sahifadan '
+      'qaytarishingiz mumkin.';
+  String get remove => 'Olib tashlash';
+}

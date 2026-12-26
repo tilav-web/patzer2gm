@@ -1,6 +1,8 @@
 import 'package:analysis_core/analysis_core.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/strings.dart';
+
 import 'glyph_badge.dart';
 
 /// Ikkala tomonning aniqligi va xatolari soni.
@@ -41,7 +43,11 @@ class AnalysisSummary extends StatelessWidget {
         TableRow(
           children: [
             const SizedBox.shrink(),
-            Text('Aniqlik', style: header, textAlign: TextAlign.center),
+            Text(
+              context.strings.accuracy,
+              style: header,
+              textAlign: TextAlign.center,
+            ),
             for (final glyph in _shown)
               Padding(
                 padding: const EdgeInsets.only(bottom: 2),
@@ -49,8 +55,8 @@ class AnalysisSummary extends StatelessWidget {
               ),
           ],
         ),
-        row('Oq', summary.white),
-        row('Qora', summary.black),
+        row(context.strings.white, summary.white),
+        row(context.strings.black, summary.black),
       ],
     );
   }

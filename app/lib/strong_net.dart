@@ -15,6 +15,28 @@ enum StrongNetState {
   ready,
 }
 
+sealed class StrongNetError {
+  const StrongNetError();
+}
+
+/// Qurilmada joy yetmaydi, baytlarda.
+class NoSpaceError extends StrongNetError {
+  const NoSpaceError({required this.needed, required this.free});
+
+  final int needed;
+  final int free;
+}
+
+/// Faylni yozib bo'lmadi.
+class NotSavedError extends StrongNetError {
+  const NotSavedError();
+}
+
+/// Tarmoq uzildi yoki fayl buzilgan.
+class DownloadError extends StrongNetError {
+  const DownloadError();
+}
+
 /// Telefondagi kuchli dvijok uchun Stockfish neyron tarmog'i.
 ///
 /// Uzilgan yuklash qolgan joyidan davom etadi, tayyor fayl esa SHA-256
@@ -60,7 +82,7 @@ class StrongNet extends ChangeNotifier {
 
   StrongNetState _state = StrongNetState.unsupported;
   int _received = 0;
-  String? _error;
+  StrongNetError? _error;
   bool _cancelled = false;
 
   StrongNetState get state => _state;
@@ -68,7 +90,7 @@ class StrongNet extends ChangeNotifier {
 
   /// Yuklangan qism, 0..1. Uzilgan yuklashdan qolgani ham hisobga olinadi.
   double get progress => _received / size;
-  String? get error => _error;
+  StrongNetError? get error => _error;
   String get path => _file.path;
 
   File get _file => File('${directory!.path}/$_name');
@@ -93,9 +115,7 @@ class StrongNet extends ChangeNotifier {
     // Yuklangandan keyin ham telefonda joy qolsin.
     final needed = size - _received + lowStorageBytes;
     if (freeBytes != null && freeBytes < needed) {
-      _error =
-          'Joy yetarli emas: ${formatBytes(needed)} kerak, '
-          "${formatBytes(freeBytes)} bo'sh.";
+      _error = NoSpaceError(needed: needed, free: freeBytes);
       notifyListeners();
       return false;
     }
@@ -108,9 +128,9 @@ class StrongNet extends ChangeNotifier {
       if (_received != size) await _fetchFromAny();
       if (!_cancelled) await _verify();
     } on FileSystemException {
-      _error = "Faylni saqlab bo'lmadi. Bo'sh joyni tekshiring.";
+      _error = const NotSavedError();
     } on Exception {
-      _error = "Yuklab bo'lmadi. Internetni tekshirib, davom ettiring.";
+      _error = const DownloadError();
     }
     await refresh();
     return isReady;

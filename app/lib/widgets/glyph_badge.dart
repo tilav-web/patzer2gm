@@ -1,6 +1,8 @@
 import 'package:analysis_core/analysis_core.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/strings.dart';
+
 Color glyphColor(MoveGlyph glyph) => switch (glyph) {
   MoveGlyph.brilliant => const Color(0xFF00796B),
   MoveGlyph.great => const Color(0xFF1565C0),
@@ -44,7 +46,7 @@ class GlyphBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final icon = _glyphIcon(glyph);
     return Tooltip(
-      message: glyph.title,
+      message: context.strings.coach.glyphTitle(glyph),
       child: Container(
         width: size,
         height: size,

@@ -14,7 +14,8 @@ void main() {
   const quick = Duration(milliseconds: 100), deep = Duration(seconds: 3);
 
   List<Object?> view(GameAnalysis a) => [
-    for (final r in a.reviews) [r?.glyph, r?.explanation, r?.bestLine],
+    for (final r in a.reviews)
+      [r?.glyph, r?.reason?.kind, r?.lostPercent, r?.bestLine],
     a.summary!.toJson(),
   ];
 

@@ -199,7 +199,8 @@ void main() {
     final json = jsonDecode(jsonEncode(exercise)) as Map<String, dynamic>;
     final restored = Exercise.tryParse(json)!;
     expect(restored.toJson(), exercise.toJson());
-    expect(restored.review.explanation, exercise.review.explanation);
+    expect(restored.review.bestLine, exercise.review.bestLine);
+    expect(restored.review.reason!.kind, exercise.review.reason!.kind);
     expect(Exercise.tryParse({...json, 'fen': 'x'}), isNull);
     expect(Exercise.tryParse({...json, 'playedMove': 'a1a8'}), isNull);
     expect(Exercise.tryParse({...json, 'before': <Object?>[]}), isNull);

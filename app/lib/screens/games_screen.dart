@@ -2,8 +2,9 @@ import 'package:analysis_core/analysis_core.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/strings.dart';
+
 import '../app_services.dart';
-import '../formatting.dart';
 import '../theme.dart';
 import '../training_controller.dart';
 import '../widgets/brand_mark.dart';
@@ -59,13 +60,13 @@ class _GamesScreenState extends State<GamesScreen> {
     if (!mounted) return;
     final accepted = await confirm(
       context,
-      title: '${widget.user.username} profilidan chiqilsinmi?',
-      text:
-          "Shu profilning qurilmadagi barcha ma'lumoti o'chadi: $analyses ta "
-          "tahlil, ${store.exercises.length} ta mashq va "
-          "${store.favorites.length} ta sevimli o'yin. Lichess'dagi "
-          "o'yinlaringiz o'z joyida qoladi.",
-      action: 'Chiqish va tozalash',
+      title: context.strings.logOutTitle(widget.user.username),
+      text: context.strings.logOutText(
+        analyses: analyses,
+        exercises: store.exercises.length,
+        favorites: store.favorites.length,
+      ),
+      action: context.strings.logOutAction,
     );
     if (!accepted) return;
     await store.logOut();
@@ -119,7 +120,7 @@ class _GamesScreenState extends State<GamesScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _error = errorText(e);
+        _error = context.strings.networkError(e);
         _loading = false;
       });
     }
@@ -200,12 +201,12 @@ class _GamesScreenState extends State<GamesScreen> {
     builder: (context, _) {
       final count = widget.services.store.favorites.length;
       final label = wide
-          ? 'Sevimlilar${count == 0 ? '' : ' ($count)'}'
+          ? context.strings.favorites(count)
           : count == 0
           ? ''
           : '$count';
       return Tooltip(
-        message: "Sevimli o'yinlar",
+        message: context.strings.favoriteGames,
         child: FilledButton(
           style: FilledButton.styleFrom(
             backgroundColor: const Color(0xFF1C4C3A),
@@ -232,7 +233,7 @@ class _GamesScreenState extends State<GamesScreen> {
 
   Widget _buildProfileMenu() {
     return PopupMenuButton<VoidCallback>(
-      tooltip: 'Profil menyusi',
+      tooltip: context.strings.profileMenu,
       position: PopupMenuPosition.under,
       borderRadius: BorderRadius.circular(14),
       onSelected: (action) => action(),
@@ -249,16 +250,19 @@ class _GamesScreenState extends State<GamesScreen> {
         PopupMenuItem(
           value: () =>
               _open(HomeScreen(services: widget.services, adding: true)),
-          child: const _MenuRow(Icon(Icons.person_add_alt), "Profil qo'shish"),
+          child: _MenuRow(
+            const Icon(Icons.person_add_alt),
+            context.strings.addProfile,
+          ),
         ),
         const PopupMenuDivider(),
         PopupMenuItem(
           value: () => _open(StorageScreen(services: widget.services)),
-          child: const _MenuRow(Icon(Icons.storage), 'Xotira'),
+          child: _MenuRow(const Icon(Icons.storage), context.strings.storage),
         ),
         PopupMenuItem(
           value: _logOut,
-          child: const _MenuRow(Icon(Icons.logout), 'Profildan chiqish'),
+          child: _MenuRow(const Icon(Icons.logout), context.strings.logOut),
         ),
       ],
       child: ConstrainedBox(
@@ -294,7 +298,7 @@ class _GamesScreenState extends State<GamesScreen> {
                   ),
                   if (_gameCount > 0)
                     Text(
-                      "Jami: $_gameCount ta o'yin",
+                      context.strings.totalGames(_gameCount),
                       style: const TextStyle(color: creamMuted, fontSize: 14),
                     ),
                 ],
@@ -315,7 +319,7 @@ class _GamesScreenState extends State<GamesScreen> {
           const SizedBox(height: 8),
           OutlinedButton(
             onPressed: _loadMore,
-            child: const Text('Qayta urinish'),
+            child: Text(context.strings.tryAgain),
           ),
         ],
       );
@@ -329,7 +333,9 @@ class _GamesScreenState extends State<GamesScreen> {
       child = const CircularProgressIndicator();
     } else {
       child = Text(
-        _games.isEmpty ? "O'yinlar yo'q." : "Barcha o'yinlar yuklandi.",
+        _games.isEmpty
+            ? context.strings.noGames
+            : context.strings.allGamesLoaded,
       );
     }
     return Padding(
@@ -354,7 +360,7 @@ class _MenuRow extends StatelessWidget {
       Flexible(child: Text(text, overflow: TextOverflow.ellipsis)),
       if (selected) ...[
         const SizedBox(width: 8),
-        const Icon(Icons.check, size: 20, semanticLabel: 'Ochiq profil'),
+        Icon(Icons.check, size: 20, semanticLabel: context.strings.openProfile),
       ],
     ],
   );

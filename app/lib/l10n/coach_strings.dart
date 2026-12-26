@@ -1,0 +1,124 @@
+import 'package:analysis_core/analysis_core.dart';
+import 'package:dartchess/dartchess.dart';
+
+/// Pozitsiyada kim ustun, foydalanuvchi nuqtayi nazaridan.
+enum Advantage {
+  winning,
+  better,
+  equal,
+  worse,
+  losing;
+
+  factory Advantage.of(Score score, Side side) =>
+      switch (winPercent(score, side)) {
+        >= 85 => winning,
+        >= 60 => better,
+        > 40 => equal,
+        > 15 => worse,
+        _ => losing,
+      };
+}
+
+/// Yurishda nima bo'lgani, tildan mustaqil.
+class MoveFacts {
+  const MoveFacts._({
+    required this.san,
+    this.piece,
+    this.to,
+    this.captured,
+    this.promotion,
+    this.castlesShort,
+    required this.isCheck,
+    required this.isCheckmate,
+  });
+
+  factory MoveFacts.of(Position before, Move played) {
+    final move = before.normalizeMove(played);
+    final (after, san) = before.makeSanUnchecked(move);
+    final from = move is NormalMove ? move.from : null;
+    final piece = from == null ? null : before.board.roleAt(from);
+    final target = before.board.pieceAt(move.to);
+    final castles = target != null && target.color == before.turn;
+    return MoveFacts._(
+      san: san,
+      piece: piece,
+      to: move.to,
+      captured: castles
+          ? null
+          : target?.role ??
+                // Yo'l-yo'lakay olish: piyoda bo'sh katakka qiyshiq yuradi.
+                (piece == Role.pawn && from!.file != move.to.file
+                    ? Role.pawn
+                    : null),
+      promotion: move is NormalMove ? move.promotion : null,
+      castlesShort: castles && from != null ? move.to > from : null,
+      isCheck: after.isCheck,
+      isCheckmate: after.isCheckmate,
+    );
+  }
+
+  final String san;
+
+  /// Doskaga qo'yilgan donada (crazyhouse) `null`.
+  final Role? piece;
+  final Square? to;
+  final Role? captured;
+  final Role? promotion;
+
+  /// Rokirovka bo'lmasa `null`.
+  final bool? castlesShort;
+  final bool isCheck;
+  final bool isCheckmate;
+}
+
+/// Boshlovchilar uchun oddiy tildagi izohlar. Har til o'z gapini o'zi tuzadi:
+/// kelishik va sonlar hamma joyda har xil.
+///
+/// "Siz" doim ilova foydalanuvchisi, "raqib" uning raqibi. `mine` yurishni
+/// foydalanuvchi qilganini bildiradi.
+abstract class CoachStrings {
+  const CoachStrings();
+
+  String glyphTitle(MoveGlyph glyph);
+
+  /// Belgining ma'nosi, belgilar izohi uchun.
+  String glyphMeaning(MoveGlyph glyph);
+  String advantage(Advantage advantage);
+
+  /// `Ot f3 ga yurdi, kisht`.
+  String move(MoveFacts facts);
+
+  /// Mashqda yuradigan dona haqida maslahat.
+  String pieceHint(Role role);
+
+  /// Yurish maqsadi.
+  String idea(MoveIdea idea, {required bool mine});
+
+  /// Oddiy izoh: nima bo'lgani.
+  String explanation(MoveReview review, GameStep step, {required bool mine});
+
+  /// To'liq izoh: shaxmat yozuvi va sonlar bilan. SAN topilmasa `null`.
+  String details(
+    MoveReview review,
+    GameStep step, {
+    required String? bestSan,
+    required String? replySan,
+  });
+
+  String describeMove(Position before, Move played) =>
+      move(MoveFacts.of(before, played));
+
+  /// [before] [step] yurishidan oldingi pozitsiya.
+  String fullExplanation(MoveReview review, Position before, GameStep step) =>
+      details(
+        review,
+        step,
+        bestSan: _san(before, review.bestMove),
+        replySan: _san(step.position, review.replyMove),
+      );
+
+  static String? _san(Position position, Move? move) =>
+      move == null || !position.isLegal(move)
+      ? null
+      : position.makeSanUnchecked(move).$2;
+}

@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/strings.dart';
+
 import '../app_services.dart';
 import '../screens/training_screen.dart';
 import '../theme.dart';
@@ -19,10 +21,10 @@ class TrainingCard extends StatelessWidget {
         final all = store.exercises;
         final due = store.dueExercises(DateTime.now()).length;
         final text = all.isEmpty
-            ? "O'yinni tahlil qiling, xatolaringiz shu yerda mashqqa aylanadi."
+            ? context.strings.trainingCardEmpty
             : due == 0
-            ? 'Bugungi mashqlar bajarildi.'
-            : '$due ta mashq tayyor';
+            ? context.strings.trainingCardDone
+            : context.strings.trainingCardDue(due);
         return Material(
           color: pine,
           borderRadius: BorderRadius.circular(18),
@@ -41,9 +43,9 @@ class TrainingCard extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
-                          'Xatolarim ustida mashq',
-                          style: TextStyle(
+                        Text(
+                          context.strings.training,
+                          style: const TextStyle(
                             color: cream,
                             fontSize: 18,
                             fontWeight: FontWeight.w800,

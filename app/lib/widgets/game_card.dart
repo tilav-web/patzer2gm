@@ -3,8 +3,9 @@ import 'package:chessground/chessground.dart';
 import 'package:dartchess/dartchess.dart' show Side;
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/strings.dart';
+
 import '../app_store.dart';
-import '../formatting.dart';
 import '../theme.dart';
 import 'confirm_dialog.dart';
 import 'favorite_button.dart';
@@ -92,6 +93,7 @@ class GameCard extends StatelessWidget {
 
   Widget _buildInfo(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    final strings = context.strings;
     final colors = Theme.of(context).colorScheme;
     final opponent = side == Side.white ? game.black : game.white;
     final muted = text.bodySmall?.copyWith(color: colors.onSurfaceVariant);
@@ -104,7 +106,7 @@ class GameCard extends StatelessWidget {
             Expanded(
               child: Text.rich(
                 TextSpan(
-                  text: playerName(opponent),
+                  text: strings.playerName(opponent),
                   children: [
                     if (opponent.rating case final rating?)
                       TextSpan(
@@ -133,11 +135,11 @@ class GameCard extends StatelessWidget {
               const SizedBox(height: 6),
               Text(
                 [
-                  speedName(game.speed),
+                  strings.speed(game.speed),
                   if (game.variant != 'standard') game.variant,
-                  if (!game.rated) 'reytingsiz',
-                  '${(game.moves.length + 1) ~/ 2} yurish',
-                  formatDay(game.createdAt),
+                  if (!game.rated) strings.unrated,
+                  strings.moveCount((game.moves.length + 1) ~/ 2),
+                  strings.day(game.createdAt),
                 ].join(' · '),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
@@ -172,18 +174,18 @@ class _Result extends StatelessWidget {
     final neutral = (colors.surfaceContainerHighest, colors.onSurface);
     final (result, (background, foreground)) = switch (game.winner) {
       null when game.status == 'aborted' || game.status == 'noStart' => (
-        "O'ynalmagan",
+        context.strings.notPlayed,
         neutral,
       ),
-      null => ('Durang', neutral),
+      null => (context.strings.drawn, neutral),
       final winner when winner == side.name => (
-        "G'alaba",
+        context.strings.won,
         dark
             ? (const Color(0xFF2F7D5B), Colors.white)
             : (const Color(0xFF1F6B4F), Colors.white),
       ),
       _ => (
-        "Mag'lubiyat",
+        context.strings.lost,
         dark
             ? (const Color(0xFF7A2E2A), Colors.white)
             : (const Color(0xFFF9DAD4), const Color(0xFF8C1D18)),
@@ -210,7 +212,7 @@ class _Result extends StatelessWidget {
           const SizedBox(width: 8),
           Expanded(
             child: Text(
-              statusName(game.status),
+              context.strings.gameStatus(game.status),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
@@ -233,14 +235,14 @@ class _NotAnalysed extends StatelessWidget {
         children: [
           Expanded(
             child: Text(
-              'Hali tahlil qilinmagan',
+              context.strings.notAnalysed,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(color: colors.onSurfaceVariant),
             ),
           ),
           Text(
-            'Tahlil qilish',
+            context.strings.analyse,
             style: TextStyle(
               color: colors.secondary,
               fontWeight: FontWeight.w700,
@@ -298,7 +300,7 @@ class _MyMoves extends StatelessWidget {
         ),
       ),
       PopupMenuButton<VoidCallback>(
-        tooltip: "O'yin menyusi",
+        tooltip: context.strings.gameMenu,
         icon: Icon(
           Icons.more_vert,
           color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -307,7 +309,7 @@ class _MyMoves extends StatelessWidget {
         itemBuilder: (_) => [
           PopupMenuItem(
             value: onClear,
-            child: const Text("Tahlilni o'chirish"),
+            child: Text(context.strings.clearAnalysis),
           ),
         ],
       ),
@@ -323,7 +325,7 @@ class _Accuracy extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Tooltip(
-    message: "O'yiningiz aniqligi",
+    message: context.strings.yourAccuracy,
     child: Row(
       children: [
         SizedBox.square(

@@ -3,8 +3,9 @@ import 'dart:math' as math;
 import 'package:analysis_core/analysis_core.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/strings.dart';
+
 import '../app_services.dart';
-import '../formatting.dart';
 import '../screens/game_screen.dart';
 import 'game_card.dart';
 
@@ -38,7 +39,7 @@ class GameList extends StatelessWidget {
   Widget build(BuildContext context) {
     final months = <String, List<LichessGame>>{};
     for (final game in games) {
-      (months[formatMonth(game.createdAt)] ??= []).add(game);
+      (months[context.strings.month(game.createdAt)] ??= []).add(game);
     }
     return LayoutBuilder(
       builder: (context, box) {

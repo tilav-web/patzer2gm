@@ -66,11 +66,11 @@ void main() {
       line(890, 'd1d3 e8e7'),
     ], line(-100, 'e6d5 e1e2 e8e7'));
     expect(r.glyph, MoveGlyph.blunder);
-    expect(r.explanation, contains('exd5 bilan farzinni oladi'));
-    expect(r.explanation, contains('9 birlik'));
     expect(r.reason!.kind, ReasonKind.pieceLost);
     expect(r.reason!.pieces, [Role.queen]);
     expect(r.reason!.material, 9);
+    expect(r.reason!.square, Square.d5);
+    expect(r.replyMove, Move.parse('e6d5'));
     expect(r.bestLine, startsWith('1. Qd4 Ke7'));
   });
 
@@ -82,10 +82,7 @@ void main() {
     expect(r.glyph, MoveGlyph.blunder);
     expect(r.reason!.kind, ReasonKind.fork);
     expect(r.reason!.pieces, containsAll([Role.king, Role.rook]));
-    expect(r.explanation, contains('Raqib Nc2+ bilan vilka qiladi'));
-    expect(r.explanation, contains('ruxni'));
-    expect(r.explanation, contains('shohni'));
-    expect(r.explanation, contains('5 birlik'));
+    expect(r.reason!.material, 5);
   });
 
   test("majburiy matni o'tkazib yuborish", () {
@@ -94,7 +91,8 @@ void main() {
       EngineLine(score: Score.cp(500), depth: 20, pv: ['a1a7']),
     ], line(500, 'h7h6 a2a8'));
     expect(r.glyph, MoveGlyph.miss);
-    expect(r.explanation, contains('Ra8# bilan 1 yurishda mat bor edi'));
+    expect((r.reason!.kind, r.reason!.mateIn), (ReasonKind.mateMissed, 1));
+    expect(r.bestMove, Move.parse('a1a8'));
   });
 
   test("eng yaxshi yurish xato deb belgilanmaydi, rokirovka ham taniladi", () {
@@ -145,7 +143,6 @@ void main() {
       expect(after(20).glyph, MoveGlyph.blunder);
       final missed = after(20, opponent: MoveGlyph.blunder);
       expect(missed.glyph, MoveGlyph.miss);
-      expect(missed.explanation, startsWith('Raqibning xatosidan'));
       // O'zi yutqazadigan holatga tushsa, bu oddiy qo'pol xato.
       expect(after(-300, opponent: MoveGlyph.blunder).glyph, MoveGlyph.blunder);
     });

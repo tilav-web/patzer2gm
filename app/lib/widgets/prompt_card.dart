@@ -1,7 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/strings.dart';
+
 import '../app_store.dart';
-import '../formatting.dart';
 import '../game_controller.dart';
 import 'strong_net_progress.dart';
 
@@ -16,40 +17,40 @@ class PromptCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = controller;
     final old = c.oldAnalyses;
+    final strings = context.strings;
     final (icon, title, text, action, skip) = switch (prompt) {
       AnalysisPrompt.lowBattery => (
         Icons.battery_alert,
-        'Zaryad kam: ${c.device.battery}%',
-        "Tahlil batareyani tez sarflaydi. Quvvatlagichga ulab, keyin davom "
-            'ettirgan yaxshi.',
+        strings.lowBatteryTitle(c.device.battery ?? 0),
+        strings.lowBatteryText,
         null,
-        'Baribir davom etish',
+        strings.continueAnyway,
       ),
       AnalysisPrompt.lowStorage => (
         Icons.sd_card_alert,
-        'Qurilmada joy kam: ${formatBytes(c.device.freeBytes ?? 0)} qoldi',
+        strings.lowStorageTitle(c.device.freeBytes ?? 0),
         old.isEmpty
-            ? 'Tahlil saqlanmay qolishi mumkin. Keraksiz fayllardan joy '
-                  "bo'shating."
-            : '${old.length} ta eski tahlilni tozalab, '
-                  "${formatBytes(old.fold(0, (sum, a) => sum + a.bytes))} bo'shatish "
-                  'mumkin. Oxirgi ${AppStore.recentCount} tasi va sevimlilar qoladi.',
+            ? strings.lowStorageText
+            : strings.lowStorageClean(
+                count: old.length,
+                bytes: old.fold(0, (sum, a) => sum + a.bytes),
+                kept: AppStore.recentCount,
+              ),
         old.isEmpty
             ? null
             : FilledButton.icon(
                 onPressed: c.cleanOldAndContinue,
                 icon: const Icon(Icons.cleaning_services_outlined),
-                label: const Text('Eskilarini tozalab, boshlash'),
+                label: Text(strings.cleanAndStart),
               ),
-        'Baribir boshlash',
+        strings.startAnyway,
       ),
       AnalysisPrompt.strongOffer => (
         Icons.memory,
-        'Kuchliroq dvijok kerakmi?',
-        'Nozik xatolarni aniqroq topadi. ${formatBytes(c.strongNet.size)} bir '
-            'marta yuklanadi, Wi-Fi tavsiya qilinadi.',
+        strings.strongOfferTitle,
+        strings.strongOfferText(c.strongNet.size),
         StrongNetProgress(net: c.strongNet, onDownload: c.downloadStrongNet),
-        'Hozirgisi bilan davom etish',
+        strings.continueWithCurrent,
       ),
     };
     final colors = Theme.of(context).colorScheme;
@@ -71,7 +72,7 @@ class PromptCard extends StatelessWidget {
                   ),
                 ),
                 IconButton(
-                  tooltip: 'Yopish',
+                  tooltip: strings.close,
                   onPressed: c.dismissPrompt,
                   icon: const Icon(Icons.close),
                 ),

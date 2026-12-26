@@ -4,7 +4,8 @@ import 'package:material_ui/material_ui.dart';
 
 import 'glyph_badge.dart';
 
-import '../plain_text.dart';
+import '../l10n/coach_strings.dart';
+import '../l10n/strings.dart';
 
 /// Foydalanuvchining yutish ehtimoli yurishlar bo'yicha. Bosilsa, shu yurishga o'tadi.
 class EvalChart extends StatefulWidget {
@@ -43,10 +44,14 @@ class _EvalChartState extends State<EvalChart> {
     final step = widget.steps[ply];
     final value = widget.analysis.scoreAt(ply);
     if (!widget.detailed) {
-      return value == null ? '...' : advantageText(value, widget.userSide);
+      return value == null
+          ? '...'
+          : context.strings.coach.advantage(
+              Advantage.of(value, widget.userSide),
+            );
     }
     final score = value?.text ?? '...';
-    if (step.san == null) return 'Boshlanish  $score';
+    if (step.san == null) return '${context.strings.gameStart}  $score';
     final number = widget.steps[ply - 1].position.fullmoves;
     final dots = step.mover == Side.white ? '.' : '...';
     final glyph = widget.analysis.reviews[ply]?.glyph.symbol ?? '';
@@ -77,7 +82,7 @@ class _EvalChartState extends State<EvalChart> {
           children: [
             Expanded(
               child: Text(
-                "O'yin qanday kechdi (tepa: siz yutyapsiz)",
+                context.strings.chartTitle,
                 style: theme.textTheme.labelSmall,
                 overflow: TextOverflow.ellipsis,
               ),

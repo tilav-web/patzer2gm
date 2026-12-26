@@ -28,6 +28,10 @@ Windows'da `%LOCALAPPDATA%\Patzer2GM`, telefonda ilovaning ichki papkasida:
 - `users/<id>/`: shu profilning tahlillari (`analyses/`), ro'yxat uchun xulosalari (`summaries/`), mashqlari (`training/`) va sevimlilari. Profildan chiqilganda o'chadi.
 - `engine/`: telefondagi kuchli dvijok tarmog'i (94 MB, foydalanuvchi so'rasa yuklanadi)
 
+## Matnlar va tillar
+
+Barcha matnlar `app/lib/l10n/` da: ekranlarniki `strings.dart`, yurishlar haqidagi gaplar `coach_strings_uz.dart`. `analysis_core` matn qaytarmaydi, faqat faktlarni beradi. Yangi til `implements Strings` va `extends CoachStrings` sinflari bilan qo'shiladi, yetishmagan matn kompilyatsiya xatosi bo'ladi.
+
 ## Testlar
 
 ```bash
@@ -35,4 +39,4 @@ cd packages/analysis_core && dart test
 cd app && flutter test
 ```
 
-iOS versiyasi Mac talab qiladi, shuning uchun u GitHub Actions'da yig'iladi (`.github/workflows/ci.yml`).
+iOS versiyasi Mac talab qiladi, shuning uchun u GitHub Actions'da yig'iladi. Hozircha o'chirilgan: `.github/workflows/ci.yml`.

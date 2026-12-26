@@ -103,10 +103,14 @@ class GameAnalyzer {
   int _bookPlies = 0;
 
   /// Birinchi chuqur tahlildan oldingi baholar va tavsiya qilingan yurishlar.
-  List<({MoveGlyph glyph, String? best})?>? _beforeDeep;
+  List<({MoveGlyph glyph, String? best, double lost})?>? _beforeDeep;
 
   /// Shundan ko'p yo'qotilgan (foiz punkti) yurish chuqurroq tekshiriladi.
-  static const _criticalLoss = 5.0;
+  /// Mayda noaniqliklar ham kirsa, vaqt ikki baravar ko'payadi.
+  static const _criticalLoss = 10.0;
+
+  /// Bundan kichik farq dvijok bahosining odatdagi tebranishi.
+  static const _clearDifference = 5.0;
 
   GameAnalysis get current => _snapshot(steps.length);
 
@@ -159,7 +163,11 @@ class GameAnalyzer {
       for (final review in _reviews)
         review == null
             ? null
-            : (glyph: review.glyph, best: review.bestMove?.uci),
+            : (
+                glyph: review.glyph,
+                best: review.bestMove?.uci,
+                lost: review.lostPercent,
+              ),
     ];
     final moves = [
       for (var i = 1; i < steps.length; i++)
@@ -210,8 +218,8 @@ class GameAnalyzer {
 
   /// Chuqur tahlil o'zgartirgan xulosalar. Hali qilinmagan bo'lsa `null`.
   ///
-  /// Faqat xatolarga tegishlilari: "a'lo" bilan "yaxshi" farqi hisobga
-  /// olinmaydi.
+  /// Faqat jiddiy xatolarga tegishli, sezilarli o'zgarishlar: chegaradagi
+  /// "noaniqlik" goh "yaxshi", goh "xato" bo'lib turadi.
   List<ReviewChange>? get deepChanges {
     final before = _beforeDeep;
     if (before == null) return null;
@@ -219,12 +227,25 @@ class GameAnalyzer {
     for (var i = 1; i < steps.length; i++) {
       final old = before[i], now = _reviews[i];
       if (old == null || now == null) continue;
-      if (!old.glyph.isError && !now.glyph.isError) continue;
-      if (old.glyph == now.glyph && old.best == now.bestMove?.uci) continue;
+      final wasSerious = _isSerious(old.glyph),
+          isSerious = _isSerious(now.glyph);
+      final regraded =
+          old.glyph != now.glyph &&
+          (old.lost - now.lostPercent).abs() >= _clearDifference;
+      final sameBest = old.best == now.bestMove?.uci;
+      if (!(regraded && (wasSerious || isSerious)) &&
+          !(wasSerious && isSerious && !sameBest)) {
+        continue;
+      }
       changes.add(ReviewChange(ply: i, before: old.glyph, after: now.glyph));
     }
     return changes;
   }
+
+  static bool _isSerious(MoveGlyph glyph) => switch (glyph) {
+    MoveGlyph.miss || MoveGlyph.mistake || MoveGlyph.blunder => true,
+    _ => false,
+  };
 
   /// Saqlash uchun: faqat dvijok natijalari. Yurish baholari ulardan qayta
   /// hisoblanadi, shuning uchun qoidalar o'zgarsa ham saqlangani yaroqli.
@@ -243,7 +264,7 @@ class GameAnalyzer {
     if (_beforeDeep case final before?)
       'beforeDeep': [
         for (final review in before)
-          review == null ? null : [review.glyph.name, review.best],
+          review == null ? null : [review.glyph.name, review.best, review.lost],
       ],
   };
 
@@ -266,9 +287,9 @@ class GameAnalyzer {
       _beforeDeep = [
         for (final review in before)
           switch (review) {
-            [final String glyph, final String? best]
+            [final String glyph, final String? best, final num lost]
                 when glyphs.containsKey(glyph) =>
-              (glyph: glyphs[glyph]!, best: best),
+              (glyph: glyphs[glyph]!, best: best, lost: lost.toDouble()),
             _ => null,
           },
       ];

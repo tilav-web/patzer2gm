@@ -21,6 +21,7 @@ import 'package:patzer2gm/screens/training_screen.dart';
 import 'package:patzer2gm/theme.dart';
 import 'package:patzer2gm/widgets/coach_card.dart';
 import 'package:patzer2gm/widgets/eval_chart.dart';
+import 'package:patzer2gm/widgets/game_card.dart';
 import 'package:patzer2gm/widgets/game_window.dart';
 import 'package:patzer2gm/widgets/glyph_badge.dart';
 import 'package:patzer2gm/widgets/move_list.dart';
@@ -1183,6 +1184,19 @@ void main() {
     await tester.tap(find.text('Mashq qilish (1)'));
     await tester.pumpAndSettle();
     expect(find.byType(Chessboard), findsOneWidget);
+  });
+
+  testWidgets("debyut statistikasi va o'yinlari", (tester) async {
+    await _openGames(tester, _FakeLichess());
+    await tester.tap(find.text('Statistika'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Debyutlar'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining("Oxirgi 70 ta o'yin"), findsOneWidget);
+    await tester.tap(find.text('Barnes Opening').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Barnes Opening'), findsOneWidget);
+    expect(find.byType(GameCard), findsWidgets);
   });
 
   testWidgets("oxirgi o'yinlar va mag'lubiyatlar", (tester) async {

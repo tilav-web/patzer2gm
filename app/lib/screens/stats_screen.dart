@@ -1,37 +1,70 @@
 import 'dart:math' as math;
 
 import 'package:analysis_core/analysis_core.dart';
+import 'package:dartchess/dartchess.dart' show Side;
 import 'package:material_ui/material_ui.dart';
 
 import '../app_services.dart';
+import '../game_analysis.dart';
 import '../l10n/strings.dart';
 import '../theme.dart';
 import '../widgets/mistake_charts.dart';
+import '../widgets/opening_list.dart';
+import 'opening_games_screen.dart';
 import 'training_screen.dart';
 
-/// Tahlil qilingan o'yinlardagi xatolar: qaysi turi ko'p va qachon.
+/// Ikki bo'lim: tahlil qilingan o'yinlardagi xatolar va o'ynalgan debyutlar.
 ///
 /// Yangi o'yinlarni tahlil qilish tanlansa, `true` bilan yopiladi.
 class StatsScreen extends StatelessWidget {
-  const StatsScreen({super.key, required this.services});
+  const StatsScreen({
+    super.key,
+    required this.services,
+    required this.user,
+    required this.recentGames,
+  });
 
   /// Bundan kam yurishda xatolar ulushi tasodifiy bo'ladi.
   static const _minPhaseMoves = 30;
 
   final AppServices services;
+  final ChessProfile user;
+
+  /// Debyutlar uchun oxirgi o'yinlar. Yuklab bo'lmasa, borini beradi.
+  final Future<List<ChessGame>> Function() recentGames;
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(context.strings.stats)),
-    body: SafeArea(
-      child: ListenableBuilder(
-        listenable: services.store,
-        builder: (context, _) {
-          final stats = services.store.stats;
-          return stats.games.isEmpty
-              ? _buildEmpty(context)
-              : _buildStats(context, stats);
-        },
+  Widget build(BuildContext context) => DefaultTabController(
+    length: 2,
+    child: Scaffold(
+      appBar: AppBar(
+        title: Text(context.strings.statsTileTitle),
+        bottom: TabBar(
+          labelColor: gold,
+          unselectedLabelColor: creamMuted,
+          indicatorColor: gold,
+          dividerColor: Colors.transparent,
+          tabs: [
+            Tab(text: context.strings.mistakesTab),
+            Tab(text: context.strings.openingsTab),
+          ],
+        ),
+      ),
+      body: SafeArea(
+        child: TabBarView(
+          children: [
+            ListenableBuilder(
+              listenable: services.store,
+              builder: (context, _) {
+                final stats = services.store.stats;
+                return stats.games.isEmpty
+                    ? _buildEmpty(context)
+                    : _buildStats(context, stats);
+              },
+            ),
+            _Openings(services: services, user: user, recentGames: recentGames),
+          ],
+        ),
       ),
     ),
   );
@@ -322,6 +355,102 @@ class StatsScreen extends StatelessWidget {
             ),
         ],
       ),
+    );
+  }
+}
+
+class _Openings extends StatefulWidget {
+  const _Openings({
+    required this.services,
+    required this.user,
+    required this.recentGames,
+  });
+
+  final AppServices services;
+  final ChessProfile user;
+  final Future<List<ChessGame>> Function() recentGames;
+
+  @override
+  State<_Openings> createState() => _OpeningsState();
+}
+
+class _OpeningsState extends State<_Openings>
+    with AutomaticKeepAliveClientMixin {
+  OpeningStats? _stats;
+
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final names = await loadOpeningNames();
+    final games = await widget.recentGames();
+    if (!mounted) return;
+    setState(
+      () => _stats = OpeningStats(
+        games: games,
+        sideOf: (game) => game.sideOf(widget.user.username),
+        names: names,
+        analysed: widget.services.store.stats,
+      ),
+    );
+  }
+
+  void _open(OpeningRecord record) => Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => OpeningGamesScreen(
+        services: widget.services,
+        user: widget.user,
+        record: record,
+      ),
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    final strings = context.strings;
+    final stats = _stats;
+    if (stats == null) return const Center(child: CircularProgressIndicator());
+    if (stats.games == 0) return Center(child: Text(strings.noOpeningsTitle));
+    final lists = [
+      for (final side in Side.values)
+        OpeningList(side: side, records: stats.of(side), onSelect: _open),
+    ];
+    return LayoutBuilder(
+      builder: (context, box) {
+        final wide = box.maxWidth >= wideBreakpoint;
+        return SingleChildScrollView(
+          padding: const EdgeInsets.all(16),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: wide ? 1100 : 640),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: 12,
+                children: [
+                  Text(strings.openingsBasis(stats.games)),
+                  if (wide)
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      spacing: 12,
+                      children: [
+                        for (final list in lists) Expanded(child: list),
+                      ],
+                    )
+                  else
+                    ...lists,
+                ],
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 }

@@ -626,7 +626,6 @@ class Strings {
   static String _decimal(double value) =>
       value.toStringAsFixed(1).replaceFirst('.', ',').replaceFirst(',0', '');
 
-  String get stats => 'Xatolar statistikasi';
   String get statsTileTitle => 'Statistika';
   String statsTile(int games) =>
       games == 0 ? "Hali bo'sh" : "$games ta o'yin asosida";
@@ -665,6 +664,27 @@ class Strings {
     GamePhase.middlegame => "O'yin o'rtasi",
     GamePhase.endgame => 'Oxirgi qismi',
   };
+  String get mistakesTab => 'Xatolar';
+  String get openingsTab => 'Debyutlar';
+  String openingsAs(Side side) =>
+      side == Side.white ? 'Oqlar bilan' : 'Qoralar bilan';
+  String openingsBasis(int games) =>
+      "Oxirgi $games ta o'yiningizdagi debyutlar. O'yinlarini ko'rish uchun "
+      'bosing.';
+  String get noOpeningsTitle => "Debyutlar topilmadi";
+  String openingResults({
+    required int wins,
+    required int draws,
+    required int losses,
+  }) => [
+    if (wins > 0) "$wins ta g'alaba",
+    if (draws > 0) '$draws ta durang',
+    if (losses > 0) "$losses ta mag'lubiyat",
+  ].join(' · ');
+  String openingDetails(double? accuracy, int? firstMistake) => [
+    if (accuracy != null) 'aniqlik ${percent(accuracy)}',
+    if (firstMistake != null) 'birinchi xato odatda $firstMistake-yurishda',
+  ].join(' · ');
   String get littleData => "ma'lumot kam";
   String get mistakesByGame => "O'yinma-o'yin xatolar";
   String gameStats(DateTime date, int mistakes, double? accuracy) => [

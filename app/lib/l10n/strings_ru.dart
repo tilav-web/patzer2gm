@@ -916,8 +916,6 @@ class RuStrings implements Strings {
       value.toStringAsFixed(1).replaceFirst('.', ',').replaceFirst(',0', '');
 
   @override
-  String get stats => 'Статистика ошибок';
-  @override
   String get statsTileTitle => 'Статистика';
   @override
   String statsTile(int games) => games == 0
@@ -984,6 +982,33 @@ class RuStrings implements Strings {
     GamePhase.middlegame => 'Середина',
     GamePhase.endgame => 'Окончание',
   };
+  @override
+  String get mistakesTab => 'Ошибки';
+  @override
+  String get openingsTab => 'Дебюты';
+  @override
+  String openingsAs(Side side) => side == Side.white ? 'Белыми' : 'Чёрными';
+  @override
+  String openingsBasis(int games) =>
+      'Дебюты в ваших последних партиях ($games). Нажмите, чтобы увидеть '
+      'партии.';
+  @override
+  String get noOpeningsTitle => 'Дебюты не найдены';
+  @override
+  String openingResults({
+    required int wins,
+    required int draws,
+    required int losses,
+  }) => [
+    if (wins > 0) ruCount(wins, 'победа', 'победы', 'побед'),
+    if (draws > 0) ruCount(draws, 'ничья', 'ничьи', 'ничьих'),
+    if (losses > 0) ruCount(losses, 'поражение', 'поражения', 'поражений'),
+  ].join(' · ');
+  @override
+  String openingDetails(double? accuracy, int? firstMistake) => [
+    if (accuracy != null) 'точность ${percent(accuracy)}',
+    if (firstMistake != null) 'первая ошибка обычно на $firstMistake-м ходу',
+  ].join(' · ');
   @override
   String get littleData => 'мало данных';
   @override

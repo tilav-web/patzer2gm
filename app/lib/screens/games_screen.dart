@@ -40,6 +40,9 @@ class _GamesScreenState extends State<GamesScreen> {
   /// Mos o'yin uchramasa, so'ramasdan ko'pi bilan shuncha sahifa ko'riladi.
   static const _searchPages = 5;
 
+  /// Debyut statistikasi shuncha o'yindan yasaladi.
+  static const _statsGames = 100;
+
   final _games = <ChessGame>[];
   final _ids = <String>{};
   late final _batch = BatchAnalysis(
@@ -224,12 +227,25 @@ class _GamesScreenState extends State<GamesScreen> {
   Future<void> _openStats() async {
     final analyse = await Navigator.of(context).push(
       MaterialPageRoute<bool>(
-        builder: (_) => StatsScreen(services: widget.services),
+        builder: (_) => StatsScreen(
+          services: widget.services,
+          user: widget.user,
+          recentGames: _recentGames,
+        ),
       ),
     );
     if (analyse == true && mounted && _batch.state == BatchState.idle) {
       await _startBatch();
     }
+  }
+
+  /// Oxirgi o'yinlar, yetmasa keyingi sahifalar yuklanadi.
+  Future<List<ChessGame>> _recentGames() async {
+    while (mounted && _games.length < _statsGames && _hasMore) {
+      await _loadMore();
+      if (_error != null) break;
+    }
+    return _games.take(_statsGames).toList();
   }
 
   Future<void> _startBatch() async {

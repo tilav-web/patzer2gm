@@ -44,10 +44,21 @@ const criticalBattery = 5;
 /// Bir necha daqiqalik tahlil uchun, shuning uchun ertaroq.
 const lowBattery = 15;
 
-Future<Set<String>> loadOpeningBook() async {
+/// Nazariyadagi pozitsiyalar kaliti.
+Future<Set<String>> loadOpeningBook() async => {
+  for (final line in await _bookLines()) line.split('\t').first,
+};
+
+/// Nomli pozitsiyalar: kaliti va debyut nomi.
+Future<Map<String, String>> loadOpeningNames() async => {
+  for (final line in await _bookLines())
+    if (line.split('\t') case [final key, final name]) key: name,
+};
+
+Future<List<String>> _bookLines() async {
   final data = await rootBundle.load('assets/opening_book.txt');
-  final text = ascii.decode(Uint8List.sublistView(data));
-  return const LineSplitter().convert(text).toSet();
+  final text = utf8.decode(Uint8List.sublistView(data));
+  return const LineSplitter().convert(text);
 }
 
 /// Tahlilni, to'liq bo'lsa mashqlari va statistikasi bilan birga saqlaydi.

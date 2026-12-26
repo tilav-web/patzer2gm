@@ -49,11 +49,11 @@ class GameController extends ChangeNotifier {
 
   static const _deepComputer = DeepTime(
     critical: Duration(seconds: 10),
-    rest: Duration(milliseconds: 1500),
+    rest: Duration(seconds: 1),
   );
   static const _deepPhone = DeepTime(
     critical: Duration(seconds: 5),
-    rest: Duration(milliseconds: 1500),
+    rest: Duration(seconds: 1),
   );
 
   /// Uzoqroq: yengil dvijok natijalari kuchlisi bilan almashtiriladi.

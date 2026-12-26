@@ -881,8 +881,6 @@ class EnStrings implements Strings {
       value.toStringAsFixed(1).replaceFirst('.0', '');
 
   @override
-  String get stats => 'Mistake statistics';
-  @override
   String get statsTileTitle => 'Statistics';
   @override
   String statsTile(int games) =>
@@ -945,6 +943,34 @@ class EnStrings implements Strings {
     GamePhase.middlegame => 'Middlegame',
     GamePhase.endgame => 'Endgame',
   };
+  @override
+  String get mistakesTab => 'Mistakes';
+  @override
+  String get openingsTab => 'Openings';
+  @override
+  String openingsAs(Side side) =>
+      side == Side.white ? 'With White' : 'With Black';
+  @override
+  String openingsBasis(int games) =>
+      'Openings in your last ${enCount(games, 'game')}. Tap one to see its '
+      'games.';
+  @override
+  String get noOpeningsTitle => 'No openings found';
+  @override
+  String openingResults({
+    required int wins,
+    required int draws,
+    required int losses,
+  }) => [
+    if (wins > 0) enCount(wins, 'win'),
+    if (draws > 0) enCount(draws, 'draw'),
+    if (losses > 0) enCount(losses, 'loss', 'losses'),
+  ].join(' · ');
+  @override
+  String openingDetails(double? accuracy, int? firstMistake) => [
+    if (accuracy != null) 'accuracy ${percent(accuracy)}',
+    if (firstMistake != null) 'first mistake usually on move $firstMistake',
+  ].join(' · ');
   @override
   String get littleData => 'little data';
   @override

@@ -8,6 +8,7 @@ import 'package:patzer2gm/video/video_encoder.dart';
 import 'package:patzer2gm/video/video_export.dart';
 import 'package:patzer2gm/video/video_painter.dart';
 import 'package:patzer2gm/video/video_script.dart';
+import 'package:patzer2gm/video/video_sound.dart';
 import 'package:patzer2gm/widgets/game_board.dart';
 
 class _FakeEncoder implements VideoEncoder {
@@ -16,6 +17,7 @@ class _FakeEncoder implements VideoEncoder {
   /// Shundan keng kadrni qabul qilmaydi.
   final int? failsAbove;
   final starts = <(int, int)>[];
+  final sounds = <int?>[];
   final repeats = <int>[];
   final sizes = <int>{};
   bool finished = false;
@@ -27,8 +29,10 @@ class _FakeEncoder implements VideoEncoder {
     required int width,
     required int height,
     required int fps,
+    Uint8List? sound,
   }) async {
     starts.add((width, height));
+    sounds.add(sound?.length);
     if (failsAbove case final limit? when width > limit) {
       throw Exception('katta');
     }
@@ -147,6 +151,45 @@ void main() {
     expect(target('h1h5'), Square.h5);
   });
 
+  test('tovushlar dona tekkan paytda chiqadi', () {
+    final script = VideoScript(
+      _moves(['e4', 'd5', 'exd5'], {3: MoveGlyph.great}),
+      main: 3,
+    );
+    final sounds = videoSounds(script);
+    expect(sounds.map((s) => s.$2), [
+      VideoSound.move,
+      VideoSound.move,
+      VideoSound.capture,
+      VideoSound.great,
+      VideoSound.outro,
+    ]);
+    final samples = renderSound(script).buffer.asInt16List();
+    expect(samples.length, script.frameCount * 1470);
+    int loudest(double from, double to) => samples
+        .sublist((from * soundRate).round(), (to * soundRate).round())
+        .fold(0, (a, b) => b.abs() > a ? b.abs() : a);
+    final landing = sounds.first.$1;
+    expect(loudest(0, landing - 0.01), 0);
+    expect(loudest(landing, landing + 0.05), greaterThan(5000));
+    expect(samples.every((s) => s.abs() < 32000), isTrue);
+    expect(samples.last, 0);
+
+    // Mat boshqa har qanday belgidan ustun, oddiy yurishda qo'shimcha yo'q.
+    expect(
+      videoSounds(VideoScript(_moves(mate, {4: MoveGlyph.brilliant})))
+          .map((s) => s.$2)
+          .skip(4),
+      [VideoSound.mate, VideoSound.outro],
+    );
+    expect(
+      videoSounds(
+        VideoScript(_moves(['Nf3', 'Nf6', 'g3', 'g6', 'Bg2', 'Bg7', 'O-O'])),
+      )[6].$2,
+      VideoSound.castle,
+    );
+  });
+
   test("tomoshabinga aytilgan g'oyada \"siz\" yo'q", () {
     const coach = Strings();
     for (final kind in IdeaKind.values) {
@@ -209,6 +252,8 @@ void main() {
       final encoder = _FakeEncoder(failsAbove: 720);
       await tester.runAsync(() => export(encoder));
       expect(encoder.starts, [(1080, 1080), (720, 720)]);
+      final bytes = scene.script.frameCount * 1470 * 2;
+      expect(encoder.sounds, [bytes, bytes]);
       expect(encoder.sizes, {720 * 720 * 4});
       expect(encoder.finished, isTrue);
     });

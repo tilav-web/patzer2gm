@@ -2,13 +2,18 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 
+import 'video_sound.dart';
+
 /// Kadrlardan MP4 (H.264) fayl yasaydi.
 abstract interface class VideoEncoder {
+  /// [sound]: bir kanalli 16 bitli PCM, soniyasiga [soundRate], uzunligi
+  /// videoga teng. `null` bo'lsa, video ovozsiz.
   Future<void> start(
     String path, {
     required int width,
     required int height,
     required int fps,
+    Uint8List? sound,
   });
 
   /// [rgba] kadri ketma-ket [repeat] marta.
@@ -34,11 +39,14 @@ class PlatformVideoEncoder implements VideoEncoder {
     required int width,
     required int height,
     required int fps,
+    Uint8List? sound,
   }) => _channel.invokeMethod<void>('start', {
     'path': path,
     'width': width,
     'height': height,
     'fps': fps,
+    'sound': sound,
+    'soundRate': soundRate,
   });
 
   @override

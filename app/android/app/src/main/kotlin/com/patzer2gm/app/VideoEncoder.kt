@@ -13,11 +13,13 @@ class VideoEncoder(
     private val width: Int,
     private val height: Int,
     private val fps: Int,
+    private val sound: SoundTrack?,
 ) {
     private val codec = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_VIDEO_AVC)
     private var muxer: MediaMuxer? = null
     private val info = MediaCodec.BufferInfo()
     private var track = -1
+    private var soundTrack = -1
     private var frames = 0L
     private val luma = ByteArray(width * height)
     private val blue = ByteArray(width * height / 4)
@@ -70,6 +72,7 @@ class VideoEncoder(
                 nextInput(), 0, 0, time(), MediaCodec.BUFFER_FLAG_END_OF_STREAM,
             )
             drain(true)
+            sound?.writeUntil(Long.MAX_VALUE, muxer!!, soundTrack)
             muxer?.stop()
         } finally {
             release()
@@ -105,11 +108,13 @@ class VideoEncoder(
                 index == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED -> {
                     val output = muxer!!
                     track = output.addTrack(codec.outputFormat)
+                    if (sound != null) soundTrack = output.addTrack(sound.format)
                     output.start()
                 }
                 index >= 0 -> {
                     val isConfig = info.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG != 0
                     if (!isConfig && info.size > 0) {
+                        sound?.writeUntil(info.presentationTimeUs, muxer!!, soundTrack)
                         muxer!!.writeSampleData(track, codec.getOutputBuffer(index)!!, info)
                     }
                     codec.releaseOutputBuffer(index, false)

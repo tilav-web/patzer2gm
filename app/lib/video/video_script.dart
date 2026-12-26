@@ -112,7 +112,7 @@ class VideoMoment {
 
 /// Yurishlar qachon boshlanib, qancha turishi.
 class VideoScript {
-  VideoScript._(this.shots, this.duration, this._outroStart);
+  VideoScript._(this.shots, this.duration, this.outroStart);
 
   /// [moves] ketma-ket yurishlar. [main] berilsa, faqat shu yurish
   /// ta'kidlanadi, aks holda eng muhimlari.
@@ -167,7 +167,9 @@ class VideoScript {
 
   final List<VideoShot> shots;
   final double duration;
-  final double _outroStart;
+
+  /// Yakuniy reklama boshlanishi.
+  final double outroStart;
 
   int get frameCount => (duration * fps).round();
 
@@ -183,11 +185,11 @@ class VideoScript {
   }
 
   VideoMoment at(double time) {
-    if (time >= _outroStart) {
+    if (time >= outroStart) {
       return VideoMoment(
         shot: shots.lastOrNull,
         held: settleTime,
-        outro: ((time - _outroStart) / _outroFade).clamp(0, 1),
+        outro: ((time - outroStart) / _outroFade).clamp(0, 1),
       );
     }
     final shot = shots.where((s) => s.start <= time).lastOrNull;

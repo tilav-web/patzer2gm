@@ -276,6 +276,8 @@ class Strings {
   String get videoVertical => 'Tik';
   String get videoSquare => 'Kvadrat';
   String get videoNames => "O'yinchilar ismi ko'rinsin";
+  String get videoWithSound => 'Tovush bilan';
+  String get videoSoundHint => 'Tayyor videoda eshitiladi';
   String videoFromTo(String from, String to) => '$from dan $to gacha';
   String videoLength(int seconds) => '$seconds soniya, MP4';
   String get videoCreate => 'Videoni yaratish';

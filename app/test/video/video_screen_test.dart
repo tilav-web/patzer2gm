@@ -26,6 +26,7 @@ class _FakeEncoder implements VideoEncoder {
     required int width,
     required int height,
     required int fps,
+    Uint8List? sound,
   }) async {
     paths.add(path);
     if (broken) throw Exception('buzuq');

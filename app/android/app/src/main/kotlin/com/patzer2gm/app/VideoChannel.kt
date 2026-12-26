@@ -53,6 +53,8 @@ class VideoChannel(private val activity: Activity, messenger: BinaryMessenger) {
                     call.argument<Int>("width")!!,
                     call.argument<Int>("height")!!,
                     call.argument<Int>("fps")!!,
+                    call.argument<ByteArray>("sound")
+                        ?.let { SoundTrack(it, call.argument<Int>("soundRate")!!) },
                 )
             }
             "frame" -> encoder!!.add(call.argument<ByteArray>("rgba")!!, call.argument<Int>("repeat")!!)

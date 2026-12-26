@@ -73,6 +73,7 @@ class _VideoScreenState extends State<VideoScreen>
   late RangeValues _range;
   VideoFormat _format = VideoFormat.vertical;
   bool _showsNames = true;
+  bool _withSound = true;
 
   double? _progress;
   bool _cancelled = false;
@@ -218,6 +219,7 @@ class _VideoScreenState extends State<VideoScreen>
           if (mounted) setState(() => _progress = progress);
         },
         isCancelled: () => _cancelled,
+        withSound: _withSound,
       );
     } on VideoCancelled {
       path = null;
@@ -419,6 +421,15 @@ class _VideoScreenState extends State<VideoScreen>
           value: _showsNames,
           onChanged: enabled
               ? (value) => _change(() => _showsNames = value)
+              : null,
+        ),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Text(strings.videoWithSound),
+          subtitle: Text(strings.videoSoundHint),
+          value: _withSound,
+          onChanged: enabled
+              ? (value) => _change(() => _withSound = value)
               : null,
         ),
         if (_scene case final scene?)

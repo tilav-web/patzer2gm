@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 import 'video_encoder.dart';
 import 'video_painter.dart';
 import 'video_script.dart';
+import 'video_sound.dart';
 
 /// Foydalanuvchi videoni bekor qildi.
 class VideoCancelled implements Exception {
@@ -19,13 +20,16 @@ Future<void> exportVideo({
   required String path,
   required void Function(double progress) onProgress,
   required bool Function() isCancelled,
+  bool withSound = true,
 }) async {
+  final sound = withSound ? renderSound(scene.script) : null;
   try {
     await encoder.start(
       path,
       width: format.width,
       height: format.height,
       fps: VideoScript.fps,
+      sound: sound,
     );
     await _write(scene, format, 1, encoder, onProgress, isCancelled);
   } on VideoCancelled {
@@ -41,6 +45,7 @@ Future<void> exportVideo({
         width: (format.width * scale).round(),
         height: (format.height * scale).round(),
         fps: VideoScript.fps,
+        sound: sound,
       );
       await _write(scene, format, scale, encoder, onProgress, isCancelled);
     } on Object {

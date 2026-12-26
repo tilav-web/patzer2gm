@@ -335,6 +335,22 @@ class AppStore extends ChangeNotifier {
     await _write('$_root/friends/$id', friend.toJson());
   }
 
+  /// Do'stning kuchini o'rganish yarmida qolgan bo'lsa, qilingan qismi.
+  Future<SavedStudy?> friendStudy(ChessProfile friend) async => _user == null
+      ? null
+      : SavedStudy.tryParse(
+          await _readJson('$_root/friend_studies/${friend.id}'),
+        );
+
+  /// O'rganish tugagan bo'lsa, [study] `null`.
+  Future<void> saveFriendStudy(ChessProfile friend, SavedStudy? study) async {
+    if (_user == null) return;
+    final name = '$_root/friend_studies/${friend.id}';
+    if (study == null) return _delete(name);
+    if (this.friend(friend.id) == null) return;
+    await _write(name, study.toJson());
+  }
+
   /// Do'stning o'yinlari va u bilan o'ynalganlar ham o'chadi.
   Future<void> removeFriend(ChessProfile friend) async {
     if (_user == null) return;
@@ -351,6 +367,7 @@ class AppStore extends ChangeNotifier {
     notifyListeners();
     await _delete('$root/friends/${friend.id}');
     await _delete('$root/friend_games/${friend.id}');
+    await _delete('$root/friend_studies/${friend.id}');
     if (played.isEmpty) return;
     await _writeGames('$root/coach_games', _coachGames);
     await deleteAnalyses(played);

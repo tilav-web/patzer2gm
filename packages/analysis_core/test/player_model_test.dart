@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:math';
 
 import 'package:analysis_core/analysis_core.dart';
@@ -266,6 +267,28 @@ void main() {
         expect(studied.phase, GamePhase.opening);
       }
       expect(engine.asked, greaterThanOrEqualTo(3));
+
+      // Diskdan qaytgani ham xuddi shu kuchni beradi.
+      final moves = [
+        for (var i = 0; i < study.length; i++)
+          (await study.examine(i, engine, Duration.zero))!,
+      ];
+      final saved = SavedStudy(studyId: study.id, next: 3, moves: moves);
+      final json = jsonDecode(jsonEncode(saved.toJson())) as Map;
+      final restored = SavedStudy.tryParse(json)!;
+      expect(restored.studyId, study.id);
+      final wanted = PlayerSkill.learn(moves).toJson();
+      final found = PlayerSkill.learn(restored.moves).toJson();
+      expect(found['phases'], wanted['phases']);
+      expect(found['kinds'], wanted['kinds']);
+      for (final (i, value) in (found['strength'] as List<double>).indexed) {
+        expect(value, closeTo((wanted['strength'] as List<double>)[i], 0.01));
+      }
+      expect(SavedStudy.tryParse({...json, 'next': 1}), isNull);
+      expect(
+        SkillStudy(username: 'Dost', games: [game(long)], size: 2).id,
+        isNot(study.id),
+      );
       expect(
         SkillStudy(username: 'Dost', games: [game(long)], size: 2).length,
         2,

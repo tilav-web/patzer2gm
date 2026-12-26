@@ -26,7 +26,10 @@ class NoGamesException implements Exception {
 /// Do'stlarning o'yinlarini yuklaydi va kuchini fonda o'rganadi.
 ///
 /// Bir do'stga bir necha daqiqa ketadi. Yarmida to'xtasa, keyingi safar
-/// boshidan boshlanadi.
+/// qolgan joyidan davom etadi.
+///
+/// Dvijok bitta oqimda ishlaydi: o'lchovda 8 oqim bilan o'rganilgani deyarli
+/// farq qilmadi, kompyuter esa jim, telefon salqin turadi.
 class FriendStudies extends ChangeNotifier {
   FriendStudies({
     required this.store,
@@ -43,6 +46,9 @@ class FriendStudies extends ChangeNotifier {
 
   /// Har pozitsiyaga. O'yinda ham xuddi shuncha: kuchi bir xil o'lchansin.
   static const moveTime = Duration(milliseconds: 200);
+
+  /// Shuncha yurishda bir marta (taxminan 5 soniyada) saqlanadi.
+  static const _saveEvery = 25;
 
   final AppStore store;
   final EngineHost engines;
@@ -174,8 +180,9 @@ class FriendStudies extends ChangeNotifier {
     _working = true;
     Future<void> release() => _holding?.future ?? Future.value();
     StudyState? result;
-    try {
-      while (_queue.isNotEmpty && result == null) {
+    var failedAt = -1.0;
+    while (_queue.isNotEmpty && result == null) {
+      try {
         final friend = store.friend(_queue.first);
         if (friend == null) {
           _queue.removeAt(0);
@@ -188,10 +195,15 @@ class FriendStudies extends ChangeNotifier {
           break;
         }
         await _learn(friend, release);
+        failedAt = -1;
+      } on Exception catch (e) {
+        debugPrint("Do'stni o'rganib bo'lmadi: $e");
+        // Telefon ilovani uxlatib qo'ysa, dvijok javobi kechikadi. Oldingi
+        // xatodan beri siljigan bo'lsa, yana urinib ko'riladi.
+        if (_progress <= failedAt) result = StudyState.failed;
+        failedAt = _progress;
+        await _closeEngine();
       }
-    } on Exception catch (e) {
-      debugPrint("Do'stni o'rganib bo'lmadi: $e");
-      result = StudyState.failed;
     }
     await _closeEngine();
     if (engines.background == release) engines.background = null;
@@ -208,8 +220,12 @@ class FriendStudies extends ChangeNotifier {
       friend.games,
       studyMoves,
     );
-    final studied = <StudiedMove>[];
-    var i = 0;
+    final saved = await store.friendStudy(friend.profile);
+    if (!isCurrent()) return;
+    final fits = saved != null && saved.studyId == study.id;
+    final studied = [if (fits) ...saved.moves];
+    var i = fits ? saved.next : 0;
+    _progress = study.length == 0 ? 0 : i / study.length;
     while (i < study.length) {
       while (engines.isBusy ||
           engines.background != null && engines.background != release) {
@@ -224,7 +240,7 @@ class FriendStudies extends ChangeNotifier {
       if (_engine == null) {
         engines.background = release;
         _holding = Completer();
-        _engine = await engines.openInBackground();
+        _engine = await engines.openInBackground(gentle: true);
         if (_engine == null) throw const EngineException("Dvijok yo'q");
         if (engines.isBusy) continue;
       }
@@ -234,11 +250,19 @@ class FriendStudies extends ChangeNotifier {
       }
       _progress = ++i / study.length;
       notifyListeners();
+      if (i % _saveEvery == 0 && isCurrent()) {
+        await store.saveFriendStudy(
+          friend.profile,
+          SavedStudy(studyId: study.id, next: i, moves: [...studied]),
+        );
+      }
     }
     final skill = await _conclude(studied);
     if (!isCurrent()) return;
     _queue.remove(id);
+    _progress = 0;
     await store.saveFriend(friend.withSkill(skill));
+    await store.saveFriendStudy(friend.profile, null);
   }
 
   // Alohida: boshqa oqimga faqat kerakli ma'lumot o'tsin.

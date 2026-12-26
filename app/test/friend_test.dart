@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:math';
 
 import 'package:analysis_core/analysis_core.dart';
@@ -77,9 +78,13 @@ class _Client extends SiteClient {
 
 /// Hamma yurishga baho beradi, birinchisi eng yaxshi.
 class _Engine implements ChessEngine {
-  _Engine(this.delay);
+  _Engine(this.delay, {this.gentle = false, this.failsAfter});
 
   final Duration delay;
+  final bool gentle;
+
+  /// Shuncha so'rovdan keyin javob bermay qo'yadi.
+  final int? failsAfter;
   int asked = 0;
   bool disposed = false;
 
@@ -91,6 +96,7 @@ class _Engine implements ChessEngine {
     required Duration moveTime,
     int multiPv = 2,
   }) async {
+    if (asked == failsAfter) throw const EngineException('Javob yo\'q');
     asked++;
     await Future<void>.delayed(delay);
     var position = Position.setupPosition(
@@ -124,11 +130,12 @@ AppServices _services({
   TextStorage? storage,
   DeviceStatus device = const DeviceStatus(),
   Duration delay = Duration.zero,
+  int? failsAfter,
 }) {
   final services = AppServices(
     clients: [client ?? _Client(const [])],
-    engineFactory: ({netPath}) async {
-      final engine = _Engine(delay);
+    engineFactory: ({netPath, gentle = false}) async {
+      final engine = _Engine(delay, gentle: gentle, failsAfter: failsAfter);
       engines?.add(engine);
       return engine;
     },
@@ -189,6 +196,7 @@ void main() {
       expect(skill.samples, 4);
       expect(services.friends.stateOf(added), isNull);
       await until(() => engines.single.disposed);
+      expect(engines.single.gentle, isTrue, reason: 'fonda bitta oqim');
       expect(services.engines.background, isNull);
 
       final again = AppStore(storage);
@@ -244,6 +252,77 @@ void main() {
       );
       services.friends.resume();
       await until(() => services.store.friend('dost')?.skill != null);
+    });
+
+    /// Har biri to'rttadan yurish beradi.
+    List<ChessGame> many() => [for (var i = 0; i < 15; i++) _game(_long)];
+
+    test("ilova yopilsa, qolgan joyidan davom etadi", () async {
+      final storage = MemoryStorage(), games = many();
+      final first = _services(
+        client: _Client(games),
+        storage: storage,
+        delay: const Duration(milliseconds: 5),
+      );
+      await first.store.logIn(_me);
+      final friend = await first.friends.fetch(_friend);
+      await until(() => first.friends.progressOf(friend) > 0.5);
+      // Ilova shu payt yopilsa, diskda qoladigani.
+      final disk = MemoryStorage();
+      for (final name in [
+        'profiles',
+        'users/men/friends/dost',
+        'users/men/friend_studies/dost',
+      ]) {
+        await disk.write(name, (await storage.read(name))!);
+      }
+      await until(() => first.friends.stateOf(friend) == null);
+      final saved = SavedStudy.tryParse(
+        jsonDecode((await disk.read('users/men/friend_studies/dost'))!),
+      )!;
+      expect(saved.next, greaterThanOrEqualTo(25));
+
+      final engines = <_Engine>[];
+      final second = _services(storage: disk, engines: engines);
+      await second.store.loadProfiles();
+      await second.friends.load();
+      await until(() => second.store.friend('dost')?.skill != null);
+      expect(second.store.friend('dost')!.skill!.samples, 60);
+      expect(engines.single.asked, lessThanOrEqualTo(2 * (60 - 25)));
+      await until(() => second.friends.stateOf(friend) == null);
+      expect(await disk.list('users/men/friend_studies'), isEmpty);
+    });
+
+    test("dvijok to'xtab qolsa, o'zi davom ettiradi", () async {
+      final engines = <_Engine>[];
+      final services = _services(
+        client: _Client(many()),
+        engines: engines,
+        failsAfter: 40,
+      );
+      await services.store.logIn(_me);
+      final friend = await services.friends.fetch(_friend);
+      await until(
+        () =>
+            services.store.friend('dost')?.skill != null ||
+            services.friends.stateOf(friend) == StudyState.failed,
+      );
+      expect(services.store.friend('dost')!.skill?.samples, 60);
+      expect(engines.length, greaterThan(1));
+      expect(engines.every((e) => e.disposed), isTrue);
+    });
+
+    test("dvijok umuman ishlamasa, qayta-qayta urinmaydi", () async {
+      final engines = <_Engine>[];
+      final services = _services(
+        client: _Client(many()),
+        engines: engines,
+        failsAfter: 0,
+      );
+      await services.store.logIn(_me);
+      final friend = await services.friends.fetch(_friend);
+      await until(() => services.friends.stateOf(friend) == StudyState.failed);
+      expect(engines, hasLength(2));
     });
 
     test("o'yini yo'q o'yinchi qo'shilmaydi", () async {

@@ -53,7 +53,8 @@ class EngineHost {
   }
 
   /// Fondagi ish uchun. Oldin [whenFree] kutiladi.
-  Future<ChessEngine?> openInBackground() => _create();
+  Future<ChessEngine?> openInBackground({bool gentle = false}) =>
+      _create(gentle: gentle);
 
   Future<void> whenFree() async {
     while (isBusy) {

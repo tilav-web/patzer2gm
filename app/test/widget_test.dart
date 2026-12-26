@@ -247,7 +247,7 @@ Future<Widget> _app(
         lichess.client,
         ChessComClient(httpClient: _chessCom),
       ],
-      engineFactory: ({netPath}) async => engine,
+      engineFactory: ({netPath, gentle = false}) async => engine,
       store: store,
       strongNet: StrongNet(
         directory: null,

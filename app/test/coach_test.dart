@@ -69,7 +69,7 @@ AppServices _services(List<ChessEngine?> engines) {
   var opened = 0;
   return AppServices(
     clients: [],
-    engineFactory: ({netPath}) async =>
+    engineFactory: ({netPath, gentle = false}) async =>
         engines[min(opened++, engines.length - 1)],
     store: AppStore(MemoryStorage()),
     strongNet: StrongNet(

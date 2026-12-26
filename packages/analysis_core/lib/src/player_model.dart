@@ -197,6 +197,82 @@ class StudiedMove {
   final ReasonKind? mistake;
 
   double get lost => options.lost[played];
+
+  /// O'rganishga yurishlarning o'zi kerak emas, faqat sonlari yoziladi.
+  Map<String, Object?> toJson() => {
+    'appeal': [for (final a in options.appeal) (a * 1000).round()],
+    'lost': [for (final l in options.lost) (l * 100).round()],
+    'played': played,
+    'phase': phase.name,
+    'mistake': ?mistake?.name,
+  };
+
+  /// [MoveOptions.moves] bo'sh qoladi. Buzilgan yozuv uchun `null`.
+  static StudiedMove? tryParse(Object? json) {
+    if (json case {
+      'appeal': final List<dynamic> appeal,
+      'lost': final List<dynamic> lost,
+      'played': final int played,
+      'phase': final String phase,
+    }) {
+      final found = GamePhase.values.asNameMap()[phase];
+      if (found == null ||
+          appeal.length != lost.length ||
+          played < 0 ||
+          played >= lost.length ||
+          !appeal.every((a) => a is int) ||
+          !lost.every((l) => l is int)) {
+        return null;
+      }
+      return StudiedMove(
+        options: MoveOptions._(
+          const [],
+          [for (final a in appeal) (a as int) / 1000],
+          [for (final l in lost) (l as int) / 100],
+        ),
+        played: played,
+        phase: found,
+        mistake: ReasonKind.values.asNameMap()[json['mistake']],
+      );
+    }
+    return null;
+  }
+}
+
+/// Yarmida qolgan [SkillStudy]: keyingi safar shu joyidan davom etadi.
+class SavedStudy {
+  const SavedStudy({
+    required this.studyId,
+    required this.next,
+    required this.moves,
+  });
+
+  /// [SkillStudy.id]. Mos kelmasa, bu boshqa yurishlar haqida.
+  final String studyId;
+
+  /// Navbatdagi yurish.
+  final int next;
+  final List<StudiedMove> moves;
+
+  Map<String, Object?> toJson() => {
+    'study': studyId,
+    'next': next,
+    'moves': [for (final move in moves) move.toJson()],
+  };
+
+  /// Buzilgan yozuv uchun `null`.
+  static SavedStudy? tryParse(Object? json) {
+    if (json case {
+      'study': final String studyId,
+      'next': final int next,
+      'moves': final List<dynamic> list,
+    }) {
+      final moves = [for (final move in list) ?StudiedMove.tryParse(move)];
+      if (moves.length != list.length || moves.length > next) return null;
+      return SavedStudy(studyId: studyId, next: next, moves: moves);
+    }
+    return null;
+  }
 }
 
 /// O'yinchi qanchalik kuchli va qayerda adashadi.
@@ -361,7 +437,7 @@ class SkillStudy {
       final side = game.sideOf(username);
       for (var i = _firstPly; i < steps.length; i++) {
         if (steps[i].mover == side && _hasChoice(steps[i - 1].position)) {
-          _samples.add((steps: steps, ply: i));
+          _samples.add((game: game.id, steps: steps, ply: i));
         }
       }
     }
@@ -381,9 +457,21 @@ class SkillStudy {
   /// Hamma yurishni so'rash uchun: qonuniy yurish odatda bundan kam.
   static const allMoves = 80;
 
-  final _samples = <({List<GameStep> steps, int ply})>[];
+  final _samples = <({String game, List<GameStep> steps, int ply})>[];
 
   int get length => _samples.length;
+
+  /// Tanlangan yurishlar belgisi: o'yinlari o'zgarsa, bu ham o'zgaradi.
+  /// `hashCode` ilova qayta ochilganda boshqa bo'lishi mumkin.
+  late final String id = () {
+    var hash = 0;
+    for (final (:game, steps: _, :ply) in _samples) {
+      for (final unit in '$game/$ply;'.codeUnits) {
+        hash = (hash * 31 + unit) & 0xffffffff;
+      }
+    }
+    return '$length-$hash';
+  }();
 
   static bool _hasChoice(Position position) =>
       position.legalMoves.values.fold(0, (sum, s) => sum + s.size) >= 4;
@@ -394,7 +482,7 @@ class SkillStudy {
     ChessEngine engine,
     Duration moveTime,
   ) async {
-    final (:steps, :ply) = _samples[index];
+    final (game: _, :steps, :ply) = _samples[index];
     final before = steps[ply - 1].position;
     final lines = await engine.analyse(
       initialFen: before.fen,

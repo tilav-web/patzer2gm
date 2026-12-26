@@ -33,18 +33,28 @@ enum EnginePower {
 /// Dvijokni ishga tushiradi. Bu qurilmada dvijok bo'lmasa `null`.
 ///
 /// Telefonda `netPath` berilsa, kuchli dvijok shu neyron tarmoq bilan ishlaydi.
-typedef EngineFactory = Future<ChessEngine?> Function({String? netPath});
+/// [gentle]: bitta oqimda, qurilma qizimasin va shovqin qilmasin.
+typedef EngineFactory = Future<ChessEngine?> Function({
+  String? netPath,
+  bool gentle,
+});
 
 Future<ChessEngine?> createEngine({
   String? netPath,
+  bool gentle = false,
   EnginePower power = EnginePower.normal,
 }) async {
-  if (Platform.isWindows) return _startProcess(power);
-  if (Platform.isAndroid || Platform.isIOS) return _startInApp(netPath);
+  if (Platform.isWindows) return _startProcess(power, gentle: gentle);
+  if (Platform.isAndroid || Platform.isIOS) {
+    return _startInApp(netPath, gentle: gentle);
+  }
   return null;
 }
 
-Future<ChessEngine?> _startProcess(EnginePower power) async {
+Future<ChessEngine?> _startProcess(
+  EnginePower power, {
+  required bool gentle,
+}) async {
   final path =
       '${File(Platform.resolvedExecutable).parent.path}'
       r'\stockfish.exe';
@@ -52,8 +62,10 @@ Future<ChessEngine?> _startProcess(EnginePower power) async {
   return UciEngine.start(
     path,
     // Bir qismi doim bo'sh: tahlil paytida kompyuter sekinlashmasin.
-    threads: power.threadsOf(Platform.numberOfProcessors),
-    hashMb: power.hashMbFor((await readDeviceStatus()).availableMemoryBytes),
+    threads: gentle ? 1 : power.threadsOf(Platform.numberOfProcessors),
+    hashMb: gentle
+        ? 64
+        : power.hashMbFor((await readDeviceStatus()).availableMemoryBytes),
   );
 }
 
@@ -61,7 +73,7 @@ Future<ChessEngine?> _startProcess(EnginePower power) async {
 /// yopilishini kutadi.
 Future<void> _slot = Future.value();
 
-Future<ChessEngine> _startInApp(String? netPath) async {
+Future<ChessEngine> _startInApp(String? netPath, {required bool gentle}) async {
   final previous = _slot;
   final released = Completer<void>();
   _slot = released.future;
@@ -89,7 +101,7 @@ Future<ChessEngine> _startInApp(String? netPath) async {
     },
     close: () => stockfish.dispose().whenComplete(released.complete),
     // Telefon qizib ketmasin va interfeys silliq qolsin.
-    threads: (Platform.numberOfProcessors ~/ 2).clamp(1, 4),
+    threads: gentle ? 1 : (Platform.numberOfProcessors ~/ 2).clamp(1, 4),
     hashMb: 64,
   );
 }

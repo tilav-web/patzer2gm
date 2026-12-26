@@ -111,7 +111,7 @@ void main() {
       userSide: Side.black,
       services: AppServices(
         clients: const [],
-        engineFactory: ({netPath}) async => engine,
+        engineFactory: ({netPath, gentle = false}) async => engine,
         store: store,
         strongNet: StrongNet(
           directory: null,

@@ -91,7 +91,7 @@ void main() {
                 httpClient: MockClient((_) async => http.Response('', 404)),
               ),
             ],
-            engineFactory: ({netPath}) async =>
+            engineFactory: ({netPath, gentle = false}) async =>
                 engines[opened++ % engines.length],
             store: store,
             strongNet: StrongNet(

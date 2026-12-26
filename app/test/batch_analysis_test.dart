@@ -87,7 +87,7 @@ void main() {
             httpClient: MockClient((_) async => http.Response('', 404)),
           ),
         ],
-        engineFactory: ({netPath}) async {
+        engineFactory: ({netPath, gentle = false}) async {
           if (!hasEngine) return null;
           log.open++;
           if (log.open > log.maxOpen) log.maxOpen = log.open;

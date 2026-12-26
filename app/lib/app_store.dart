@@ -1,0 +1,463 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:analysis_core/analysis_core.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:path_provider/path_provider.dart';
+
+/// Nomlangan matnlar ombori.
+abstract interface class TextStorage {
+  Future<String?> read(String name);
+  Future<void> write(String name, String text);
+  Future<void> delete(String name);
+
+  /// [folder] ni ichidagi hamma narsa bilan o'chiradi.
+  Future<void> deleteFolder(String folder);
+
+  /// [folder] dagi matnlar, nomida papkasi yozilmaydi.
+  Future<List<StoredText>> list(String folder);
+}
+
+typedef StoredText = ({String name, int bytes, DateTime modified});
+
+/// Har bir matn alohida faylda.
+class FileStorage implements TextStorage {
+  FileStorage(this.directory);
+
+  final Directory directory;
+  Future<void> _lastWrite = Future.value();
+
+  File _file(String name) => File('${directory.path}/$name.json');
+
+  @override
+  Future<String?> read(String name) async {
+    final file = _file(name);
+    return await file.exists() ? file.readAsString() : null;
+  }
+
+  @override
+  Future<void> write(String name, String text) => _enqueue(() async {
+    final file = _file(name);
+    await file.parent.create(recursive: true);
+    // Ilova yozish paytida yopilsa ham eski nusxa buzilmaydi.
+    final temporary = File('${file.path}.tmp');
+    await temporary.writeAsString(text, flush: true);
+    await temporary.rename(file.path);
+  });
+
+  @override
+  Future<void> delete(String name) => _enqueue(() async {
+    final file = _file(name);
+    if (await file.exists()) await file.delete();
+  });
+
+  @override
+  Future<void> deleteFolder(String folder) => _enqueue(() async {
+    final target = Directory('${directory.path}/$folder');
+    if (await target.exists()) await target.delete(recursive: true);
+  });
+
+  @override
+  Future<List<StoredText>> list(String folder) async {
+    final parent = Directory('${directory.path}/$folder');
+    if (!await parent.exists()) return const [];
+    final result = <StoredText>[];
+    await for (final entry in parent.list()) {
+      final name = entry.uri.pathSegments.last;
+      if (entry is! File || !name.endsWith('.json')) continue;
+      final stat = await entry.stat();
+      result.add((
+        name: name.substring(0, name.length - '.json'.length),
+        bytes: stat.size,
+        modified: stat.modified,
+      ));
+    }
+    return result;
+  }
+
+  /// O'zgarishlar navbat bilan; biri xato bersa ham keyingisi bajariladi.
+  Future<void> _enqueue(Future<void> Function() change) {
+    final result = _lastWrite.then((_) => change());
+    _lastWrite = result.catchError((_) {});
+    return result;
+  }
+}
+
+/// Ilova yopilguncha saqlaydi, testlar uchun.
+class MemoryStorage implements TextStorage {
+  final _texts = <String, (String, DateTime)>{};
+
+  @override
+  Future<String?> read(String name) async => _texts[name]?.$1;
+
+  @override
+  Future<void> write(String name, String text) async =>
+      _texts[name] = (text, DateTime.now());
+
+  @override
+  Future<void> delete(String name) async => _texts.remove(name);
+
+  @override
+  Future<void> deleteFolder(String folder) async =>
+      _texts.removeWhere((name, _) => name.startsWith('$folder/'));
+
+  @override
+  Future<List<StoredText>> list(String folder) async => [
+    for (final MapEntry(:key, value: (text, modified)) in _texts.entries)
+      if (key.startsWith('$folder/'))
+        (
+          name: key.substring(folder.length + 1),
+          bytes: text.length,
+          modified: modified,
+        ),
+  ];
+}
+
+Future<TextStorage> createStorage() async {
+  if (Platform.isWindows) {
+    final base = Platform.environment['LOCALAPPDATA'];
+    if (base != null) return FileStorage(await openDataFolder(base));
+  }
+  // Ilovaning ichki papkasi: boshqa ilovalar ko'rmaydi, tizim tozalamaydi.
+  return FileStorage(await getApplicationSupportDirectory());
+}
+
+/// Ilova avval "Chess Tahlil" deb atalgan: o'sha papka yangi nomga o'tkaziladi.
+Future<Directory> openDataFolder(String base) async {
+  final current = Directory('$base/Patzer2GM');
+  final old = Directory('$base/Chess Tahlil');
+  if (await current.exists() || !await old.exists()) return current;
+  try {
+    return await old.rename(current.path);
+  } on FileSystemException {
+    // Eski versiya ochiq turibdi: keyingi safar ko'chiriladi.
+    return old;
+  }
+}
+
+/// Profillar, ularning tahlillari va sevimli o'yinlari. O'zgarsa, xabar beradi.
+///
+/// Har bir profil ma'lumoti `users/<id>` papkasida, shuning uchun profildan
+/// chiqilganda faqat o'shaniki o'chadi.
+class AppStore extends ChangeNotifier {
+  AppStore(this._storage);
+
+  static const recentCount = 20;
+
+  final TextStorage _storage;
+  final _summaries = <String, GameSummary>{};
+
+  /// O'yin bo'yicha mashqlar. Xatosiz o'yinda ro'yxat bo'sh.
+  final _training = <String, List<Exercise>>{};
+  List<LichessUser> _users = const [];
+  LichessUser? _user;
+  List<LichessGame> _favorites = const [];
+
+  /// Qo'shilgan profillar, qo'shilish tartibida.
+  List<LichessUser> get users => _users;
+
+  /// Ochiq profil. Hech kim kirmagan bo'lsa `null`.
+  LichessUser? get user => _user;
+
+  /// Ochiq profilning sevimli o'yinlari, oxirgi qo'shilgani birinchi. O'yinning
+  /// o'zi saqlanadi, shuning uchun ular internetsiz ham ochiladi.
+  List<LichessGame> get favorites => _favorites;
+
+  bool isFavorite(String gameId) => _favorites.any((g) => g.id == gameId);
+
+  static LichessUser _savedUser(String username) =>
+      LichessUser(id: username.toLowerCase(), username: username, gameCount: 0);
+
+  Future<void> loadProfiles() async {
+    await _migrate();
+    if (await _readJson('profiles') case {
+      'users': final List<dynamic> names,
+      'current': final String current,
+    }) {
+      _users = [for (final name in names.whereType<String>()) _savedUser(name)];
+      for (final user in _users) {
+        if (user.id == current) await _open(user);
+      }
+    }
+  }
+
+  /// Bir profilli eski versiya ma'lumotini yangi joyga ko'chiradi.
+  Future<void> _migrate() async {
+    if (await _readJson('profile') case {'username': final String name}) {
+      final root = 'users/${name.toLowerCase()}';
+      for (final folder in const ['analyses', 'summaries']) {
+        for (final entry in await _storage.list(folder)) {
+          final text = await _storage.read('$folder/${entry.name}');
+          if (text != null) {
+            await _storage.write('$root/$folder/${entry.name}', text);
+          }
+        }
+      }
+      await _write('profiles', {
+        'users': [name],
+        'current': name.toLowerCase(),
+      });
+      await _storage.deleteFolder('analyses');
+      await _storage.deleteFolder('summaries');
+      await _storage.delete('profile');
+    }
+  }
+
+  /// Profilni qo'shadi yoki qo'shilganiga o'tadi.
+  Future<void> logIn(LichessUser user) async {
+    if (!_users.any((u) => u.id == user.id)) _users = [..._users, user];
+    await _open(user);
+    await _saveProfiles();
+  }
+
+  /// Ochiq profilni barcha ma'lumoti bilan o'chiradi va qolganlaridan
+  /// birinchisiga o'tadi.
+  Future<void> logOut() async {
+    final user = _user;
+    if (user == null) return;
+    _users = [
+      for (final u in _users)
+        if (u.id != user.id) u,
+    ];
+    await _open(_users.firstOrNull);
+    await _saveProfiles();
+    try {
+      await _storage.deleteFolder('users/${user.id}');
+    } on FileSystemException catch (e) {
+      debugPrint("Profilni o'chirib bo'lmadi: $e");
+    }
+  }
+
+  Future<void> _open(LichessUser? user) async {
+    final favorites = user == null
+        ? const <LichessGame>[]
+        : await _readFavorites(user.id);
+    _user = user;
+    _favorites = favorites;
+    _summaries.clear();
+    _training.clear();
+    notifyListeners();
+  }
+
+  Future<void> _saveProfiles() => _write('profiles', {
+    'users': [for (final user in _users) user.username],
+    'current': _user?.id ?? '',
+  });
+
+  Future<void> toggleFavorite(LichessGame game) async {
+    if (_user == null) return;
+    _favorites = isFavorite(game.id)
+        ? [
+            for (final g in _favorites)
+              if (g.id != game.id) g,
+          ]
+        : [game, ..._favorites];
+    notifyListeners();
+    await _write('$_root/favorites', {
+      'games': [for (final g in _favorites) g.toJson()],
+    });
+  }
+
+  Future<List<LichessGame>> _readFavorites(String userId) async {
+    final json = await _readJson('users/$userId/favorites');
+    try {
+      return [
+        for (final game in json?['games'] as List? ?? const [])
+          LichessGame.fromJson(game as Map<String, dynamic>),
+      ];
+    } on TypeError {
+      return const [];
+    }
+  }
+
+  /// Kuchli dvijok taklifiga "kerak emas" deyilganmi.
+  Future<bool> strongOfferDeclined() async =>
+      (await _readJson('settings'))?['strongOfferDeclined'] == true;
+
+  Future<void> declineStrongOffer() =>
+      _write('settings', {'strongOfferDeclined': true});
+
+  String get _root => 'users/${_user!.id}';
+
+  /// [loadSummaries] yoki [saveAnalysis] dan keyin ma'lum bo'ladi.
+  GameSummary? summary(String gameId) => _summaries[gameId];
+
+  Future<void> loadSummaries(Iterable<String> gameIds) async {
+    final user = _user;
+    if (user == null) return;
+    await Future.wait([
+      for (final id in gameIds)
+        _readJson('users/${user.id}/summaries/$id').then((json) {
+          // Shu orada boshqa profil ochilgan bo'lishi mumkin.
+          if (json == null || _user != user || _summaries.containsKey(id)) {
+            return;
+          }
+          try {
+            _summaries[id] = GameSummary.fromJson(json);
+          } on TypeError {
+            // Buzilgan yozuv: o'yin ochilganda qayta yoziladi.
+          }
+        }),
+    ]);
+    notifyListeners();
+  }
+
+  Future<Map<String, dynamic>?> analysis(String gameId) =>
+      _readJson('$_root/analyses/$gameId');
+
+  Future<void> saveAnalysis(
+    String gameId,
+    Map<String, Object?> analysis,
+    GameSummary? summary,
+  ) async {
+    final user = _user;
+    if (user == null) return;
+    final root = _root;
+    await _write('$root/analyses/$gameId', analysis);
+    if (summary == null) return;
+    await _write('$root/summaries/$gameId', summary.toJson());
+    if (_user != user) return;
+    _summaries[gameId] = summary;
+    notifyListeners();
+  }
+
+  /// Ochiq profilning barcha mashqlari, yangi o'yindan eskisiga. Avval
+  /// [loadTraining] chaqiriladi.
+  List<Exercise> get exercises =>
+      [for (final exercises in _training.values) ...exercises]..sort((a, b) {
+        final byGame = b.playedAt.compareTo(a.playedAt);
+        return byGame != 0 ? byGame : a.ply.compareTo(b.ply);
+      });
+
+  List<Exercise> exercisesOf(String gameId) => _training[gameId] ?? const [];
+
+  /// Hozir ishlanadigan mashqlar: avval takrorlash, keyin yangilari.
+  List<Exercise> dueExercises(DateTime now) {
+    final due = exercises.where((e) => e.isDue(now));
+    return [
+      ...due.where((e) => e.due != null),
+      ...due.where((e) => e.due == null),
+    ];
+  }
+
+  Future<void> loadTraining() async {
+    final user = _user;
+    if (user == null) return;
+    final folder = 'users/${user.id}/training';
+    final entries = await _storage.list(folder);
+    final loaded = await Future.wait([
+      for (final entry in entries) _readExercises('$folder/${entry.name}'),
+    ]);
+    if (_user != user) return;
+    for (final (i, entry) in entries.indexed) {
+      // Shu orada saqlangani yangiroq.
+      if (loaded[i] case final exercises?) {
+        _training.putIfAbsent(entry.name, () => exercises);
+      }
+    }
+    notifyListeners();
+  }
+
+  /// To'liq tahlil qilingan, lekin mashqlari hali yasalmagan o'yinlar.
+  Future<List<String>> gamesWithoutTraining() async {
+    final root = _root;
+    final analysed = {
+      for (final a in await _storage.list('$root/analyses')) a.name,
+    };
+    return [
+      for (final summary in await _storage.list('$root/summaries'))
+        if (analysed.contains(summary.name) &&
+            !_training.containsKey(summary.name))
+          summary.name,
+    ];
+  }
+
+  /// O'yin mashqlarini yangilaydi, oldingi natijalar saqlanib qoladi.
+  Future<void> saveExercises(String gameId, List<Exercise> exercises) async {
+    final user = _user;
+    if (user == null) return;
+    final name = 'users/${user.id}/training/$gameId';
+    final old = _training[gameId] ?? await _readExercises(name) ?? const [];
+    final merged = [
+      for (final exercise in exercises)
+        switch (old.where((e) => e.ply == exercise.ply).firstOrNull) {
+          null => exercise,
+          final previous => exercise.withProgressOf(previous),
+        },
+    ];
+    if (_user == user) {
+      _training[gameId] = merged;
+      notifyListeners();
+    }
+    await _writeExercises(name, merged);
+  }
+
+  /// Bitta mashqning yangi natijasi.
+  Future<void> saveExercise(Exercise exercise) async {
+    if (_user == null) return;
+    final exercises = [
+      for (final e in exercisesOf(exercise.gameId))
+        e.ply == exercise.ply ? exercise : e,
+    ];
+    _training[exercise.gameId] = exercises;
+    notifyListeners();
+    await _writeExercises('$_root/training/${exercise.gameId}', exercises);
+  }
+
+  Future<List<Exercise>?> _readExercises(String name) async {
+    final json = (await _readJson(name))?['exercises'];
+    return json is List ? [for (final e in json) ?Exercise.tryParse(e)] : null;
+  }
+
+  Future<void> _writeExercises(String name, List<Exercise> exercises) =>
+      _write(name, {
+        'exercises': [for (final e in exercises) e.toJson()],
+      });
+
+  /// Ochiq profil tahlillari, yangisidan eskisiga.
+  Future<List<StoredText>> analyses() async =>
+      [...await _storage.list('$_root/analyses')]
+        ..sort((a, b) => b.modified.compareTo(a.modified));
+
+  /// Oxirgi [recentCount] tasi va sevimlilardan boshqa tahlillar.
+  Future<List<StoredText>> oldAnalyses() async => [
+    for (final analysis in (await analyses()).skip(recentCount))
+      if (!isFavorite(analysis.name)) analysis,
+  ];
+
+  Future<void> deleteAnalyses(Iterable<String> gameIds) async {
+    final root = _root;
+    for (final id in gameIds) {
+      try {
+        await _storage.delete('$root/analyses/$id');
+        await _storage.delete('$root/summaries/$id');
+        _summaries.remove(id);
+      } on FileSystemException catch (e) {
+        debugPrint("O'chirib bo'lmadi: $e");
+      }
+    }
+    notifyListeners();
+  }
+
+  Future<Map<String, dynamic>?> _readJson(String name) async {
+    try {
+      final text = await _storage.read(name);
+      return text == null ? null : jsonDecode(text) as Map<String, dynamic>;
+    } on FileSystemException {
+      return null;
+    } on FormatException {
+      return null;
+    } on TypeError {
+      return null;
+    }
+  }
+
+  /// Diskka yozib bo'lmasa, tahlilni ko'rish davom etaveradi.
+  Future<void> _write(String name, Map<String, Object?> json) async {
+    try {
+      await _storage.write(name, jsonEncode(json));
+    } on FileSystemException catch (e) {
+      debugPrint("Saqlab bo'lmadi: $e");
+    }
+  }
+}

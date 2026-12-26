@@ -1,0 +1,7 @@
+.dart_tool/
+build/
+.idea/
+*.iml
+
+# tool/fetch_stockfish.ps1 yuklaydi
+app/windows/stockfish/

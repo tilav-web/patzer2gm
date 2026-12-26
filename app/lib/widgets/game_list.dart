@@ -1,0 +1,104 @@
+import 'dart:math' as math;
+
+import 'package:analysis_core/analysis_core.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../app_services.dart';
+import '../formatting.dart';
+import '../screens/game_screen.dart';
+import 'game_card.dart';
+
+/// Oylar bo'yicha guruhlangan o'yin kartalari.
+class GameList extends StatelessWidget {
+  const GameList({
+    super.key,
+    required this.games,
+    required this.user,
+    required this.services,
+    this.header,
+    this.footer,
+  });
+
+  static const _maxWidth = 1200.0;
+
+  /// Yangisidan eskisiga.
+  final List<LichessGame> games;
+  final LichessUser user;
+  final AppServices services;
+
+  /// Birinchi oydan oldin turadi, ro'yxat bilan birga aylanadi.
+  final Widget? header;
+  final Widget? footer;
+
+  /// Keng oynada ro'yxat o'rtada turadi, aylantirish esa hamma joyda ishlaydi.
+  static double sidePadding(double width) =>
+      math.max(16, (width - _maxWidth) / 2);
+
+  @override
+  Widget build(BuildContext context) {
+    final months = <String, List<LichessGame>>{};
+    for (final game in games) {
+      (months[formatMonth(game.createdAt)] ??= []).add(game);
+    }
+    return LayoutBuilder(
+      builder: (context, box) {
+        final padding = sidePadding(box.maxWidth);
+        return CustomScrollView(
+          key: const PageStorageKey('games'),
+          slivers: [
+            if (header case final header?)
+              SliverPadding(
+                padding: EdgeInsets.fromLTRB(padding, 16, padding, 0),
+                sliver: SliverToBoxAdapter(child: header),
+              ),
+            for (final MapEntry(key: month, value: games)
+                in months.entries) ...[
+              SliverPadding(
+                padding: EdgeInsets.fromLTRB(padding, 18, padding, 10),
+                sliver: SliverToBoxAdapter(
+                  child: Text(
+                    month,
+                    style: Theme.of(context).textTheme.titleMedium
+                        ?.copyWith(fontWeight: FontWeight.w800),
+                  ),
+                ),
+              ),
+              SliverPadding(
+                padding: EdgeInsets.symmetric(horizontal: padding),
+                sliver: SliverGrid.builder(
+                  gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
+                    maxCrossAxisExtent: 620,
+                    mainAxisExtent: MediaQuery.textScalerOf(context)
+                        .scale(GameCard.height),
+                    mainAxisSpacing: 12,
+                    crossAxisSpacing: 12,
+                  ),
+                  itemCount: games.length,
+                  itemBuilder: (context, i) {
+                    final game = games[i];
+                    final side = game.sideOf(user.id);
+                    return GameCard(
+                      game: game,
+                      side: side,
+                      store: services.store,
+                      onOpen: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => GameScreen(
+                            game: game,
+                            userSide: side,
+                            services: services,
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ],
+            footer ?? const SliverToBoxAdapter(child: SizedBox(height: 16)),
+          ],
+        );
+      },
+    );
+  }
+}

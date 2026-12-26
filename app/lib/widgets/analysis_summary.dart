@@ -1,0 +1,57 @@
+import 'package:analysis_core/analysis_core.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'glyph_badge.dart';
+
+/// Ikkala tomonning aniqligi va xatolari soni.
+class AnalysisSummary extends StatelessWidget {
+  const AnalysisSummary(this.summary, {super.key});
+
+  final GameSummary summary;
+
+  static const _shown = [
+    MoveGlyph.brilliant,
+    MoveGlyph.great,
+    MoveGlyph.best,
+    MoveGlyph.inaccuracy,
+    MoveGlyph.miss,
+    MoveGlyph.mistake,
+    MoveGlyph.blunder,
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final header = Theme.of(context).textTheme.labelSmall;
+    TableRow row(String name, SideSummary side) => TableRow(
+      children: [
+        Text(name),
+        Text(
+          side.accuracy == null ? '–' : '${side.accuracy!.round()}%',
+          textAlign: TextAlign.center,
+          style: const TextStyle(fontWeight: FontWeight.bold),
+        ),
+        for (final glyph in _shown)
+          Text('${side.count(glyph)}', textAlign: TextAlign.center),
+      ],
+    );
+    return Table(
+      defaultVerticalAlignment: TableCellVerticalAlignment.middle,
+      columnWidths: const {0: FlexColumnWidth(1.6), 1: FlexColumnWidth(1.6)},
+      children: [
+        TableRow(
+          children: [
+            const SizedBox.shrink(),
+            Text('Aniqlik', style: header, textAlign: TextAlign.center),
+            for (final glyph in _shown)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 2),
+                child: Center(child: GlyphBadge(glyph, size: 20)),
+              ),
+          ],
+        ),
+        row('Oq', summary.white),
+        row('Qora', summary.black),
+      ],
+    );
+  }
+}

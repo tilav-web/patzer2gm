@@ -1,0 +1,78 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  FLUTTER_VERSION: 3.50.4
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+      - name: analysis_core
+        working-directory: packages/analysis_core
+        run: |
+          dart pub get
+          dart analyze --fatal-infos
+          dart test
+      - name: app
+        working-directory: app
+        run: |
+          flutter pub get
+          flutter analyze
+          flutter test
+
+  build:
+    needs: test
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: windows
+            os: windows-latest
+            command: flutter build windows --release
+            output: app/build/windows/x64/runner/Release
+          - target: android
+            os: ubuntu-latest
+            command: flutter build apk --release
+            output: app/build/app/outputs/flutter-apk/app-release.apk
+          - target: ios
+            os: macos-latest
+            # Imzosiz: Apple akkaunti bo'lmasa ham yig'iladi.
+            command: flutter build ios --release --no-codesign
+            output: app/build/ios/iphoneos
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        # Windows'da ham kerak: jni paketi JDK bilan yig'iladi.
+        if: matrix.target != 'ios'
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+      - name: Stockfish
+        if: matrix.target == 'windows'
+        shell: pwsh
+        run: ./tool/fetch_stockfish.ps1
+      - name: Yig'ish
+        working-directory: app
+        run: ${{ matrix.command }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: patzer2gm-${{ matrix.target }}
+          path: ${{ matrix.output }}

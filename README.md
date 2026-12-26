@@ -1,0 +1,38 @@
+# Patzer2GM
+
+*Havaskordan grossmeystergacha.*
+
+Tugagan Lichess o'yinlarini qurilmaning o'zida, Stockfish yordamida tahlil qiladigan ilova. Windows, Android va iOS.
+
+| Papka | Vazifasi |
+|---|---|
+| `app/` | Flutter interfeysi |
+| `packages/analysis_core/` | Lichess API mijozi, yurish bahosi, aniqlik foizi |
+| `LICHESS_API.md` | Lichess API qo'llanmasi va arxitektura |
+
+## Ishga tushirish
+
+Flutter 3.50.4 kerak.
+
+```powershell
+.\tool\fetch_stockfish.ps1   # bir marta: Stockfish'ni yuklaydi
+cd app
+flutter run -d windows
+```
+
+## Saqlangan ma'lumot
+
+Windows'da `%LOCALAPPDATA%\Patzer2GM`, telefonda ilovaning ichki papkasida:
+
+- `profiles.json`: qo'shilgan profillar va ochiq profil
+- `users/<id>/`: shu profilning tahlillari (`analyses/`), ro'yxat uchun xulosalari (`summaries/`), mashqlari (`training/`) va sevimlilari. Profildan chiqilganda o'chadi.
+- `engine/`: telefondagi kuchli dvijok tarmog'i (94 MB, foydalanuvchi so'rasa yuklanadi)
+
+## Testlar
+
+```bash
+cd packages/analysis_core && dart test
+cd app && flutter test
+```
+
+iOS versiyasi Mac talab qiladi, shuning uchun u GitHub Actions'da yig'iladi (`.github/workflows/ci.yml`).

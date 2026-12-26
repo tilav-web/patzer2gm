@@ -1,0 +1,46 @@
+import Flutter
+import UIKit
+
+@main
+@objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
+  override func application(
+    _ application: UIApplication,
+    didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
+  ) -> Bool {
+    UIDevice.current.isBatteryMonitoringEnabled = true
+    return super.application(application, didFinishLaunchingWithOptions: launchOptions)
+  }
+
+  func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
+    GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
+    FlutterMethodChannel(
+      name: "patzer2gm/device",
+      binaryMessenger: engineBridge.applicationRegistrar.messenger()
+    ).setMethodCallHandler { call, result in
+      if call.method == "status" {
+        result(AppDelegate.deviceStatus())
+      } else {
+        result(FlutterMethodNotImplemented)
+      }
+    }
+  }
+
+  private static func deviceStatus() -> [String: Any] {
+    let device = UIDevice.current
+    var status: [String: Any] = [
+      "charging": device.batteryState == .charging || device.batteryState == .full,
+      "memoryBytes": Int(ProcessInfo.processInfo.physicalMemory),
+    ]
+    // Simulyatorda -1.
+    if device.batteryLevel >= 0 {
+      status["battery"] = Int((device.batteryLevel * 100).rounded())
+    }
+    let home = URL(fileURLWithPath: NSHomeDirectory())
+    if let free = try? home.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey])
+      .volumeAvailableCapacityForImportantUsage
+    {
+      status["freeBytes"] = Int(free)
+    }
+    return status
+  }
+}

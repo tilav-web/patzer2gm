@@ -1,0 +1,195 @@
+import 'package:chessground/chessground.dart';
+import 'package:dartchess/dartchess.dart' show Side;
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+
+/// Logo ranglari: fon, piyoda va undov belgisi.
+const pine = Color(0xFF0F3A2B);
+const cream = Color(0xFFF6EFDD);
+const gold = Color(0xFFF2B632);
+
+/// Logo foni ustidagi ikkinchi darajali yozuv.
+const creamMuted = Color(0xFFB9CBBD);
+
+const _light = ColorScheme(
+  brightness: Brightness.light,
+  primary: Color(0xFF1F6B4F),
+  onPrimary: Colors.white,
+  primaryContainer: Color(0xFFD3E6D8),
+  onPrimaryContainer: pine,
+  secondary: Color(0xFF8A5A00),
+  onSecondary: Colors.white,
+  secondaryContainer: Color(0xFFFCE7B4),
+  onSecondaryContainer: Color(0xFF3A2700),
+  tertiary: gold,
+  onTertiary: pine,
+  error: Color(0xFFB3261E),
+  onError: Colors.white,
+  surface: Color(0xFFF7F2E6),
+  onSurface: Color(0xFF14261E),
+  onSurfaceVariant: Color(0xFF55655B),
+  surfaceContainerLowest: Color(0xFFFFFDF8),
+  surfaceContainerLow: Color(0xFFFFFDF8),
+  surfaceContainer: Color(0xFFFFFDF8),
+  surfaceContainerHigh: Color(0xFFFFFDF8),
+  surfaceContainerHighest: Color(0xFFEAE3D1),
+  outline: Color(0xFF7C897F),
+  outlineVariant: Color(0xFFE0D8C4),
+  surfaceTint: Colors.transparent,
+);
+
+const _dark = ColorScheme(
+  brightness: Brightness.dark,
+  primary: Color(0xFF86CFAC),
+  onPrimary: pine,
+  primaryContainer: Color(0xFF28604A),
+  onPrimaryContainer: cream,
+  secondary: gold,
+  onSecondary: pine,
+  secondaryContainer: Color(0xFF4A3D17),
+  onSecondaryContainer: Color(0xFFFBE6B3),
+  tertiary: gold,
+  onTertiary: pine,
+  error: Color(0xFFFFA59B),
+  onError: Color(0xFF4A0B06),
+  surface: Color(0xFF0A2219),
+  onSurface: cream,
+  onSurfaceVariant: creamMuted,
+  surfaceContainerLowest: Color(0xFF123126),
+  surfaceContainerLow: Color(0xFF123126),
+  surfaceContainer: Color(0xFF123126),
+  surfaceContainerHigh: Color(0xFF1A3D30),
+  surfaceContainerHighest: Color(0xFF234A3B),
+  outline: Color(0xFF7F9A8B),
+  outlineVariant: Color(0xFF27493B),
+  surfaceTint: Colors.transparent,
+);
+
+ThemeData buildTheme(Brightness brightness) {
+  final scheme = brightness == Brightness.light ? _light : _dark;
+  final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(14));
+  const buttonSize = Size(48, 48);
+  const buttonText = TextStyle(
+    fontFamily: 'Figtree',
+    fontSize: 15,
+    fontWeight: FontWeight.w700,
+  );
+  OutlineInputBorder inputBorder(Color color, double width) =>
+      OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: BorderSide(color: color, width: width),
+      );
+  return ThemeData(
+    colorScheme: scheme,
+    fontFamily: 'Figtree',
+    textTheme: const TextTheme(
+      titleLarge: TextStyle(fontWeight: FontWeight.w800),
+      titleMedium: TextStyle(fontWeight: FontWeight.w700),
+      titleSmall: TextStyle(fontWeight: FontWeight.w600),
+    ),
+    scaffoldBackgroundColor: scheme.surface,
+    appBarTheme: const AppBarTheme(
+      backgroundColor: pine,
+      foregroundColor: cream,
+      scrolledUnderElevation: 0,
+      centerTitle: false,
+      titleTextStyle: TextStyle(
+        fontFamily: 'Figtree',
+        color: cream,
+        fontSize: 20,
+        fontWeight: FontWeight.w800,
+      ),
+      systemOverlayStyle: SystemUiOverlayStyle.light,
+    ),
+    cardTheme: CardThemeData(
+      margin: EdgeInsets.zero,
+      elevation: 0,
+      color: scheme.surfaceContainer,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: BorderSide(color: scheme.outlineVariant),
+      ),
+    ),
+    // Asosiy harakat har doim logodagi undov rangida.
+    filledButtonTheme: FilledButtonThemeData(
+      style: FilledButton.styleFrom(
+        minimumSize: buttonSize,
+        shape: shape,
+        textStyle: buttonText,
+        backgroundColor: gold,
+        foregroundColor: pine,
+      ),
+    ),
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: OutlinedButton.styleFrom(
+        minimumSize: buttonSize,
+        shape: shape,
+        textStyle: buttonText,
+        side: BorderSide(color: scheme.outline),
+      ),
+    ),
+    segmentedButtonTheme: SegmentedButtonThemeData(
+      style: SegmentedButton.styleFrom(
+        minimumSize: buttonSize,
+        shape: shape,
+        textStyle: buttonText,
+        side: BorderSide(color: scheme.outlineVariant),
+        backgroundColor: scheme.surfaceContainer,
+        foregroundColor: scheme.onSurfaceVariant,
+        selectedBackgroundColor: scheme.primaryContainer,
+        selectedForegroundColor: scheme.onPrimaryContainer,
+      ),
+    ),
+    popupMenuTheme: PopupMenuThemeData(
+      color: scheme.surfaceContainerHigh,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+    ),
+    progressIndicatorTheme: ProgressIndicatorThemeData(
+      color: scheme.brightness == Brightness.light ? scheme.primary : gold,
+      linearTrackColor: scheme.surfaceContainerHighest,
+      linearMinHeight: 6,
+      borderRadius: BorderRadius.circular(3),
+    ),
+    inputDecorationTheme: InputDecorationThemeData(
+      filled: true,
+      fillColor: scheme.surfaceContainer,
+      border: inputBorder(scheme.outline, 1),
+      enabledBorder: inputBorder(scheme.outline, 1),
+      focusedBorder: inputBorder(
+        scheme.brightness == Brightness.light ? scheme.primary : gold,
+        2,
+      ),
+    ),
+  );
+}
+
+/// Yonma-yon joylashuv shu kenglikdan boshlanadi.
+const wideBreakpoint = 840.0;
+
+const _lightSquare = Color(0xFFF3EAD3);
+const _darkSquare = Color(0xFF7FA38C);
+
+/// Logo ranglaridagi doska.
+const boardColors = ChessboardColorScheme(
+  lightSquare: _lightSquare,
+  darkSquare: _darkSquare,
+  background: SolidColorChessboardBackground(
+    lightSquare: _lightSquare,
+    darkSquare: _darkSquare,
+  ),
+  whiteCoordBackground: SolidColorChessboardBackground(
+    lightSquare: _lightSquare,
+    darkSquare: _darkSquare,
+    coordinates: true,
+  ),
+  blackCoordBackground: SolidColorChessboardBackground(
+    lightSquare: _lightSquare,
+    darkSquare: _darkSquare,
+    coordinates: true,
+    orientation: Side.black,
+  ),
+  lastMove: HighlightDetails(solidColor: Color(0x8CF2B632)),
+  selected: HighlightDetails(solidColor: Color(0x8CF2B632)),
+  validMoves: Color(0x33000000),
+  validPremoves: Color(0x40203085),
+);

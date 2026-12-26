@@ -24,10 +24,17 @@ String formatClock(Duration clock) {
 /// Bundan kam joy qolsa, foydalanuvchi ogohlantiriladi.
 const lowStorageBytes = 100 * 1024 * 1024;
 
-/// `340 KB`, `94 MB`, `5.5 GB`.
-String formatBytes(int bytes) {
+/// `340 KB`, `94 MB`, `5.5 GB`. Kasr belgisi va birliklar tilga bog'liq.
+String formatBytes(
+  int bytes, {
+  String point = '.',
+  List<String> units = const ['KB', 'MB', 'GB'],
+}) {
   const kb = 1024, mb = kb * 1024, gb = mb * 1024;
-  if (bytes >= gb) return '${(bytes / gb).toStringAsFixed(1)} GB';
-  if (bytes >= mb) return '${(bytes / mb).round()} MB';
-  return '${(bytes / kb).ceil()} KB';
+  if (bytes >= gb) {
+    final value = (bytes / gb).toStringAsFixed(1).replaceFirst('.', point);
+    return '$value ${units[2]}';
+  }
+  if (bytes >= mb) return '${(bytes / mb).round()} ${units[1]}';
+  return '${(bytes / kb).ceil()} ${units[0]}';
 }

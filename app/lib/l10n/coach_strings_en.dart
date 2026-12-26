@@ -1,0 +1,442 @@
+import 'package:analysis_core/analysis_core.dart';
+import 'package:dartchess/dartchess.dart';
+
+import 'coach_strings.dart';
+
+class EnCoachStrings extends CoachStrings {
+  const EnCoachStrings();
+
+  static String _name(Role role) => switch (role) {
+    Role.pawn => 'pawn',
+    Role.knight => 'knight',
+    Role.bishop => 'bishop',
+    Role.rook => 'rook',
+    Role.queen => 'queen',
+    Role.king => 'king',
+  };
+
+  /// `your knight` yoki `the opponent's knight`.
+  static String _owned(Role role, {required bool mine}) =>
+      "${mine ? 'your' : "the opponent's"} ${_name(role)}";
+
+  static String _capitalize(String text) =>
+      text[0].toUpperCase() + text.substring(1);
+
+  /// Material miqdorini tanish dona bilan tushuntiradi.
+  static String _materialText(int value) => switch (value) {
+    <= 1 => 'a pawn',
+    2 => 'two pawns',
+    <= 4 => 'a knight or bishop',
+    <= 7 => 'a rook',
+    _ => 'a queen',
+  };
+
+  @override
+  String glyphTitle(MoveGlyph glyph) => switch (glyph) {
+    MoveGlyph.brilliant => 'Brilliant move',
+    MoveGlyph.great => 'Great move',
+    MoveGlyph.best => 'Best move',
+    MoveGlyph.excellent => 'Excellent move',
+    MoveGlyph.good => 'Good move',
+    MoveGlyph.interesting => 'Interesting move',
+    MoveGlyph.book => 'Book move',
+    MoveGlyph.inaccuracy => 'Inaccuracy',
+    MoveGlyph.miss => 'Missed chance',
+    MoveGlyph.mistake => 'Mistake',
+    MoveGlyph.blunder => 'Blunder',
+  };
+
+  @override
+  String glyphMeaning(MoveGlyph glyph) => switch (glyph) {
+    MoveGlyph.brilliant => 'The strongest move, found with a sacrifice',
+    MoveGlyph.great => 'The only good move in the position',
+    MoveGlyph.best => 'The computer would play it too',
+    MoveGlyph.excellent => 'Almost as good as the best',
+    MoveGlyph.good => 'Fine, but there was a stronger move',
+    MoveGlyph.interesting => 'A risky sacrifice, but not a mistake',
+    MoveGlyph.book => 'A well-known opening move',
+    MoveGlyph.inaccuracy => 'A small mistake, things got slightly worse',
+    MoveGlyph.miss => "The opponent's mistake or a mate was not used",
+    MoveGlyph.mistake => 'A move that made things clearly worse',
+    MoveGlyph.blunder => 'A mistake that can change the result',
+  };
+
+  @override
+  String advantage(Advantage advantage) => switch (advantage) {
+    Advantage.winning => 'You are winning',
+    Advantage.better => 'You are better',
+    Advantage.equal => 'The game is even',
+    Advantage.worse => 'Your opponent is better',
+    Advantage.losing => 'Your opponent is winning',
+  };
+
+  /// Xatodan oldingi va keyingi ahvol, foydalanuvchi nuqtayi nazaridan.
+  static String? _change(MoveReview review, {required bool mine}) {
+    double mineOf(double percent) => mine ? percent : 100 - percent;
+    final before = Advantage.ofPercent(
+      mineOf(review.winPercent + review.lostPercent),
+    );
+    final after = Advantage.ofPercent(mineOf(review.winPercent));
+    if (before == after || review.lostPercent < _clearLoss) return null;
+    final was = switch (before) {
+      Advantage.winning => 'You were winning',
+      Advantage.better => 'You were better',
+      Advantage.equal => 'The game was even',
+      Advantage.worse => 'Your opponent was better',
+      Advantage.losing => 'Your opponent was winning',
+    };
+    final now = switch (after) {
+      Advantage.winning => 'you are winning',
+      Advantage.better => 'you are better',
+      Advantage.equal => 'it is even',
+      Advantage.worse => 'your opponent is better',
+      Advantage.losing => 'your opponent is winning',
+    };
+    return '$was, now $now.';
+  }
+
+  static const _clearLoss = 10.0;
+
+  static String _pick(GameStep step, List<String> texts) =>
+      texts[step.position.fullmoves % texts.length];
+
+  @override
+  String pieceHint(Role role) => 'Move the marked piece: the ${_name(role)}.';
+
+  static String _ending(String text, MoveFacts facts) {
+    if (facts.isCheckmate) return '$text, checkmate!';
+    return facts.isCheck ? '$text, check' : text;
+  }
+
+  @override
+  String move(MoveFacts facts) => _ending(switch (facts) {
+    MoveFacts(castlesShort: final short?) =>
+      short ? 'Castles kingside' : 'Castles queenside',
+    MoveFacts(:final piece?, :final to?) => [
+      switch (facts.captured) {
+        null => '${_capitalize(_name(piece))} moves to ${to.name}',
+        final captured =>
+          '${_capitalize(_name(piece))} takes the ${_name(captured)} on '
+              '${to.name}',
+      },
+      if (facts.promotion case final promotion?)
+        'becomes a ${_name(promotion)}',
+    ].join(' and '),
+    _ => facts.san,
+  }, facts);
+
+  @override
+  String suggestion(MoveFacts facts) => switch (facts) {
+    MoveFacts(
+      castlesShort: null,
+      :final piece?,
+      :final to?,
+      captured: null,
+      promotion: null,
+    ) =>
+      _ending('${_capitalize(_name(piece))} to ${to.name}', facts),
+    _ => move(facts),
+  };
+
+  @override
+  String explanation(MoveReview review, GameStep step, {required bool mine}) {
+    if (step.position.isCheckmate) {
+      return mine
+          ? 'Checkmate! You won the game.'
+          : 'Checkmate. Your opponent won the game.';
+    }
+    final reason = review.reason;
+    if (reason != null) {
+      final text = _reasonText(review, reason, step, mine: mine);
+      return review.glyph == MoveGlyph.miss &&
+              reason.kind != ReasonKind.mateMissed
+          ? '${mine ? 'Your opponent went wrong, but you did not use it.' : 'You went wrong, but your opponent did not use it.'} $text'
+          : text;
+    }
+    return switch (review.glyph) {
+      MoveGlyph.brilliant =>
+        mine
+            ? 'A brilliant find! You gave up a piece but got more in return.'
+            : 'Your opponent gave up a piece, but it was their strongest move.',
+      MoveGlyph.great =>
+        mine
+            ? _pick(step, const [
+                'Well done! There was only one good move here and you found it.',
+                'Strong! Any other move would have been much worse.',
+                'Precise: only this move kept things together.',
+              ])
+            : 'Your opponent found the only good move.',
+      MoveGlyph.best =>
+        mine
+            ? _pick(step, const [
+                'Great! The computer would play exactly this.',
+                'You found the strongest move.',
+                'Precise play: there was nothing better.',
+                'Well done, this is the best move here.',
+              ])
+            : _pick(step, const [
+                'Your opponent found the best move.',
+                'Your opponent played precisely: there was nothing better.',
+                "This is your opponent's strongest move.",
+              ]),
+      MoveGlyph.excellent => _pick(step, const [
+        'A very good move, almost as strong as the best one.',
+        'Nothing changed: this move is nearly equal to the strongest.',
+        'A solid move. The difference to the strongest is tiny.',
+      ]),
+      MoveGlyph.good => _pick(step, const [
+        'No harm done. There was a slightly stronger move.',
+        'Not bad: the position holds, but there was a more useful move.',
+        'A playable move. A stronger one could be found.',
+      ]),
+      MoveGlyph.interesting =>
+        'An attack at the cost of a piece. Risky, but not a mistake.',
+      _ => _pick(step, const [
+        'A well-known opening move: masters start the game this way too.',
+        'A move from opening theory, tested many times.',
+        'A familiar opening move. So far it all goes by the book.',
+      ]),
+    };
+  }
+
+  static String _reasonText(
+    MoveReview review,
+    MoveReason reason,
+    GameStep step, {
+    required bool mine,
+  }) {
+    final material = _materialText(reason.material);
+    final change = _change(review, mine: mine);
+    String withChange(String text) => change == null ? text : '$text $change';
+    String forked() => reason.pieces.map(_name).join(' and ');
+    return switch (reason.kind) {
+      ReasonKind.mateAllowed =>
+        mine
+            ? 'Careful: now your opponent has mate in ${reason.mateIn}.'
+            : 'Your opponent went wrong: now you have mate in ${reason.mateIn}!',
+      ReasonKind.mateMissed =>
+        mine
+            ? 'You had mate in ${reason.mateIn} here.'
+            : 'Your opponent had mate in ${reason.mateIn} but missed it.',
+      ReasonKind.pieceLost =>
+        mine
+            ? _pieceLost(reason, step, material)
+            : 'Your opponent went wrong: now you can take '
+                  '${_owned(reason.pieces.first, mine: false)}. That wins '
+                  'about $material.',
+      ReasonKind.fork =>
+        mine
+            ? 'Now your opponent can attack several of your pieces with one '
+                  'move: ${forked()}. This is called a "fork", and you cannot '
+                  'save them all.'
+            : 'Your opponent went wrong: now you can attack several of their '
+                  'pieces with one move: ${forked()}. This is called a "fork".',
+      ReasonKind.materialLost =>
+        mine
+            ? _pick(step, [
+                'In a few moves you will lose about $material.',
+                'The damage is not visible at once: in a few moves you lose '
+                    'about $material.',
+              ])
+            : 'Your opponent went wrong: in a few moves you can win about '
+                  '$material.',
+      ReasonKind.materialMissed =>
+        mine
+            ? _pick(step, [
+                'There was a chance to win about $material here.',
+                'A missed chance: you could have won about $material.',
+              ])
+            : 'Your opponent could have won about $material but missed it.',
+      ReasonKind.slowDevelopment => withChange(
+        mine
+            ? _pick(step, const [
+                'Early in the game it is more important to bring out your '
+                    'pieces and castle to safety.',
+                'There was no hurry with this move: your pieces are not in '
+                    'play yet.',
+              ])
+            : 'Your opponent lost time instead of bringing out their pieces.',
+      ),
+      ReasonKind.castlingLost => withChange(
+        mine
+            ? 'You can no longer castle: your king stays in the centre, where '
+                  'it is more exposed.'
+            : 'Your opponent can no longer castle: their king stays in the '
+                  'centre.',
+      ),
+      ReasonKind.badTrade => withChange(
+        mine
+            ? 'An even trade, but it helped your opponent more.'
+            : 'Your opponent made a trade that does not help them.',
+      ),
+      ReasonKind.positional =>
+        change ??
+            (mine
+                ? _pick(step, const [
+                    'You lost no material, but your position got a bit worse.',
+                    'A small inaccuracy: nothing was lost, but there was a '
+                        'stronger move.',
+                    'This move made things a little easier for your opponent.',
+                  ])
+                : _pick(step, const [
+                    'Your opponent lost no material, but their position got a '
+                        'bit worse.',
+                    'Your opponent played slightly inaccurately.',
+                  ])),
+    };
+  }
+
+  static String _pieceLost(MoveReason reason, GameStep step, String material) {
+    final piece = _owned(reason.pieces.first, mine: true);
+    final moved = reason.square == step.move!.to;
+    return moved
+        ? 'You moved into an attack: your opponent can take $piece. You lose '
+              'about $material.'
+        : 'You left $piece undefended, and now your opponent can take it. You '
+              'lose about $material.';
+  }
+
+  @override
+  String mistakeKind(ReasonKind kind) => switch (kind) {
+    ReasonKind.mateAllowed => "Missing the opponent's mate",
+    ReasonKind.mateMissed => 'Missing your own mate',
+    ReasonKind.pieceLost => 'Undefended piece',
+    ReasonKind.fork => 'Walking into a fork',
+    ReasonKind.materialLost => 'Losing a piece in a few moves',
+    ReasonKind.materialMissed => 'Missing a winning move',
+    ReasonKind.slowDevelopment => 'Bringing pieces out late',
+    ReasonKind.castlingLost => 'Losing the right to castle',
+    ReasonKind.badTrade => 'Bad trade',
+    ReasonKind.positional => 'Making the position worse',
+  };
+
+  @override
+  String mistakeAdvice(ReasonKind kind) => switch (kind) {
+    ReasonKind.mateAllowed =>
+      'Before you move, look at the checks your opponent has: does your king '
+          'have somewhere to go?',
+    ReasonKind.mateMissed =>
+      "When the opponent's king is open, look at every checking move first.",
+    ReasonKind.pieceLost =>
+      'Before you move, ask yourself: can my opponent take something for free '
+          'after this?',
+    ReasonKind.fork =>
+      "Watch where the opponent's knight can jump: is there a square from "
+          'which it attacks two of your pieces?',
+    ReasonKind.materialLost =>
+      "Think of your opponent's strongest reply and then of yours: look at "
+          'least two moves ahead.',
+    ReasonKind.materialMissed =>
+      "On every move, look for the opponent's undefended pieces first: can "
+          'you take or attack them?',
+    ReasonKind.slowDevelopment =>
+      'In the first 10 moves bring out your knights and bishops and castle. '
+          'Do not move the same piece twice without a reason.',
+    ReasonKind.castlingLost =>
+      'Early in the game leave the king alone and do not delay castling.',
+    ReasonKind.badTrade =>
+      'Before trading, ask: will the piece my opponent takes back with end up '
+          'on a better square?',
+    ReasonKind.positional =>
+      'With no clear plan, move your worst piece to a better square and check '
+          'that your king is safe.',
+  };
+
+  @override
+  String idea(MoveIdea idea, {required bool? mine}) {
+    // Nishon raqib tomonniki, himoyalanadigan dona esa yurgan tomonniki.
+    final byMe = mine ?? true;
+    String target(Role role) => _owned(role, mine: !byMe);
+    String own(Role role) =>
+        '${mine == true ? 'your' : 'their'} ${_name(role)}';
+
+    String move() => '${_name(idea.piece!)} to ${idea.threat!.to.name}';
+    final targets = idea.targets;
+    // "your king and rook": egasi bir marta aytiladi.
+    String all(String Function(Role) owned, Iterable<Role> roles) =>
+        [owned(roles.first), ...roles.skip(1).map(_name)].join(' and ');
+    return switch (idea.kind) {
+      IdeaKind.fork =>
+        'Fork: attacks ${all(target, targets)} at once. It is hard to save '
+            'them all.',
+      IdeaKind.promotion => 'The pawn becomes a ${_name(idea.piece!)}.',
+      IdeaKind.winsPiece => 'Takes ${target(targets.first)} for free.',
+      IdeaKind.goodTrade =>
+        'A good trade: takes ${target(targets.first)} and wins about '
+            '${_materialText(idea.material)}.',
+      IdeaKind.removeAttacker =>
+        'Removes the attacker: takes ${target(targets.first)} and saves '
+            '${all(own, targets.skip(1))}.',
+      IdeaKind.discovered =>
+        'Opens a line: now the ${_name(idea.piece!)} behind attacks '
+            '${target(targets.first)}.',
+      IdeaKind.mateThreat => 'Threat: mate next move (${move()}).',
+      IdeaKind.threat =>
+        'Threat: next move the ${move()} gives check and wins '
+            '${target(targets.first)}.',
+      IdeaKind.attack => 'Attacks ${target(targets.first)}.',
+      IdeaKind.pin =>
+        'Pins ${target(targets.first)}: if it moves, the '
+            '${_name(targets.last)} behind it is exposed.',
+      IdeaKind.recapture => 'Takes back ${target(targets.first)}.',
+      IdeaKind.escape => 'Saves ${own(targets.first)} from attack.',
+      IdeaKind.defend => 'Defends ${own(targets.first)}.',
+      IdeaKind.castle =>
+        'Takes the king to safety and brings the rook into play.',
+      IdeaKind.evadeCheck => 'Gets out of check.',
+      IdeaKind.preventsMate =>
+        byMe
+            ? 'Stops the mate threat: otherwise the opponent would mate next '
+                  'move (${move()}).'
+            : 'Stops your mate threat (${move()}).',
+      IdeaKind.onlyMove => 'There was no other move here.',
+      IdeaKind.trade => switch ((mine, idea.material)) {
+        (_, 0) =>
+          'An even trade: ${_name(idea.piece!)} for ${_name(targets.first)}.',
+        (true, _) =>
+          'You are ahead, so an even trade helps you: fewer pieces make it '
+              'easier to win.',
+        (null, _) =>
+          'An even trade helps the side that is ahead: fewer pieces make it '
+              'easier to win.',
+        (false, _) =>
+          'Your opponent is ahead, so they are happy with an even trade.',
+      },
+      IdeaKind.passedPawn =>
+        'Pushes the passed pawn: no enemy pawn is in its way, and it gets '
+            'closer to becoming a queen.',
+      IdeaKind.blockade =>
+        byMe
+            ? "Blocks the opponent's pawn on its way to becoming a queen."
+            : 'Blocks your pawn on its way to becoming a queen.',
+      IdeaKind.openFile =>
+        'Puts the rook on an open file: no pawns are on it, so the rook '
+            'reaches far.',
+      IdeaKind.seventhRank =>
+        byMe
+            ? "The rook enters the opponent's camp and presses on the pawns "
+                  'and the king there.'
+            : "The opponent's rook enters your camp and presses on your pawns.",
+      IdeaKind.outpost =>
+        'Puts the ${_name(idea.piece!)} on a strong square: a pawn protects '
+            "it and ${byMe ? "the opponent's" : 'your'} pawns cannot drive it "
+            'away.',
+      IdeaKind.luft =>
+        'Gives the king a way out: less danger of a back-rank mate.',
+      IdeaKind.supportCenter => 'Supports ${own(Role.pawn)} in the centre.',
+      IdeaKind.challengeCenter =>
+        'Puts pressure on ${target(Role.pawn)} in the centre.',
+      IdeaKind.opensBishop => 'Opens the way for the bishop.',
+      IdeaKind.kingActive =>
+        'Brings the king closer to the centre: with few pieces left, the king '
+            'is strong too.',
+      IdeaKind.activity => () {
+        final (was, now) = idea.squares!;
+        return 'Makes the ${_name(idea.piece!)} more active: it now controls '
+            '$now squares instead of $was.';
+      }(),
+      IdeaKind.develop => 'Brings the ${_name(idea.piece!)} into play.',
+      IdeaKind.center => 'Takes the centre and opens the way for the pieces.',
+    };
+  }
+}

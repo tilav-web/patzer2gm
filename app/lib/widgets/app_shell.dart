@@ -50,7 +50,7 @@ class _AppShellState extends State<AppShell> {
     title: 'Patzer2GM',
     navigatorKey: _navigator,
     builder: (_, child) => StringsScope(
-      strings: const Strings(),
+      strings: settings.language.strings,
       child: CallbackShortcuts(
         bindings: {
           const SingleActivator(

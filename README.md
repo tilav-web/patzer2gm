@@ -30,7 +30,7 @@ Windows'da `%LOCALAPPDATA%\Patzer2GM`, telefonda ilovaning ichki papkasida:
 
 ## Matnlar va tillar
 
-Barcha matnlar `app/lib/l10n/` da: ekranlarniki `strings.dart`, yurishlar haqidagi gaplar `coach_strings_uz.dart`. `analysis_core` matn qaytarmaydi, faqat faktlarni beradi. Yangi til `implements Strings` va `extends CoachStrings` sinflari bilan qo'shiladi, yetishmagan matn kompilyatsiya xatosi bo'ladi.
+Ilova uch tilda: o'zbek, rus va ingliz (`language.dart`). Barcha matnlar `app/lib/l10n/` da: ekranlarniki `strings.dart` (o'zbekcha), `strings_ru.dart`, `strings_en.dart`, yurishlar haqidagi gaplar `coach_strings_*.dart`. Yangi matn birdan uchala tilda yoziladi. Figtree'da kirill harflari yo'q, ular Onest shriftida chiqadi. `analysis_core` matn qaytarmaydi, faqat faktlarni beradi. Yangi til `implements Strings` va `extends CoachStrings` sinflari bilan qo'shiladi, yetishmagan matn kompilyatsiya xatosi bo'ladi.
 
 ## Shaxmat saytlari
 

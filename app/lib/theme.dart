@@ -65,6 +65,9 @@ const _dark = ColorScheme(
   surfaceTint: Colors.transparent,
 );
 
+/// Figtree'da kirill harflari yo'q, ular shu shriftda chiqadi.
+const fontFallback = ['Onest'];
+
 ThemeData buildTheme(
   Brightness brightness, {
   BoardTheme board = BoardTheme.pine,
@@ -74,6 +77,7 @@ ThemeData buildTheme(
   const buttonSize = Size(48, 48);
   const buttonText = TextStyle(
     fontFamily: 'Figtree',
+    fontFamilyFallback: fontFallback,
     fontSize: 15,
     fontWeight: FontWeight.w700,
   );
@@ -86,6 +90,7 @@ ThemeData buildTheme(
     extensions: [_BoardExtension(board)],
     colorScheme: scheme,
     fontFamily: 'Figtree',
+    fontFamilyFallback: fontFallback,
     textTheme: const TextTheme(
       titleLarge: TextStyle(fontWeight: FontWeight.w800),
       titleMedium: TextStyle(fontWeight: FontWeight.w700),
@@ -99,6 +104,7 @@ ThemeData buildTheme(
       centerTitle: false,
       titleTextStyle: TextStyle(
         fontFamily: 'Figtree',
+        fontFamilyFallback: fontFallback,
         color: cream,
         fontSize: 20,
         fontWeight: FontWeight.w800,

@@ -214,7 +214,7 @@ class _Player extends StatelessWidget {
               [
                 context.strings.playerName(player),
                 if (player.rating case final rating?) '($rating)',
-                if (side == controller.userSide) '· siz',
+                if (side == controller.userSide) '· ${context.strings.you}',
               ].join(' '),
               overflow: TextOverflow.ellipsis,
               style: Theme.of(context).textTheme.titleSmall,

@@ -6,15 +6,19 @@ import 'package:material_ui/material_ui.dart';
 import 'app_store.dart';
 import 'engine_factory.dart';
 import 'game_analysis.dart';
+import 'l10n/language.dart';
 import 'theme.dart';
 
 /// Foydalanuvchi tanlovlari, barcha profillar uchun bitta.
 class AppSettings extends ChangeNotifier {
-  AppSettings(this._storage);
+  AppSettings(this._storage, {this.deviceLanguage = AppLanguage.uz});
 
   static const _name = 'settings';
 
   final TextStorage _storage;
+
+  /// Til tanlanmaguncha shu ishlatiladi.
+  final AppLanguage deviceLanguage;
 
   /// Notanish qiymatlar ham saqlanib qoladi: ularni boshqa versiya yozgan
   /// bo'lishi mumkin.
@@ -34,6 +38,10 @@ class AppSettings extends ChangeNotifier {
       // Buzilgan fayl keyingi o'zgarishda qayta yoziladi.
     }
   }
+
+  AppLanguage get language =>
+      _choice('language', AppLanguage.values) ?? deviceLanguage;
+  set language(AppLanguage value) => _set('language', value.name);
 
   ThemeMode get themeMode =>
       _choice('theme', ThemeMode.values) ?? ThemeMode.system;

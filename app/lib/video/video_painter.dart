@@ -271,6 +271,7 @@ class _Painter {
       text: text,
       style: TextStyle(
         fontFamily: 'Figtree',
+        fontFamilyFallback: fontFallback,
         fontSize: size,
         color: color,
         fontWeight: weight,

@@ -74,6 +74,9 @@ flutter:
     - family: Figtree
       fonts:
         - asset: assets/fonts/Figtree.ttf
+    - family: Onest
+      fonts:
+        - asset: assets/fonts/Onest.ttf
 
   # To add assets to your application, add an assets section, like this:
   # assets:

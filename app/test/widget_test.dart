@@ -8,6 +8,7 @@ import 'package:analysis_core/analysis_core.dart';
 import 'package:patzer2gm/app_services.dart';
 import 'package:patzer2gm/app_settings.dart';
 import 'package:patzer2gm/game_analysis.dart';
+import 'package:patzer2gm/l10n/language.dart';
 import 'package:patzer2gm/app_store.dart';
 import 'package:patzer2gm/device_status.dart';
 import 'package:patzer2gm/main.dart';
@@ -849,6 +850,28 @@ void main() {
     await tester.tap(find.byTooltip('Oldingi yurish'));
     await tester.pumpAndSettle();
     expect(find.text('Chuqur tahlil natijasi'), findsOneWidget);
+  });
+
+  testWidgets("til almashsa, ochiq sahifa ham o'zgaradi", (tester) async {
+    final storage = MemoryStorage();
+    await _openGames(tester, _FakeLichess(), storage: storage);
+    await tester.tap(find.byTooltip('Profil menyusi'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Sozlamalar'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Русский'));
+    await tester.pumpAndSettle();
+    expect(find.text('Настройки'), findsOneWidget);
+    await tester.tap(find.text('English'));
+    await tester.pumpAndSettle();
+    expect(find.text('Settings'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text('Lichess · 70 games'), findsOneWidget);
+
+    final saved = AppSettings(storage);
+    await saved.load();
+    expect(saved.language, AppLanguage.en);
   });
 
   testWidgets("tahlil darajasi va o'zi boshlanishi sozlanadi", (tester) async {

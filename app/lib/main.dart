@@ -1,3 +1,5 @@
+import 'dart:ui' show PlatformDispatcher;
+
 import 'package:analysis_core/analysis_core.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -6,6 +8,7 @@ import 'app_settings.dart';
 import 'app_store.dart';
 import 'device_status.dart';
 import 'engine_factory.dart';
+import 'l10n/language.dart';
 import 'screens/games_screen.dart';
 import 'screens/home_screen.dart';
 import 'strong_net.dart';
@@ -17,7 +20,10 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final storage = await createStorage();
   final store = AppStore(storage);
-  final settings = AppSettings(storage);
+  final settings = AppSettings(
+    storage,
+    deviceLanguage: AppLanguage.of(PlatformDispatcher.instance.locale),
+  );
   await Future.wait([store.loadProfiles(), settings.load()]);
   runApp(
     Patzer2GmApp(

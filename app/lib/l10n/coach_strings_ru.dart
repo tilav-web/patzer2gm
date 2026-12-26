@@ -1,0 +1,469 @@
+import 'package:analysis_core/analysis_core.dart';
+import 'package:dartchess/dartchess.dart';
+
+import 'coach_strings.dart';
+import 'strings_ru.dart' show ruCount;
+
+/// Yurish hozirgi zamonda aytiladi ("идёт", "берёт"): o'tgan zamonda fe'l
+/// donaning rodiga qarab o'zgarardi.
+class RuCoachStrings extends CoachStrings {
+  const RuCoachStrings();
+
+  /// Kim? Nima?
+  static String _name(Role role) => switch (role) {
+    Role.pawn => 'пешка',
+    Role.knight => 'конь',
+    Role.bishop => 'слон',
+    Role.rook => 'ладья',
+    Role.queen => 'ферзь',
+    Role.king => 'король',
+  };
+
+  /// Kimni? Nimani?
+  static String _object(Role role) => switch (role) {
+    Role.pawn => 'пешку',
+    Role.knight => 'коня',
+    Role.bishop => 'слона',
+    Role.rook => 'ладью',
+    Role.queen => 'ферзя',
+    Role.king => 'короля',
+  };
+
+  static bool _feminine(Role role) => role == Role.pawn || role == Role.rook;
+
+  /// `вашего коня` yoki `коня соперника`.
+  static String _ownedObject(Role role, {required bool mine}) => mine
+      ? '${_feminine(role) ? 'вашу' : 'вашего'} ${_object(role)}'
+      : '${_object(role)} соперника';
+
+  /// `своего коня`.
+  static String _selfObject(Role role) =>
+      '${_feminine(role) ? 'свою' : 'своего'} ${_object(role)}';
+
+  static String _capitalize(String text) =>
+      text[0].toUpperCase() + text.substring(1);
+
+  static String _mateIn(int moves) =>
+      'мат в ${ruCount(moves, 'ход', 'хода', 'ходов')}';
+
+  /// Material miqdorini tanish dona bilan tushuntiradi: `примерно ладью`.
+  static String _materialText(int value) => switch (value) {
+    <= 1 => 'одну пешку',
+    2 => 'две пешки',
+    <= 4 => 'коня или слона',
+    <= 7 => 'ладью',
+    _ => 'ферзя',
+  };
+
+  @override
+  String glyphTitle(MoveGlyph glyph) => switch (glyph) {
+    MoveGlyph.brilliant => 'Блестящий ход',
+    MoveGlyph.great => 'Сильный ход',
+    MoveGlyph.best => 'Лучший ход',
+    MoveGlyph.excellent => 'Отличный ход',
+    MoveGlyph.good => 'Хороший ход',
+    MoveGlyph.interesting => 'Интересный ход',
+    MoveGlyph.book => 'Книжный ход',
+    MoveGlyph.inaccuracy => 'Неточность',
+    MoveGlyph.miss => 'Упущенная возможность',
+    MoveGlyph.mistake => 'Ошибка',
+    MoveGlyph.blunder => 'Грубая ошибка',
+  };
+
+  @override
+  String glyphMeaning(MoveGlyph glyph) => switch (glyph) {
+    MoveGlyph.brilliant => 'Сильнейший ход, найденный с жертвой фигуры',
+    MoveGlyph.great => 'Единственный хороший ход в позиции',
+    MoveGlyph.best => 'Компьютер сыграл бы так же',
+    MoveGlyph.excellent => 'Почти не уступает лучшему',
+    MoveGlyph.good => 'Хорошо, но был ход сильнее',
+    MoveGlyph.interesting => 'Риск с жертвой фигуры, но не ошибка',
+    MoveGlyph.book => 'Известный дебютный ход',
+    MoveGlyph.inaccuracy => 'Небольшая ошибка, положение чуть хуже',
+    MoveGlyph.miss => 'Не использована ошибка соперника или мат',
+    MoveGlyph.mistake => 'Ход, заметно ухудшивший положение',
+    MoveGlyph.blunder => 'Ошибка, которая может изменить исход партии',
+  };
+
+  @override
+  String advantage(Advantage advantage) => switch (advantage) {
+    Advantage.winning => 'Вы выигрываете',
+    Advantage.better => 'Перевес у вас',
+    Advantage.equal => 'Силы равны',
+    Advantage.worse => 'Перевес у соперника',
+    Advantage.losing => 'Соперник выигрывает',
+  };
+
+  /// Xatodan oldingi va keyingi ahvol, foydalanuvchi nuqtayi nazaridan.
+  static String? _change(MoveReview review, {required bool mine}) {
+    double mineOf(double percent) => mine ? percent : 100 - percent;
+    final before = Advantage.ofPercent(
+      mineOf(review.winPercent + review.lostPercent),
+    );
+    final after = Advantage.ofPercent(mineOf(review.winPercent));
+    if (before == after || review.lostPercent < _clearLoss) return null;
+    final was = switch (before) {
+      Advantage.winning => 'Вы выигрывали',
+      Advantage.better => 'Перевес был у вас',
+      Advantage.equal => 'Силы были равны',
+      Advantage.worse => 'Перевес был у соперника',
+      Advantage.losing => 'Соперник выигрывал',
+    };
+    final now = switch (after) {
+      Advantage.winning => 'выигрываете вы',
+      Advantage.better => 'перевес у вас',
+      Advantage.equal => 'силы равны',
+      Advantage.worse => 'перевес у соперника',
+      Advantage.losing => 'выигрывает соперник',
+    };
+    return '$was, теперь $now.';
+  }
+
+  static const _clearLoss = 10.0;
+
+  static String _pick(GameStep step, List<String> texts) =>
+      texts[step.position.fullmoves % texts.length];
+
+  @override
+  String pieceHint(Role role) => 'Ходите отмеченной фигурой: ${_name(role)}.';
+
+  static String _ending(String text, MoveFacts facts) {
+    if (facts.isCheckmate) return '$text, мат!';
+    return facts.isCheck ? '$text, шах' : text;
+  }
+
+  @override
+  String move(MoveFacts facts) => _ending(switch (facts) {
+    MoveFacts(castlesShort: final short?) =>
+      short ? 'Короткая рокировка' : 'Длинная рокировка',
+    MoveFacts(:final piece?, :final to?) => [
+      switch (facts.captured) {
+        null => '${_capitalize(_name(piece))} идёт на ${to.name}',
+        final captured =>
+          '${_capitalize(_name(piece))} берёт ${_object(captured)} на '
+              '${to.name}',
+      },
+      if (facts.promotion case final promotion?)
+        'превращается в ${_object(promotion)}',
+    ].join(' и '),
+    _ => facts.san,
+  }, facts);
+
+  @override
+  String suggestion(MoveFacts facts) => switch (facts) {
+    MoveFacts(
+      castlesShort: null,
+      :final piece?,
+      :final to?,
+      captured: null,
+      promotion: null,
+    ) =>
+      _ending('${_capitalize(_name(piece))} на ${to.name}', facts),
+    _ => move(facts),
+  };
+
+  @override
+  String explanation(MoveReview review, GameStep step, {required bool mine}) {
+    if (step.position.isCheckmate) {
+      return mine
+          ? 'Мат! Вы выиграли партию.'
+          : 'Мат. Соперник выиграл партию.';
+    }
+    final reason = review.reason;
+    if (reason != null) {
+      final text = _reasonText(review, reason, step, mine: mine);
+      return review.glyph == MoveGlyph.miss &&
+              reason.kind != ReasonKind.mateMissed
+          ? '${mine ? 'Соперник ошибся, но вы этим не воспользовались.' : 'Вы ошиблись, но соперник этим не воспользовался.'} $text'
+          : text;
+    }
+    return switch (review.glyph) {
+      MoveGlyph.brilliant =>
+        mine
+            ? 'Блестящая находка! Вы пожертвовали фигуру, но получили за неё '
+                  'больше.'
+            : 'Соперник пожертвовал фигуру, но это был его сильнейший ход.',
+      MoveGlyph.great =>
+        mine
+            ? _pick(step, const [
+                'Браво! Здесь был только один хороший ход, и вы его нашли.',
+                'Сильно! Любой другой ход был бы заметно хуже.',
+                'Точно: только этот ход удерживал положение.',
+              ])
+            : 'Соперник нашёл единственный хороший ход.',
+      MoveGlyph.best =>
+        mine
+            ? _pick(step, const [
+                'Отлично! Компьютер сыграл бы так же.',
+                'Вы нашли сильнейший ход.',
+                'Точная игра: лучше здесь ничего не было.',
+                'Браво, это лучший ход в позиции.',
+              ])
+            : _pick(step, const [
+                'Соперник нашёл лучший ход.',
+                'Соперник сыграл точно: лучше ничего не было.',
+                'Это сильнейший ход соперника.',
+              ]),
+      MoveGlyph.excellent => _pick(step, const [
+        'Очень хороший ход, почти не уступает сильнейшему.',
+        'Положение не изменилось: ход почти равен сильнейшему.',
+        'Надёжный ход. Разница с сильнейшим совсем мала.',
+      ]),
+      MoveGlyph.good => _pick(step, const [
+        'Положение не испорчено. Был и ход чуть сильнее.',
+        'Неплохо: положение сохранено, но был ход полезнее.',
+        'Нормальный ход. Можно было найти и сильнее.',
+      ]),
+      MoveGlyph.interesting =>
+        'Атака ценой фигуры. Ход рискованный, но не ошибка.',
+      _ => _pick(step, const [
+        'Известный дебютный ход: так начинают партию и мастера.',
+        'Ход из дебютной теории, проверенный много раз.',
+        'Знакомый дебютный ход. Пока всё как в книге.',
+      ]),
+    };
+  }
+
+  static String _reasonText(
+    MoveReview review,
+    MoveReason reason,
+    GameStep step, {
+    required bool mine,
+  }) {
+    final material = _materialText(reason.material);
+    final change = _change(review, mine: mine);
+    String withChange(String text) => change == null ? text : '$text $change';
+    String forked() => [
+      for (final (i, role) in reason.pieces.indexed)
+        i == 0 ? _name(role) : ' и ${_name(role)}',
+    ].join();
+    return switch (reason.kind) {
+      ReasonKind.mateAllowed =>
+        mine
+            ? 'Осторожно: теперь соперник может поставить ${_mateIn(reason.mateIn!)}.'
+            : 'Соперник ошибся: теперь вы можете поставить ${_mateIn(reason.mateIn!)}!',
+      ReasonKind.mateMissed =>
+        mine
+            ? 'Здесь вы могли поставить ${_mateIn(reason.mateIn!)}.'
+            : 'Соперник мог поставить ${_mateIn(reason.mateIn!)}, но не заметил.',
+      ReasonKind.pieceLost =>
+        mine
+            ? _pieceLost(reason, step, material)
+            : 'Соперник ошибся: теперь вы можете взять '
+                  '${_ownedObject(reason.pieces.first, mine: false)}. Так вы '
+                  'выиграете примерно $material.',
+      ReasonKind.fork =>
+        mine
+            ? 'Теперь соперник одним ходом нападает сразу на несколько ваших '
+                  'фигур: ${forked()}. Это называется «вилка», спасти всё '
+                  'сразу нельзя.'
+            : 'Соперник ошибся: теперь вы одним ходом можете напасть сразу на '
+                  'несколько его фигур: ${forked()}. Это называется «вилка».',
+      ReasonKind.materialLost =>
+        mine
+            ? _pick(step, [
+                'Через несколько ходов вы потеряете примерно $material.',
+                'Ущерб виден не сразу: через несколько ходов вы потеряете '
+                    'примерно $material.',
+              ])
+            : 'Соперник ошибся: за несколько ходов вы можете выиграть '
+                  'примерно $material.',
+      ReasonKind.materialMissed =>
+        mine
+            ? _pick(step, [
+                'Здесь можно было выиграть примерно $material.',
+                'Возможность упущена: можно было выиграть примерно $material.',
+              ])
+            : 'Соперник мог выиграть примерно $material, но не заметил.',
+      ReasonKind.slowDevelopment => withChange(
+        mine
+            ? _pick(step, const [
+                'В начале партии важнее вывести фигуры и спрятать короля '
+                    'рокировкой.',
+                'С этим ходом можно было не спешить: ваши фигуры ещё не '
+                    'вступили в игру.',
+              ])
+            : 'Соперник потерял время вместо того, чтобы вывести фигуры.',
+      ),
+      ReasonKind.castlingLost => withChange(
+        mine
+            ? 'Теперь вы не сможете сделать рокировку: ваш король останется в '
+                  'центре, где он менее защищён.'
+            : 'Соперник больше не может сделать рокировку: его король '
+                  'останется в центре.',
+      ),
+      ReasonKind.badTrade => withChange(
+        mine
+            ? 'Размен равный, но сопернику он выгоднее.'
+            : 'Соперник пошёл на невыгодный для себя размен.',
+      ),
+      ReasonKind.positional =>
+        change ??
+            (mine
+                ? _pick(step, const [
+                    'Вы ничего не потеряли, но ваше положение стало чуть хуже.',
+                    'Небольшая неточность: фигуры целы, но был ход сильнее.',
+                    'Этот ход немного облегчил игру сопернику.',
+                  ])
+                : _pick(step, const [
+                    'Соперник ничего не потерял, но его положение стало чуть '
+                        'хуже.',
+                    'Соперник сыграл немного неточно.',
+                  ])),
+    };
+  }
+
+  static String _pieceLost(MoveReason reason, GameStep step, String material) {
+    final piece = reason.pieces.first;
+    final moved = reason.square == step.move!.to;
+    return moved
+        ? 'Вы пошли под удар: соперник может взять '
+              '${_ownedObject(piece, mine: true)}. Вы теряете примерно '
+              '$material.'
+        : 'Вы оставили без защиты ${_selfObject(piece)}, и соперник может '
+              'этим воспользоваться. Вы теряете примерно $material.';
+  }
+
+  @override
+  String mistakeKind(ReasonKind kind) => switch (kind) {
+    ReasonKind.mateAllowed => 'Не замечен мат соперника',
+    ReasonKind.mateMissed => 'Не замечен свой мат',
+    ReasonKind.pieceLost => 'Фигура без защиты',
+    ReasonKind.fork => 'Попадание под вилку',
+    ReasonKind.materialLost => 'Потеря фигуры за несколько ходов',
+    ReasonKind.materialMissed => 'Не замечен выигрывающий ход',
+    ReasonKind.slowDevelopment => 'Поздний вывод фигур',
+    ReasonKind.castlingLost => 'Потеря рокировки',
+    ReasonKind.badTrade => 'Невыгодный размен',
+    ReasonKind.positional => 'Ухудшение положения',
+  };
+
+  @override
+  String mistakeAdvice(ReasonKind kind) => switch (kind) {
+    ReasonKind.mateAllowed =>
+      'Перед ходом проверьте, какие шахи есть у соперника: сможет ли ваш '
+          'король уйти?',
+    ReasonKind.mateMissed =>
+      'Если король соперника открыт, сначала просмотрите все ходы с шахом.',
+    ReasonKind.pieceLost =>
+      'Перед ходом спросите себя: сможет ли соперник после этого взять '
+          'что-нибудь даром?',
+    ReasonKind.fork =>
+      'Следите за прыжками коня соперника: есть ли поле, с которого он '
+          'нападёт сразу на две ваши фигуры?',
+    ReasonKind.materialLost =>
+      'Подумайте о сильнейшем ответе соперника, потом о своём: смотрите хотя '
+          'бы на два хода вперёд.',
+    ReasonKind.materialMissed =>
+      'На каждом ходу сначала ищите незащищённые фигуры соперника: можно ли '
+          'их взять или напасть на них?',
+    ReasonKind.slowDevelopment =>
+      'За первые 10 ходов выведите коней и слонов и сделайте рокировку. Не '
+          'ходите одной фигурой дважды без причины.',
+    ReasonKind.castlingLost =>
+      'В начале партии не трогайте короля и не откладывайте рокировку.',
+    ReasonKind.badTrade =>
+      'Перед разменом спросите себя: не встанет ли фигура соперника, которой '
+          'он возьмёт в ответ, на лучшее место?',
+    ReasonKind.positional =>
+      'Если нет ясного плана, переведите свою худшую фигуру на лучшее место и '
+          'проверьте, в безопасности ли король.',
+  };
+
+  @override
+  String idea(MoveIdea idea, {required bool? mine}) {
+    // Nishon raqib tomonniki, himoyalanadigan dona esa yurgan tomonniki.
+    final byMe = mine ?? true;
+    String target(Role role) => _ownedObject(role, mine: !byMe);
+    String own(Role role) =>
+        mine == true ? _ownedObject(role, mine: true) : _selfObject(role);
+
+    String move() => '${_name(idea.piece!)} ${idea.threat!.to.name}';
+    final targets = idea.targets;
+    return switch (idea.kind) {
+      IdeaKind.fork => () {
+        // "короля и ладью соперника": egasi bir marta aytiladi.
+        final names = byMe
+            ? '${targets.map(_object).join(' и ')} соперника'
+            : targets.map(target).join(' и ');
+        return 'Вилка: нападает сразу на $names. Спасти всё сразу трудно.';
+      }(),
+      IdeaKind.promotion => 'Пешка превращается в ${_object(idea.piece!)}.',
+      IdeaKind.winsPiece => 'Берёт даром ${target(targets.first)}.',
+      IdeaKind.goodTrade =>
+        'Выгодный размен: берёт ${target(targets.first)} и выигрывает примерно '
+            '${_materialText(idea.material)}.',
+      IdeaKind.removeAttacker =>
+        'Устраняет нападающего: берёт ${target(targets.first)} и спасает '
+            '${targets.skip(1).map(own).join(' и ')}.',
+      IdeaKind.discovered =>
+        'Линия открылась: теперь ${_name(idea.piece!)} сзади нападает на '
+            '${target(targets.first)}.',
+      IdeaKind.mateThreat => 'Угроза: мат следующим ходом (${move()}).',
+      IdeaKind.threat =>
+        'Угроза: следующим ходом ${_name(idea.piece!)} идёт на '
+            '${idea.threat!.to.name} с шахом и выигрывает '
+            '${target(targets.first)}.',
+      IdeaKind.attack => 'Нападает на ${target(targets.first)}.',
+      IdeaKind.pin =>
+        'Связывает ${target(targets.first)}: если эта фигура уйдёт, за ней '
+            'откроется ${_name(targets.last)}.',
+      IdeaKind.recapture => 'Берёт в ответ ${target(targets.first)}.',
+      IdeaKind.escape => 'Уводит из-под удара ${own(targets.first)}.',
+      IdeaKind.defend => 'Защищает ${own(targets.first)}.',
+      IdeaKind.castle =>
+        'Прячет короля в безопасное место и вводит в игру ладью.',
+      IdeaKind.evadeCheck => 'Защищается от шаха.',
+      IdeaKind.preventsMate =>
+        byMe
+            ? 'Отражает угрозу мата: иначе соперник поставил бы мат следующим '
+                  'ходом (${move()}).'
+            : 'Отражает вашу угрозу мата (${move()}).',
+      IdeaKind.onlyMove => 'Других ходов здесь не было.',
+      IdeaKind.trade => switch ((mine, idea.material)) {
+        (_, 0) =>
+          'Равный размен: ${_name(idea.piece!)} на ${_object(targets.first)}.',
+        (true, _) =>
+          'Вы впереди, поэтому равный размен выгоден: чем меньше фигур, тем '
+              'легче выиграть.',
+        (null, _) =>
+          'Равный размен выгоден тому, кто впереди: чем меньше фигур, тем '
+              'легче выиграть.',
+        (false, _) => 'Соперник впереди, поэтому идёт на равный размен.',
+      },
+      IdeaKind.passedPawn =>
+        'Продвигает проходную пешку: на её пути нет пешек соперника, и ферзь '
+            'всё ближе.',
+      IdeaKind.blockade =>
+        byMe
+            ? 'Преграждает путь пешке соперника, которая стремится в ферзи.'
+            : 'Преграждает путь вашей пешке, которая стремится в ферзи.',
+      IdeaKind.openFile =>
+        'Ставит ладью на открытую линию: пешек на ней нет, и ладья бьёт '
+            'далеко.',
+      IdeaKind.seventhRank =>
+        byMe
+            ? 'Ладья врывается в лагерь соперника и давит там на пешки и '
+                  'короля.'
+            : 'Ладья соперника врывается в ваш лагерь и давит на ваши пешки.',
+      IdeaKind.outpost =>
+        'Ставит ${_object(idea.piece!)} на прочное поле: его защищает пешка, '
+            'а ${byMe ? 'пешки соперника' : 'ваши пешки'} туда не достают.',
+      IdeaKind.luft =>
+        'Открывает королю путь к отступлению: меньше опасность мата на '
+            'последней горизонтали.',
+      IdeaKind.supportCenter => 'Поддерживает ${own(Role.pawn)} в центре.',
+      IdeaKind.challengeCenter => 'Давит на ${target(Role.pawn)} в центре.',
+      IdeaKind.opensBishop => 'Открывает дорогу слону.',
+      IdeaKind.kingActive =>
+        'Ведёт короля к центру: когда фигур мало, король тоже сильная фигура.',
+      IdeaKind.activity => () {
+        final (was, now) = idea.squares!;
+        return 'Делает ${_object(idea.piece!)} активнее: теперь под контролем '
+            '${ruCount(now, 'поле', 'поля', 'полей')} вместо $was.';
+      }(),
+      IdeaKind.develop => 'Вводит в игру ${_object(idea.piece!)}.',
+      IdeaKind.center => 'Занимает центр и открывает дорогу фигурам.',
+    };
+  }
+}

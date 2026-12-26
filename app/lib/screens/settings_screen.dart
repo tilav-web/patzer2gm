@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../app_services.dart';
 import '../engine_factory.dart';
 import '../game_analysis.dart';
+import '../l10n/language.dart';
 import '../l10n/strings.dart';
 import '../theme.dart';
 import 'storage_screen.dart';
@@ -34,6 +35,15 @@ class SettingsScreen extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   spacing: 12,
                   children: [
+                    _Section(
+                      title: strings.languageTitle,
+                      child: _Choices(
+                        values: AppLanguage.values,
+                        selected: settings.language,
+                        label: (language) => language.title,
+                        onSelected: (value) => settings.language = value,
+                      ),
+                    ),
                     _Section(
                       title: strings.themeTitle,
                       child: _Choices(

@@ -44,10 +44,10 @@ class AnalysisSummary extends StatelessWidget {
         TableRow(
           children: [
             const SizedBox.shrink(),
-            Text(
-              context.strings.accuracy,
-              style: header,
-              textAlign: TextAlign.center,
+            // Kichik telefonda uzun so'z kesilmasin.
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(context.strings.accuracy, style: header),
             ),
             for (final glyph in _shown)
               Padding(

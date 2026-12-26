@@ -1,0 +1,962 @@
+import 'package:analysis_core/analysis_core.dart'
+    show ChessPlayer, ChessSite, GamePhase, GameResult, GameSort, SiteException;
+import 'package:dartchess/dartchess.dart' show Side;
+import 'package:material_ui/material_ui.dart';
+
+import '../engine_factory.dart' show EnginePower;
+import '../formatting.dart';
+import '../game_analysis.dart' show AnalysisLevel;
+import '../theme.dart' show BoardTheme;
+import 'coach_strings.dart';
+import 'coach_strings_en.dart';
+import 'strings.dart';
+
+/// `1 game`, `5 games`.
+String enCount(int count, String one, [String? many]) =>
+    '$count ${count == 1 ? one : many ?? '${one}s'}';
+
+/// Ekranlardagi barcha matnlar, inglizcha.
+class EnStrings implements Strings {
+  const EnStrings();
+
+  @override
+  CoachStrings get coach => const EnCoachStrings();
+
+  // Umumiy
+
+  @override
+  String get cancel => 'Cancel';
+  @override
+  String get close => 'Close';
+  @override
+  String get delete => 'Delete';
+  @override
+  String get stop => 'Stop';
+  @override
+  String get tryAgain => 'Try again';
+  @override
+  String get toTop => 'Back to top';
+  @override
+  String get chooseGame => 'Choose a game';
+  @override
+  String get computing => 'Calculating...';
+  @override
+  String get you => 'you';
+
+  static const _months = [
+    'January', 'February', 'March', 'April', 'May', 'June', //
+    'July', 'August', 'September', 'October', 'November', 'December',
+  ];
+
+  @override
+  String month(DateTime date) {
+    final d = date.toLocal();
+    return '${_months[d.month - 1]} ${d.year}';
+  }
+
+  @override
+  String day(DateTime date, {DateTime? now, bool withYear = false}) {
+    final d = date.toLocal();
+    final day = switch (daysBetween(d, now ?? DateTime.now())) {
+      0 => 'Today',
+      1 => 'Yesterday',
+      _ => '${d.day} ${_months[d.month - 1]}${withYear ? ' ${d.year}' : ''}',
+    };
+    return '$day ${formatTime(d)}';
+  }
+
+  @override
+  String aboutTime(Duration time) {
+    final seconds = time.inMilliseconds / 1000;
+    return seconds <= 55
+        ? '~${(seconds / 10).ceil().clamp(1, 6) * 10} seconds'
+        : '~${enCount((seconds / 60).ceil(), 'minute')}';
+  }
+
+  @override
+  String bytes(int bytes) => formatBytes(bytes);
+
+  @override
+  String networkError(Object error, ChessSite site) => switch (error) {
+    SiteException(isNotFound: true) => 'No such user on ${site.title}.',
+    SiteException(isRateLimited: true) =>
+      'Too many requests. Try again in a minute.',
+    SiteException(:final statusCode) => '${site.title} error: $statusCode.',
+    _ => 'Could not reach ${site.title}. Check your internet connection.',
+  };
+
+  // Kirish sahifasi
+
+  @override
+  String get addProfile => 'Add profile';
+  @override
+  String get slogan => 'From patzer to grandmaster';
+  @override
+  String get homeTitle => 'See what went wrong in your game';
+  @override
+  String get homeText =>
+      'Your Lichess and Chess.com games are analysed for free. Every mistake '
+      'is explained in plain words and the right move is shown on the board.';
+  @override
+  String usernameLabel(ChessSite site) => '${site.title} username or link';
+  @override
+  String get usernameInvalid => 'Enter a username or a profile link.';
+  @override
+  String get loading => 'Loading...';
+  @override
+  String get showMyGames => 'Show my games';
+  @override
+  String get noPasswordNeeded =>
+      'No password needed: only public games are read.';
+  @override
+  String get homeExample => 'Example: now your opponent has mate in 1.';
+
+  // O'yinlar ro'yxati va profillar
+
+  @override
+  String get profileMenu => 'Profile menu';
+  @override
+  String get openProfile => 'Open profile';
+  @override
+  String get logOut => 'Log out';
+  @override
+  String get logOutAction => 'Log out and clear';
+  @override
+  String logOutTitle(String username) => 'Log out of $username?';
+  @override
+  String logOutText({
+    required ChessSite site,
+    required int analyses,
+    required int exercises,
+    required int favorites,
+    required bool analysing,
+  }) =>
+      '${analysing ? 'The running analysis will stop. ' : ''}'
+      'Everything this profile keeps on the device will be deleted: '
+      '${enCount(analyses, 'analysis', 'analyses')}, '
+      '${enCount(exercises, 'exercise')} and '
+      '${enCount(favorites, 'favourite game')}. Your games on ${site.title} '
+      'stay where they are.';
+
+  @override
+  String profileInfo(ChessSite site, int? games) =>
+      [site.title, if (games != null) enCount(games, 'game')].join(' · ');
+  @override
+  String get refreshGames => 'Refresh games';
+  @override
+  String newGames(int count) =>
+      count == 0 ? 'No new games.' : '${enCount(count, 'new game')} added.';
+  @override
+  String get noGames => 'No games.';
+  @override
+  String get allGamesLoaded => 'All games loaded.';
+
+  @override
+  String get favoriteGames => 'Favourite games';
+  @override
+  String favorites(int count) =>
+      count == 0 ? 'Favourites' : 'Favourites ($count)';
+  @override
+  String get addFavorite => 'Add to favourites';
+  @override
+  String get removeFavorite => 'Remove from favourites';
+  @override
+  String get noFavoritesTitle => 'No favourite games yet';
+  @override
+  String get noFavoritesText =>
+      'Tap the star next to a game. It stays here, and its analysis is kept '
+      'when old ones are cleared.';
+
+  // Qidirish va saralash
+
+  @override
+  String get searchHint => 'Opponent or opening';
+  @override
+  String get clearSearch => 'Clear search';
+  @override
+  String get filterTooltip => 'Sort and filter';
+  @override
+  String get removeFilter => 'Remove';
+  @override
+  String get sortTitle => 'Order';
+  @override
+  String gameSort(GameSort sort) => switch (sort) {
+    GameSort.newest => 'Newest first',
+    GameSort.strongestOpponent => 'Strongest opponents first',
+    GameSort.lowestAccuracy => 'Lowest accuracy first',
+  };
+  @override
+  String get resultTitle => 'Result';
+  @override
+  String gameResult(GameResult result) => switch (result) {
+    GameResult.win => won,
+    GameResult.draw => drawn,
+    GameResult.loss => lost,
+  };
+  @override
+  String get sideTitle => 'My colour';
+  @override
+  String playedSide(Side side) => side == Side.white ? white : black;
+  @override
+  String get speedTitle => 'Time control';
+  @override
+  String get analysisTitle => 'Analysis';
+  @override
+  String analysedState(bool analysed) => analysed ? 'Analysed' : 'Not analysed';
+  @override
+  String get clearFilter => 'Clear';
+  @override
+  String get applyFilter => 'Show';
+  @override
+  String foundGames(int found, int total) =>
+      '${enCount(total, 'game')} checked, $found matching.';
+  @override
+  String get searchFurther => 'Look through older games';
+  @override
+  String get noMatches => 'No matching games.';
+  @override
+  String get noMatchesYet => 'No matching games so far.';
+  @override
+  String get clearAll => 'Clear search and filter';
+
+  // O'yin kartasi
+
+  @override
+  String playerName(ChessPlayer player) => switch (player.aiLevel) {
+    final level? => 'Computer (level $level)',
+    null => player.name ?? 'Anonymous',
+  };
+  @override
+  String get won => 'Win';
+  @override
+  String get lost => 'Loss';
+  @override
+  String get drawn => 'Draw';
+  @override
+  String get notPlayed => 'Not played';
+  @override
+  String get unrated => 'unrated';
+  @override
+  String moveCount(int count) => enCount(count, 'move');
+  @override
+  String get notAnalysed => 'Not analysed yet';
+  @override
+  String get analyse => 'Analyse';
+  @override
+  String get gameMenu => 'Game menu';
+  @override
+  String get yourAccuracy => 'Your accuracy';
+
+  @override
+  String speed(String speed) => switch (speed) {
+    'ultraBullet' => 'UltraBullet',
+    'bullet' => 'Bullet',
+    'blitz' => 'Blitz',
+    'rapid' => 'Rapid',
+    'classical' => 'Classical',
+    'correspondence' => 'Correspondence',
+    _ => speed,
+  };
+
+  @override
+  String gameStatus(String status) => switch (status) {
+    'mate' => 'checkmate',
+    'resign' => 'resignation',
+    'outoftime' => 'out of time',
+    'timeout' => 'opponent left',
+    'stalemate' => 'stalemate',
+    'draw' => 'draw',
+    'aborted' => 'aborted',
+    'noStart' => 'not started',
+    _ => status,
+  };
+
+  // O'yin sahifasi
+
+  @override
+  String get game => 'Game';
+  @override
+  String get legendTooltip => 'What do the symbols mean?';
+  @override
+  String get more => 'More';
+  @override
+  String get flipBoard => 'Flip the board';
+  @override
+  String get clearAnalysis => 'Delete analysis';
+  @override
+  String get clearAnalysisTitle => 'Delete the analysis?';
+  @override
+  String get clearAnalysisText =>
+      'The game itself stays, and you can analyse it again at any time.';
+  @override
+  String get unreadableGame => 'The moves of this game could not be read.';
+  @override
+  String startAnalysis(Duration time) => 'Start analysis (${aboutTime(time)})';
+  @override
+  String deeperAnalysis(Duration time) =>
+      'Deeper analysis (${aboutTime(time)})';
+  @override
+  String get analyseWithStrongEngine => 'Analyse with the strong engine';
+  @override
+  String analysisLeft(
+    Duration time, {
+    required bool strong,
+    required bool deep,
+  }) {
+    final name = strong
+        ? strongEngine
+        : deep
+        ? 'Deep analysis'
+        : 'Analysis';
+    return '$name: ${aboutTime(time)} left';
+  }
+
+  @override
+  String get stopping => 'Stopping...';
+  @override
+  String get deepResultTitle => 'Deep analysis result';
+  @override
+  String get deepResultSame =>
+      'Nothing changed: the normal analysis was confirmed.';
+  @override
+  String deepResultSummary({
+    required int cancelled,
+    required int found,
+    required int changed,
+  }) {
+    final parts = [
+      if (cancelled > 0) '${enCount(cancelled, 'mistake')} cancelled',
+      if (found > 0) '${enCount(found, 'new mistake')} found',
+      if (changed > 0) '${enCount(changed, 'mistake')} refined',
+    ];
+    return '${parts.join(', ')}.';
+  }
+
+  @override
+  String get reviewCancelled => 'not a mistake after all';
+  @override
+  String get reviewFound => 'a mistake after all';
+  @override
+  String get reviewRegraded => 'graded differently';
+  @override
+  String get reviewNewBest => 'a different move was better';
+  @override
+  String showMore(int count) => '$count more';
+  @override
+  String get previousMove => 'Previous move';
+  @override
+  String get nextMove => 'Next move';
+  @override
+  String keyMoments(int count) =>
+      count == 0 ? 'Key moments' : 'Key moments ($count)';
+  @override
+  String nextMoment(int number, int count) => 'Next moment ($number/$count)';
+  @override
+  String get gameUnfinished => 'The game can be analysed once it is over.';
+  @override
+  String get variantUnsupported =>
+      'Analysis is not available for this variant yet.';
+  @override
+  String get engineMissing => 'Stockfish is not available on this device yet.';
+  @override
+  String get engineFailed =>
+      'The analysis stopped: Stockfish did not respond. Reopen the game.';
+
+  @override
+  String get calculating => 'Calculating';
+  @override
+  String whiteWinChance(int percent) => "White's winning chances: $percent%";
+  @override
+  String get chartTitle => 'How the game went (top: you are winning)';
+  @override
+  String get gameStart => 'Start';
+  @override
+  String get accuracy => 'Accuracy';
+  @override
+  String get white => 'White';
+  @override
+  String get black => 'Black';
+
+  // Video
+
+  @override
+  String get videoTitle => 'Make a video';
+  @override
+  String get makeVideo => 'Video';
+  @override
+  String get videoMoment => 'One move';
+  @override
+  String get videoRange => 'A part';
+  @override
+  String get videoFull => 'Whole game';
+  @override
+  String get videoOwnLine => 'Build my own line';
+  @override
+  String get videoEditLine => 'Edit the line';
+  @override
+  String get lineTitle => 'My own line';
+  @override
+  String get lineHint =>
+      'Play moves for both sides: the video is made from them. Choose where '
+      'to start with the buttons below.';
+  @override
+  String get lineFromStart => 'From the start of the game';
+  @override
+  String lineFrom(String move) => 'After $move';
+  @override
+  String get lineClear => 'Clear the moves';
+  @override
+  String get lineDone => 'Done';
+  @override
+  String get videoVertical => 'Vertical';
+  @override
+  String get videoSquare => 'Square';
+  @override
+  String get videoNames => 'Show player names';
+  @override
+  String get videoWithSound => 'With sound';
+  @override
+  String get videoSoundHint => 'You will hear it in the finished video';
+  @override
+  String videoFromTo(String from, String to) => 'From $from to $to';
+  @override
+  String videoLength(int seconds) => '${enCount(seconds, 'second')}, MP4';
+  @override
+  String get videoCreate => 'Create the video';
+  @override
+  String videoCreating(int percent) => 'Creating the video: $percent%';
+  @override
+  String get videoShare => 'Share';
+  @override
+  String get videoSave => 'Save';
+  @override
+  String get videoSaved => 'Saved to the gallery.';
+  @override
+  String get videoSaveUnsupported =>
+      'This Android version cannot save to the gallery. Use "Share".';
+  @override
+  String get videoInDownloads => 'The video is in your Downloads folder.';
+  @override
+  String get videoReveal => 'Show in folder';
+  @override
+  String get videoFailed => 'The video could not be created. Try again.';
+  @override
+  String get videoMate => 'Checkmate!';
+  @override
+  String get videoSacrifice => 'A sacrifice, and still the strongest move.';
+
+  // Tahlildan oldingi ogohlantirishlar
+
+  @override
+  String lowBatteryTitle(int percent) => 'Low battery: $percent%';
+  @override
+  String get lowBatteryText =>
+      'Analysis drains the battery quickly. Better plug in and then continue.';
+  @override
+  String get continueAnyway => 'Continue anyway';
+  @override
+  String lowStorageTitle(int freeBytes) =>
+      'Low on space: ${bytes(freeBytes)} left';
+  @override
+  String get lowStorageText =>
+      'The analysis might not be saved. Free up space by removing files you '
+      'do not need.';
+  @override
+  String lowStorageClean({
+    required int count,
+    required int bytes,
+    required int kept,
+  }) =>
+      'You can clear ${enCount(count, 'old analysis', 'old analyses')} and '
+      'free ${this.bytes(bytes)}. ${recentKept(kept)}';
+  @override
+  String get cleanAndStart => 'Clear old ones and start';
+  @override
+  String get startAnyway => 'Start anyway';
+  @override
+  String get strongOfferTitle => 'Want a stronger engine?';
+  @override
+  String strongOfferText(int bytes) =>
+      'It finds subtle mistakes more reliably. A one-time download of '
+      '${this.bytes(bytes)}, Wi-Fi recommended.';
+  @override
+  String get continueWithCurrent => 'Continue with the current one';
+
+  // Sozlamalar
+
+  @override
+  String get settings => 'Settings';
+  @override
+  String get languageTitle => 'Language';
+  @override
+  String get themeTitle => 'Theme';
+  @override
+  String themeMode(ThemeMode mode) => switch (mode) {
+    ThemeMode.system => 'Same as device',
+    ThemeMode.light => 'Light',
+    ThemeMode.dark => 'Dark',
+  };
+  @override
+  String get boardTitle => 'Board colour';
+  @override
+  String boardTheme(BoardTheme board) => switch (board) {
+    BoardTheme.pine => 'Green',
+    BoardTheme.brown => 'Brown',
+    BoardTheme.blue => 'Blue',
+    BoardTheme.purple => 'Purple',
+    BoardTheme.grey => 'Grey',
+  };
+  @override
+  String get analysisSettings => 'Analysis';
+  @override
+  String analysisLevel(AnalysisLevel level) => switch (level) {
+    AnalysisLevel.fast => 'Fast',
+    AnalysisLevel.normal => 'Normal',
+    AnalysisLevel.thorough => 'Thorough',
+  };
+  @override
+  String analysisLevelHint(Duration time) =>
+      'A 40-move game takes ${aboutTime(time)}. Applies to new analyses.';
+  @override
+  String get autoAnalyse => 'Start analysis when a game is opened';
+  @override
+  String get enginePowerTitle => 'Engine power';
+  @override
+  String enginePower(EnginePower power) => switch (power) {
+    EnginePower.saver => 'Saver',
+    EnginePower.normal => 'Normal',
+    EnginePower.strong => 'Strong',
+  };
+  @override
+  String enginePowerHint(EnginePower power) => switch (power) {
+    EnginePower.saver =>
+      'The computer stays quiet and cool, but the analysis is shallower.',
+    EnginePower.normal => 'Analysis does not slow down your other work.',
+    EnginePower.strong =>
+      'The deepest analysis. The computer may be slower while it runs.',
+  };
+  @override
+  String get storageHint => 'Saved analyses and used space';
+
+  // Xotira va kuchli dvijok
+
+  @override
+  String get storage => 'Storage';
+  @override
+  String savedAnalyses(String username) => '$username: saved analyses';
+  @override
+  String get noSavedAnalyses => 'No saved analyses yet.';
+  @override
+  String analysesSize(int count, int bytes) =>
+      '${enCount(count, 'analysis', 'analyses')}, ${this.bytes(bytes)}';
+  @override
+  String freeSpace(int bytes) => '${this.bytes(bytes)} free on this device.';
+  @override
+  String get cleanOldTitle => 'Clear old analyses?';
+  @override
+  String cleanOld(int count) => 'Clear old ones ($count)';
+  @override
+  String recentKept(int count) => 'The latest $count and favourites are kept.';
+  @override
+  String get cleanAllTitle => 'Clear all analyses?';
+  @override
+  String get cleanAll => 'Clear all';
+  @override
+  String cleanText(int count, int bytes) =>
+      '${enCount(count, 'analysis', 'analyses')} will be deleted, freeing '
+      '${this.bytes(bytes)}. Your games, favourites and exercises stay, and '
+      'games can be analysed again.';
+  @override
+  String get clean => 'Clear';
+  @override
+  String get strongEngine => 'Strong engine';
+  @override
+  String strongEngineText(int bytes) =>
+      'Finds subtle mistakes more reliably in deep analysis. Takes '
+      '${this.bytes(bytes)}.';
+  @override
+  String get download => 'Download';
+  @override
+  String resumeDownload(String percent) => 'Resume ($percent)';
+  @override
+  String downloadNoSpace({required int needed, required int free}) =>
+      'Not enough space: ${bytes(needed)} needed, ${bytes(free)} free.';
+  @override
+  String get downloadNotSaved =>
+      'The file could not be saved. Check the free space.';
+  @override
+  String get downloadFailed =>
+      'The download failed. Check your internet connection and resume.';
+
+  // Yurish izohi kartasi
+
+  @override
+  String get moveComputing => 'This move is still being calculated...';
+  @override
+  String get overviewRunning =>
+      'Stockfish is going through your game. You can start looking at the '
+      'moves right away.';
+  @override
+  String get overviewIdle => 'Go through the moves with the buttons below.';
+  @override
+  String gameSummary({
+    required int blunders,
+    required int mistakes,
+    required int good,
+  }) {
+    final errors = [
+      if (blunders > 0) enCount(blunders, 'blunder'),
+      if (mistakes > 0) enCount(mistakes, 'mistake'),
+    ].join(' and ');
+    final found = enCount(good, 'precise move');
+    if (errors.isEmpty) {
+      return 'Great game! No big mistakes'
+          '${good > 0 ? ', and you found $found' : ''}.';
+    }
+    final them = blunders + mistakes == 1 ? 'it' : 'them';
+    return good > 0
+        ? "You found $found. You also made $errors: let's look at $them "
+              'together.'
+        : "You made $errors in this game: let's look at $them together.";
+  }
+
+  @override
+  String practiceMistakes(int count) => 'Practise the mistakes ($count)';
+
+  @override
+  String movedBy(String move, {required bool mine}) =>
+      '${mine ? 'You' : 'Opponent'}: $move';
+  @override
+  String get opponentIdea => "Opponent's idea";
+  @override
+  String get showOnBoard => 'Show on board';
+  @override
+  String get hide => 'Hide';
+  @override
+  String get playedBest => 'This is exactly what you played';
+
+  @override
+  String betterMove({required bool mine}) =>
+      mine ? 'A better move for you' : 'A better move for your opponent';
+  @override
+  String bestReply({required bool mine}) =>
+      mine ? 'Your strongest reply' : "Opponent's strongest reply";
+  @override
+  String get playLine => 'Play it on the board';
+  @override
+  String get previewText =>
+      'Look at the board: this is a sample line, not the actual game.';
+  @override
+  String get backToGame => 'Back to the game';
+  @override
+  String get replay => 'Show again';
+
+  // Belgilar izohi
+
+  @override
+  String get drawingTitle => 'Right mouse button';
+  @override
+  String get drawingText =>
+      'Press and drag: an arrow. Click a square: a circle. Shift draws red, '
+      'Alt blue, both together yellow. The left button clears everything.';
+  @override
+  String get legendTitle => 'What does this mean?';
+  @override
+  String get goldLine => 'Gold arrow';
+  @override
+  String get goldLineText => 'The idea of the move: what it attacks or defends';
+  @override
+  String get greenLine => 'Green arrow';
+  @override
+  String get greenLineText => 'The move that would have been better for you';
+  @override
+  String get blueLine => 'Blue arrow';
+  @override
+  String get blueLineText =>
+      "The strongest reply: your opponent's after your move, yours after "
+      'theirs';
+  @override
+  String get orangeLine => 'Orange arrow';
+  @override
+  String get orangeLineText => 'The move you actually played';
+
+  // Mashq
+
+  @override
+  String get training => 'Practise my mistakes';
+  @override
+  String get trainingCardEmpty =>
+      'Analyse a game and your mistakes turn into exercises here.';
+  @override
+  String get trainingCardDone => "Today's exercises are done.";
+  @override
+  String trainingCardDue(int count) => '${enCount(count, 'exercise')} ready';
+  @override
+  String get noExercisesTitle => 'No exercises yet';
+  @override
+  String get noExercisesText =>
+      'Analyse one of your games. If it has a serious mistake, an exercise '
+      'appears here: you find the right move where you went wrong.';
+  @override
+  String get trainingDoneTitle => "Today's exercises are done";
+  @override
+  String learned(int count, int total) => 'Learned: $count / $total.';
+  @override
+  String get analyseForMore => 'Analyse more games to get new exercises.';
+  @override
+  String nextTraining(int days) =>
+      'Next one ${days <= 1 ? 'tomorrow' : 'in $days days'}.';
+  @override
+  String get backToGames => 'Back to games';
+  @override
+  String get practiceAnyway => 'Practise anyway';
+  @override
+  String restoreRemoved(int count) => 'Bring back removed ones ($count)';
+  @override
+  String get allFoundTitle => 'Great! You found them all';
+  @override
+  String get sessionOverTitle => 'Session finished';
+  @override
+  String get removedNotShown => 'Removed exercises will not appear again.';
+  @override
+  String sessionResult({required int found, required int total}) =>
+      'You solved $found of $total on the first try. They come back '
+      'tomorrow and on later days: that is how they stick.';
+  @override
+  String continueTraining(int count) => 'Continue ($count more)';
+  @override
+  String get finish => 'Finish';
+
+  @override
+  String get findBetter => 'Find a better move';
+  @override
+  String get findAgain => 'Try once more';
+  @override
+  String get findNext => 'Correct! Now find the next move';
+  @override
+  String opponentReplied(String move) => 'Opponent replied: $move.';
+  @override
+  String youPlayed(String move) => 'You played: $move';
+  @override
+  String playedInGame(String move) => 'In the game: $move';
+  @override
+  String repeatedMistake(int games) =>
+      'You went wrong in this position in ${enCount(games, 'game')}.';
+  @override
+  String get checking => 'Checking...';
+  @override
+  String get uncheckedTitle => 'The move could not be checked';
+  @override
+  String get uncheckedText =>
+      'The engine did not respond. This does not count as a mistake: try '
+      'again or show the answer.';
+  @override
+  String get correct => 'Correct!';
+  @override
+  String get opponentThinking => 'Opponent is replying...';
+  @override
+  String get sameMistake => 'The same mistake as in the game';
+  @override
+  String get notGoodMove => 'Not a good move';
+  @override
+  String get strongerExists => 'There is a stronger move.';
+  @override
+  String get rightAnswer => 'The right answer';
+  @override
+  String get alsoGood => 'Also a good move!';
+  @override
+  String get foundMate => 'Checkmate! Well done!';
+  @override
+  String get foundBest => 'Well done, you found it!';
+  @override
+  String strongest(String move) => 'The strongest: $move.';
+  @override
+  String get youWhite => 'You play White';
+  @override
+  String get youBlack => 'You play Black';
+  @override
+  String opponent(String name) => 'against $name';
+  @override
+  String get hint => 'Hint';
+  @override
+  String get mateHere => 'There is a mate here!';
+  @override
+  String get showAnswer => 'Show the answer';
+  @override
+  String get showContinuation => 'Show the rest';
+  @override
+  String get next => 'Next';
+  @override
+  String get finishSession => 'Finish';
+  @override
+  String get removeExercise => 'I do not need this exercise';
+  @override
+  String get removeExerciseTitle => 'Remove this exercise?';
+  @override
+  String get removeExerciseText =>
+      'It will not appear again. You can bring it back from the page shown '
+      'when the exercises are finished.';
+  @override
+  String get remove => 'Remove';
+
+  // Bir nechta o'yin tahlili
+
+  @override
+  String batchTile(int count) => 'Analyse $count games';
+  @override
+  String get batchTileText => 'All at once';
+  @override
+  String get choosingGames => 'Looking for games...';
+  @override
+  String get batchTitle => 'Which games should be analysed?';
+  @override
+  String latestGames(int count) =>
+      count == 1 ? 'Latest game' : 'Latest $count games';
+  @override
+  String get latestGamesText =>
+      'Recommended: the statistics will show how you really play.';
+  @override
+  String latestLosses(int count) =>
+      count == 1 ? 'Latest loss' : 'Latest $count losses';
+  @override
+  String get latestLossesText =>
+      'Shows why you are losing. The statistics will look worse than usual.';
+  @override
+  String get chooseManually => 'Let me choose';
+  @override
+  String chooseManuallyText(int count) =>
+      'Pick up to $count games from the list.';
+  @override
+  String get batchNote =>
+      'Analysed games are not calculated again. Keep the app open while the '
+      'analysis runs.';
+  @override
+  String get nothingToAnalyse => 'No matching games without analysis.';
+  @override
+  String selectionHint(int count) =>
+      'Pick up to $count games to analyse. Analysed ones are faded.';
+  @override
+  String selected(int count, int max) => '$count / $max selected';
+  @override
+  String batchProgress(int done, int total) =>
+      'Analysis: $done / $total games ready';
+  @override
+  String batchLeft(Duration time) =>
+      '${aboutTime(time)} left. You can browse games meanwhile.';
+  @override
+  String get batchWaiting => 'Paused: Stockfish is busy on another page.';
+  @override
+  String batchPaused(int done, int total) =>
+      'Analysis stopped: $done / $total ready';
+  @override
+  String get batchPausedText => 'Finished games are saved.';
+  @override
+  String continueBatch(int left) => 'Continue with the remaining $left';
+  @override
+  String leaveBatchTitle(int done, int total) =>
+      'Analysis running: $done / $total ready';
+  @override
+  String get leaveBatchText =>
+      'Switching profiles stops the analysis. You can continue it when you '
+      'come back to this profile.';
+  @override
+  String get leaveBatch => 'Stop and switch';
+  @override
+  String batchDone(int count) => '${enCount(count, 'game')} analysed';
+  @override
+  String get batchDoneText =>
+      'See which mistake you make most often and practise it.';
+  @override
+  String get showStats => 'Show statistics';
+  @override
+  String get batchFailed => 'The analysis stopped';
+  @override
+  String batchFailedText(int done, int total) =>
+      'Stockfish did not respond. $done of $total are ready, and you can '
+      'continue with the rest.';
+
+  // Xatolar statistikasi
+
+  static String _decimal(double value) =>
+      value.toStringAsFixed(1).replaceFirst('.0', '');
+
+  @override
+  String get stats => 'Mistake statistics';
+  @override
+  String get statsTileTitle => 'Statistics';
+  @override
+  String statsTile(int games) =>
+      games == 0 ? 'Empty so far' : 'Based on ${enCount(games, 'game')}';
+  @override
+  String get noStatsTitle => 'No statistics yet';
+  @override
+  String get noStatsText =>
+      'Analyse a few games. Then you will see here which mistake you make '
+      'most often.';
+  @override
+  String get chooseGames => 'Choose games';
+  @override
+  String statsBasis(int games, int mistakes) =>
+      '${enCount(games, 'analysed game')}, '
+      '${enCount(mistakes, 'serious mistake')}';
+  @override
+  String fewGames(int needed) =>
+      'Not many games yet. Analyse at least $needed for a reliable picture.';
+  @override
+  String mostlyLosses(int losses, int games) =>
+      '$losses of $games games are losses, so this looks worse than your '
+      'usual level.';
+  @override
+  String get mainWeakness => 'Fix this mistake first';
+  @override
+  String mistakesOfTotal(int count, int total) => '$count of $total mistakes';
+  @override
+  String practiceKind(int count) => 'Practise ($count)';
+  @override
+  String get noMistakes => 'Great! No serious mistakes in these games.';
+  @override
+  String lastGames(int games) =>
+      games == 1 ? 'In the last game' : 'In the last $games games';
+  @override
+  String get averageAccuracy => 'Average accuracy';
+  @override
+  String get mistakesPerGame => 'Mistakes per game';
+  @override
+  String perGame(double value) => _decimal(value);
+  @override
+  String percent(double value) => '${value.round()}%';
+  @override
+  String before(String value, int games) =>
+      'In the ${enCount(games, 'game')} before: $value';
+  @override
+  String progressLater(int games) =>
+      'Your progress will show after ${enCount(games, 'analysed game')}.';
+  @override
+  String get mistakeKinds => 'Kinds of mistakes';
+  @override
+  String get mistakeKindsHint => 'Tap a kind to practise it.';
+  @override
+  String get phases => 'In which part of the game';
+  @override
+  String get phasesHint => 'Serious mistakes per 100 of your moves';
+  @override
+  String phase(GamePhase phase) => switch (phase) {
+    GamePhase.opening => 'Opening',
+    GamePhase.middlegame => 'Middlegame',
+    GamePhase.endgame => 'Endgame',
+  };
+  @override
+  String get littleData => 'little data';
+  @override
+  String get mistakesByGame => 'Mistakes game by game';
+  @override
+  String gameStats(DateTime date, int mistakes, double? accuracy) => [
+    day(date),
+    enCount(mistakes, 'mistake'),
+    if (accuracy != null) 'accuracy ${percent(accuracy)}',
+  ].join(' · ');
+  @override
+  String get older => 'Older';
+  @override
+  String get newer => 'Newer';
+}

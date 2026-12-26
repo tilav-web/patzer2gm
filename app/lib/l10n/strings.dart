@@ -29,8 +29,8 @@ class StringsScope extends InheritedWidget {
 
 /// Ekranlardagi barcha matnlar, o'zbekcha.
 ///
-/// Yangi til `class RuStrings implements Strings` ko'rinishida qo'shiladi:
-/// birorta matni yetishmasa, ilova yig'ilmaydi. Son va nom qatnashgan gaplar
+/// Boshqa tillar uni `implements` qiladi: birorta matni yetishmasa, ilova
+/// yig'ilmaydi. Son va nom qatnashgan gaplar
 /// funksiya, chunki har tilda ular boshqacha tuziladi.
 class Strings {
   const Strings();
@@ -48,6 +48,9 @@ class Strings {
   String get toTop => 'Tepaga qaytish';
   String get chooseGame => "O'yin tanlash";
   String get computing => 'Hisoblanmoqda...';
+
+  /// O'yinchi ismi yonida: `Ism · siz`.
+  String get you => 'siz';
 
   static const _months = [
     'Yanvar', 'Fevral', 'Mart', 'Aprel', 'May', 'Iyun', //
@@ -81,6 +84,9 @@ class Strings {
         ? '~${(seconds / 10).ceil().clamp(1, 6) * 10} soniya'
         : '~${(seconds / 60).ceil()} daqiqa';
   }
+
+  /// `5,5 GB`.
+  String bytes(int bytes) => formatBytes(bytes, point: ',');
 
   String networkError(Object error, ChessSite site) => switch (error) {
     SiteException(isNotFound: true) =>
@@ -335,7 +341,7 @@ class Strings {
       'ettirgan yaxshi.';
   String get continueAnyway => 'Baribir davom etish';
   String lowStorageTitle(int freeBytes) =>
-      'Qurilmada joy kam: ${formatBytes(freeBytes)} qoldi';
+      'Qurilmada joy kam: ${bytes(freeBytes)} qoldi';
   String get lowStorageText =>
       "Tahlil saqlanmay qolishi mumkin. Keraksiz fayllardan joy bo'shating.";
   String lowStorageClean({
@@ -343,19 +349,20 @@ class Strings {
     required int bytes,
     required int kept,
   }) =>
-      '$count ta eski tahlilni tozalab, ${formatBytes(bytes)} '
+      '$count ta eski tahlilni tozalab, ${this.bytes(bytes)} '
       "bo'shatish mumkin. ${recentKept(kept)}";
   String get cleanAndStart => 'Eskilarini tozalab, boshlash';
   String get startAnyway => 'Baribir boshlash';
   String get strongOfferTitle => 'Kuchliroq dvijok kerakmi?';
   String strongOfferText(int bytes) =>
-      'Nozik xatolarni aniqroq topadi. ${formatBytes(bytes)} bir '
+      'Nozik xatolarni aniqroq topadi. ${this.bytes(bytes)} bir '
       'marta yuklanadi, Wi-Fi tavsiya qilinadi.';
   String get continueWithCurrent => 'Hozirgisi bilan davom etish';
 
   // Sozlamalar
 
   String get settings => 'Sozlamalar';
+  String get languageTitle => 'Til';
   String get themeTitle => 'Mavzu';
   String themeMode(ThemeMode mode) => switch (mode) {
     ThemeMode.system => 'Qurilmadagidek',
@@ -401,28 +408,28 @@ class Strings {
   String savedAnalyses(String username) => '$username: saqlangan tahlillar';
   String get noSavedAnalyses => "Hali saqlangan tahlil yo'q.";
   String analysesSize(int count, int bytes) =>
-      '$count ta tahlil, ${formatBytes(bytes)}';
+      '$count ta tahlil, ${this.bytes(bytes)}';
   String freeSpace(int bytes) =>
-      "Qurilmada ${formatBytes(bytes)} bo'sh joy bor.";
+      "Qurilmada ${this.bytes(bytes)} bo'sh joy bor.";
   String get cleanOldTitle => 'Eski tahlillar tozalansinmi?';
   String cleanOld(int count) => 'Eskilarini tozalash ($count ta)';
   String recentKept(int count) => 'Oxirgi $count tasi va sevimlilar qoladi.';
   String get cleanAllTitle => 'Barcha tahlillar tozalansinmi?';
   String get cleanAll => 'Hammasini tozalash';
   String cleanText(int count, int bytes) =>
-      "$count ta tahlil o'chiriladi, ${formatBytes(bytes)} bo'shaydi. "
+      "$count ta tahlil o'chiriladi, ${this.bytes(bytes)} bo'shaydi. "
       "O'yinlaringiz, sevimlilar va mashqlar qoladi, o'yinlarni qayta "
       'tahlil qilish mumkin.';
   String get clean => 'Tozalash';
   String get strongEngine => 'Kuchli dvijok';
   String strongEngineText(int bytes) =>
       'Chuqur tahlilda nozik xatolarni aniqroq topadi. '
-      '${formatBytes(bytes)} joy egallaydi.';
+      '${this.bytes(bytes)} joy egallaydi.';
   String get download => 'Yuklash';
   String resumeDownload(String percent) => 'Davom ettirish ($percent)';
   String downloadNoSpace({required int needed, required int free}) =>
-      'Joy yetarli emas: ${formatBytes(needed)} kerak, '
-      "${formatBytes(free)} bo'sh.";
+      'Joy yetarli emas: ${bytes(needed)} kerak, '
+      "${bytes(free)} bo'sh.";
   String get downloadNotSaved =>
       "Faylni saqlab bo'lmadi. Bo'sh joyni tekshiring.";
   String get downloadFailed =>

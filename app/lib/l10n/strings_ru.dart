@@ -976,9 +976,9 @@ class RuStrings implements Strings {
   @override
   String get workChannel => 'Ход анализа';
   @override
-  String get workGame => 'Партия анализируется';
+  String get workGame => 'Анализ партии';
   @override
-  String workBatch(int number, int total) => 'Анализ партий: $number / $total';
+  String workBatch(int number, int total) => 'Анализ: $number / $total';
   @override
   String workLeft(Duration time) => 'Осталось ${aboutTime(time)}';
   @override

@@ -697,9 +697,9 @@ class Strings {
 
   /// Android sozlamalarida bildirishnoma turi nomi.
   String get workChannel => 'Tahlilning borishi';
-  String get workGame => "O'yin tahlil qilinmoqda";
-  String workBatch(int number, int total) =>
-      "O'yinlar tahlil qilinmoqda: $number / $total";
+  // Qisqa bo'lsin: yonida qolgan vaqt ham turadi.
+  String get workGame => "O'yin tahlili";
+  String workBatch(int number, int total) => 'Tahlil: $number / $total';
   String workLeft(Duration time) => '${aboutTime(time)} qoldi';
   String get workGameDone => "O'yin tahlil qilindi";
   String get workGameDoneText => "Natijani ko'rish uchun bosing.";

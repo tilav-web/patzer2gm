@@ -939,10 +939,9 @@ class EnStrings implements Strings {
   @override
   String get workChannel => 'Analysis progress';
   @override
-  String get workGame => 'Analysing the game';
+  String get workGame => 'Game analysis';
   @override
-  String workBatch(int number, int total) =>
-      'Analysing games: $number / $total';
+  String workBatch(int number, int total) => 'Analysis: $number / $total';
   @override
   String workLeft(Duration time) => '${aboutTime(time)} left';
   @override

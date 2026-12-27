@@ -138,9 +138,12 @@ class AnalysisService : Service() {
         private fun notification(context: Context, work: Work): Notification =
             builder(context, work.channel)
                 .setContentTitle(work.title)
-                .setContentText(work.text)
+                // Yig'ilgan bildirishnomada jarayon chizig'i matnni yashiradi, bu esa
+                // sarlavha yonida doim ko'rinadi.
+                .setSubText(work.text)
                 .setProgress(1000, work.progress, false)
                 .setOngoing(true)
+                .setShowWhen(false)
                 .setCategory(NotificationCompat.CATEGORY_PROGRESS)
                 .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
                 .addAction(

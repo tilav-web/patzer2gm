@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:dartchess/dartchess.dart';
 
+import 'chain.dart';
 import 'engine.dart';
 import 'evaluation.dart';
 import 'game_replay.dart';
@@ -83,6 +84,7 @@ class MoveStory {
   const MoveStory({
     this.cause,
     this.insights = const [],
+    this.chain = const Chain(),
     this.consequence = const [],
     this.chance = const [],
     this.gained,
@@ -93,6 +95,9 @@ class MoveStory {
 
   /// Xatoning odam aytadigan sabablari, muhimi birinchi.
   final List<Insight> insights;
+
+  /// Xatoning oqibati va yechimi.
+  final Chain chain;
 
   /// Xatodan keyin raqib foydani qanday oladi: natija ko'ringuncha.
   final List<StoryMove> consequence;
@@ -141,15 +146,24 @@ MoveStory tellMove({
         reason.kind == ReasonKind.materialMissed ||
         reason.kind == ReasonKind.mateMissed;
     final cause = _cause(steps, ply, played, reason, review.replyMove);
+    final insights = findInsights(
+      steps: steps,
+      ply: ply,
+      review: review,
+      hasCause: cause != null,
+      before: before.first,
+      after: after.first,
+    );
     return MoveStory(
       cause: cause,
-      insights: findInsights(
+      insights: insights,
+      chain: findChain(
         steps: steps,
         ply: ply,
         review: review,
-        hasCause: cause != null,
         before: before.first,
         after: after.first,
+        insights: insights,
       ),
       consequence: switch (reason.kind) {
         ReasonKind.mateAllowed ||
@@ -245,6 +259,9 @@ MoveCause? _cause(
         final earlier = ply >= 2 ? steps[ply - 2].position : null;
         final isNew =
             earlier != null &&
+            // Kisht paytida hujum bor bo'lsa ham olib bo'lmasdi.
+            !earlier.isCheck &&
+            !earlier.board.attacksTo(square, mover.opposite).has(reply.from) &&
             earlier.board.pieceAt(square) == previous.board.pieceAt(square) &&
             exchangeGain(earlier, square) == 0;
         return because(isNew ? CauseKind.ignoredAttack : CauseKind.oldAttack);

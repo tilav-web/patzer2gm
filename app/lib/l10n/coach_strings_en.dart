@@ -145,6 +145,7 @@ class EnCoachStrings extends CoachStrings {
     required bool mine,
     MoveCause? cause,
     Insight? insight,
+    Chain chain = const Chain(),
   }) {
     if (step.position.isCheckmate) {
       return mine
@@ -153,6 +154,13 @@ class EnCoachStrings extends CoachStrings {
     }
     final reason = review.reason;
     if (reason != null) {
+      final chained = chainTexts(
+        chain,
+        mine: mine,
+        counted:
+            reason.kind == ReasonKind.materialLost ||
+            reason.kind == ReasonKind.materialMissed,
+      );
       final text = _reasonText(
         review,
         reason,
@@ -163,6 +171,7 @@ class EnCoachStrings extends CoachStrings {
             ? ' ${moveWithIdea(insight!, byMe: mine)}'
             : '',
         reasonOf: insight == null ? null : this.insight(insight, mine: mine),
+        chained: chained,
       );
       return review.glyph == MoveGlyph.miss &&
               reason.kind != ReasonKind.mateMissed
@@ -228,21 +237,25 @@ class EnCoachStrings extends CoachStrings {
     required MoveCause? cause,
     required String how,
     required String? reasonOf,
+    required List<String> chained,
   }) {
     final material = _materialText(reason.material);
     final change = _change(review, mine: mine);
-    String withChange(String text) => change == null ? text : '$text $change';
+    String withChange(String text) => [text, ...chained, ?change].join(' ');
     final isQuiet = switch (reason.kind) {
       ReasonKind.slowDevelopment ||
       ReasonKind.badTrade ||
       ReasonKind.positional => true,
       _ => false,
     };
-    if (isQuiet && reasonOf != null) return withChange(reasonOf);
+    final fallen = chained.isEmpty ? _fallen(reason, mine: mine) : '';
+    if (isQuiet && (reasonOf != null || chained.isNotEmpty)) {
+      return [?reasonOf, ...chained, ?change].join(' ');
+    }
     final isBig =
         review.glyph == MoveGlyph.mistake || review.glyph == MoveGlyph.blunder;
     String forked() => reason.pieces.map(_name).join(' and ');
-    return switch (reason.kind) {
+    final text = switch (reason.kind) {
       ReasonKind.mateAllowed
           when reason.mateIn! > _nearMate && review.lostPercent < 3 =>
         '${mine ? 'Your opponent' : 'You'} had already practically won: this '
@@ -275,12 +288,12 @@ class EnCoachStrings extends CoachStrings {
         mine
             ? _pick(step, [
                 'In a few moves you will lose about $material.'
-                    '${_fallen(reason, mine: mine)}',
+                    '$fallen',
                 'The damage is not visible at once: in a few moves you lose '
-                    'about $material.${_fallen(reason, mine: mine)}',
+                    'about $material.$fallen',
               ])
             : 'Your opponent went wrong: in a few moves you can win about '
-                  '$material.${_fallen(reason, mine: mine)}',
+                  '$material.$fallen',
       ),
       ReasonKind.materialMissed => withChange(
         mine
@@ -332,6 +345,12 @@ class EnCoachStrings extends CoachStrings {
                     'Your opponent played slightly inaccurately.',
                   ])),
     };
+    return switch (reason.kind) {
+      ReasonKind.pieceLost ||
+      ReasonKind.fork ||
+      ReasonKind.mateAllowed => [text, ...chained].join(' '),
+      _ => text,
+    };
   }
 
   static const _hardToSave = ' It is hard to save them all.';
@@ -345,6 +364,66 @@ class EnCoachStrings extends CoachStrings {
       ? ''
       : ' ${_capitalize(_owned(reason.pieces.first, mine: mine))} on '
             '${reason.square!.name} falls.';
+
+  /// `first "...", then "..."` yoki bitta yurishning o'zi.
+  String _path(LineGain gain) {
+    final moves = [
+      for (final (i, step) in gain.path.indexed)
+        '${i == 0
+                ? ''
+                : gain.isAnswer(step)
+                ? ', in reply '
+                : ', then '}'
+            '"${suggestMove(step.before, step.move)}"',
+    ];
+    return switch (moves.length) {
+      0 => '',
+      1 => ': ${moves.single}',
+      _ => ': first ${moves.join()}',
+    };
+  }
+
+  @override
+  String route(LineGain gain) => "It goes like this${_path(gain)}.";
+
+  @override
+  String loss(LineGain gain, {required bool mine}) {
+    final what = gain.role == null
+        ? '${mine ? 'you lose' : 'your opponent loses'} about '
+              '${_materialText(gain.material)}'
+        : '${_owned(gain.role!, mine: mine)} on ${gain.square.name} is lost';
+    return '${_capitalize(what)}${_path(gain)}.';
+  }
+
+  @override
+  String missedGain(LineGain gain, {required bool mine}) {
+    final what = gain.role == null
+        ? 'about ${_materialText(gain.material)}'
+        : '${_owned(gain.role!, mine: !mine)} on ${gain.square.name}';
+    return '${mine ? 'You' : 'Your opponent'} could have won $what'
+        '${_path(gain)}.';
+  }
+
+  @override
+  String help(Help help, {required bool mine}) {
+    final Help(:kind, :at, :square) = help;
+    String target() =>
+        'the ${_name(at.board.roleAt(square!)!)} on ${square.name}';
+    final how = switch (kind) {
+      HelpKind.captures => 'it takes the attacking piece itself',
+      HelpKind.escapes => 'it moves ${target()} out of danger',
+      HelpKind.occupies => 'it takes the ${square!.name} square first',
+      HelpKind.blocks =>
+        'standing on ${square!.name}, it blocks the line of attack',
+      HelpKind.pins =>
+        'it pins the attacking piece: if that moves, the king behind it is '
+            'exposed',
+      HelpKind.guards =>
+        'it guards ${square!.name}, so a piece landing there can be taken',
+      HelpKind.defends => 'it protects ${target()}',
+    };
+    return '"${suggestMove(at, help.move)}" would have prevented this: $how.';
+  }
 
   @override
   String insight(Insight insight, {required bool mine}) {
@@ -448,6 +527,27 @@ class EnCoachStrings extends CoachStrings {
         'The ${_name(piece!)} was blocking a line. When it left '
             '${square!.name}, the way opened for '
             '"${suggestMove(insight.at!, insight.move!)}".',
+      InsightKind.defenceBlocked =>
+        '${mine ? 'Your' : "The opponent's"} own piece on '
+            '${insight.squares.first.name} gets in the way: the '
+            '${_name(piece!)} no longer protects the '
+            '${_name(insight.behind!)} on ${square!.name}. That allows '
+            '"${suggestMove(insight.at!, insight.move!)}".',
+      InsightKind.kingHunted =>
+        'Now ${mine ? 'your opponent chases your' : "you chase the opponent's"} '
+            'king with one check after another. The first one is '
+            '"${suggestMove(insight.at!, insight.move!)}".',
+      InsightKind.queensOff =>
+        'After this move the queens get traded. It was better for '
+            '${mine ? 'you' : 'your opponent'} to keep them on the board.',
+      InsightKind.missedQueenTrade =>
+        '"${suggestMove(insight.at!, insight.move!)}" would have led to a '
+            'queen trade'
+            '${insight.loose ? ': trading helps the side with more material' : ', which was better for ${mine ? 'you' : 'your opponent'}'}.',
+      InsightKind.missedRookTrade =>
+        '"${suggestMove(insight.at!, insight.move!)}" would have led to a '
+            'rook trade. With more material, every trade makes winning '
+            'easier.',
       InsightKind.perpetual =>
         'Now ${mine ? 'your opponent' : 'you'} can give check after check, and '
             'the king cannot hide. The win turns into a draw.',
@@ -472,8 +572,11 @@ class EnCoachStrings extends CoachStrings {
   static String _spot(MoveIdea idea) =>
       idea.arrows.isEmpty ? '' : ' on ${idea.arrows.first.$2.name}';
 
-  static String _loose(Insight insight) =>
-      insight.loose ? ' Nothing defends it.' : '';
+  static String _loose(Insight insight) => insight.trapped
+      ? ' It has no safe square to go to.'
+      : insight.loose
+      ? ' Nothing defends it.'
+      : '';
 
   static String _pieceLost(
     MoveReason reason,
@@ -673,6 +776,21 @@ class EnCoachStrings extends CoachStrings {
       else
         'Now $play, and your position gets much worse.',
     ].join(' ');
+  }
+
+  @override
+  String lineResult(
+    Punishment line, {
+    required bool mine,
+    required bool isBetter,
+  }) {
+    if (line.isMate) return "Result: checkmate, the game ends here.";
+    final material = _materialText(line.materialLost);
+    return line.materialLost > 0
+        ? "Result: you ${mine ? 'lose' : 'win'} about $material."
+        : !isBetter
+        ? "Result: nobody won material and the position holds."
+        : "Result: nobody won material, but ${mine ? "your opponent's" : 'your'} position is better.";
   }
 
   @override

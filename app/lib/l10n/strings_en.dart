@@ -755,7 +755,10 @@ class EnStrings implements Strings {
   @override
   String get backToGame => 'Back to the game';
   @override
-  String get replay => 'Show again';
+  String bestContinuation({required bool mine}) =>
+      mine ? "Then your strongest move" : "Then your opponent's strongest move";
+  @override
+  String get noClearIdea => 'This is the most useful move here.';
 
   // Belgilar izohi
 

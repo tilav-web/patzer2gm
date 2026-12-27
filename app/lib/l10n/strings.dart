@@ -556,7 +556,10 @@ class Strings {
   String get previewText =>
       "Doskaga qarang: bu taxminiy variant, haqiqiy o'yin emas.";
   String get backToGame => "O'yinga qaytish";
-  String get replay => "Yana ko'rsat";
+  String bestContinuation({required bool mine}) => mine
+      ? "Keyin sizning eng kuchli yurishingiz"
+      : "Keyin raqibning eng kuchli yurishi";
+  String get noClearIdea => 'Bu yerdagi eng foydali yurish shu.';
 
   // Belgilar izohi
 

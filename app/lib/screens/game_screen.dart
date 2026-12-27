@@ -245,7 +245,7 @@ class _GameScreenState extends State<GameScreen> {
   Widget _buildDetails(List<Widget> more, {EdgeInsets? padding}) {
     final c = _controller;
     return SingleChildScrollView(
-      key: ValueKey((c.ply, c.preview == null)),
+      key: ValueKey((c.ply, c.preview?.index)),
       padding: padding,
       child: Column(
         children: [
@@ -491,6 +491,7 @@ class _Controls extends StatelessWidget {
     final c = controller;
     final moments = c.keyMoments;
     final position = moments.indexOf(c.ply);
+    final preview = c.preview;
     return Row(
       children: [
         IconButton.filledTonal(
@@ -503,9 +504,17 @@ class _Controls extends StatelessWidget {
         const SizedBox(width: 8),
         Expanded(
           child: FilledButton(
-            onPressed: moments.isEmpty ? null : c.goToNextKeyMoment,
+            onPressed: preview != null
+                ? (preview.isFinished ? c.closePreview : c.next)
+                : moments.isEmpty
+                ? null
+                : c.goToNextKeyMoment,
             child: Text(
-              position >= 0
+              preview != null
+                  ? (preview.isFinished
+                        ? context.strings.backToGame
+                        : context.strings.nextMove)
+                  : position >= 0
                   ? context.strings.nextMoment(position + 1, moments.length)
                   : context.strings.keyMoments(moments.length),
               maxLines: 1,
@@ -519,7 +528,9 @@ class _Controls extends StatelessWidget {
           iconSize: 28,
           constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
           icon: const Icon(Icons.chevron_right),
-          onPressed: c.ply < c.lastPly ? c.next : null,
+          onPressed: (preview == null ? c.ply < c.lastPly : !preview.isFinished)
+              ? c.next
+              : null,
         ),
       ],
     );

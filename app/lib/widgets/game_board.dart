@@ -83,8 +83,8 @@ class GameBoard extends StatelessWidget {
       ),
     );
     final preview = controller.preview;
-    final shown = preview?.steps[preview.index];
-    final fen = (shown?.position ?? controller.step.position).fen;
+    final shown = preview?.step ?? controller.step;
+    final fen = shown.position.fen;
     final border = compact ? null : const BoardBorder(color: pine, width: 18);
 
     return Row(
@@ -121,10 +121,14 @@ class GameBoard extends StatelessWidget {
                     size: size,
                     orientation: orientation,
                     fen: fen,
-                    lastMove: preview == null
-                        ? controller.step.move
-                        : shown!.move,
-                    shapes: {if (preview == null) ..._shapes(), ...drawn},
+                    lastMove: shown.move,
+                    shapes: {
+                      if (preview == null)
+                        ..._shapes()
+                      else
+                        ..._previewShapes(preview),
+                      ...drawn,
+                    },
                     settings: StaticChessboardSettings(
                       colorScheme: context.boardTheme.colors,
                       enableCoordinates: true,
@@ -151,7 +155,10 @@ class GameBoard extends StatelessWidget {
     final before = controller.steps[controller.ply - 1].position;
     switch (controller.page) {
       case ReviewPage.what:
-        return _insightShapes([?controller.mainInsight]);
+        return {
+          ..._insightShapes([?controller.mainInsight]),
+          ..._chainShapes(controller.chain, before),
+        };
       case ReviewPage.tip:
         return const {};
       case ReviewPage.why:
@@ -208,6 +215,31 @@ class GameBoard extends StatelessWidget {
     }
   }
 
+  /// Ko'rsatilayotgan yurish va uning maqsadi.
+  Set<Shape> _previewShapes(LinePreview preview) => {
+    ?moveArrow(
+      preview.before,
+      preview.step.move,
+      preview.index.isEven ? betterMoveColor : replyMoveColor,
+    ),
+    ...ideaArrows(preview.line.ideas(preview.index).take(1).toList()),
+  };
+
+  /// Oqibat qizil, uni to'xtatadigan yurish yashil.
+  Set<Shape> _chainShapes(Chain chain, Position before) => {
+    if (chain.loss ?? chain.chance case final gain?) ...{
+      if (gain.path.firstOrNull case final first?)
+        ?moveArrow(
+          first.before,
+          first.move,
+          chain.loss == null ? betterMoveColor : dangerColor,
+        ),
+      Circle(color: dangerColor.withValues(alpha: 0.9), orig: gain.square),
+    },
+    if (chain.help case final help?)
+      ?moveArrow(before, help.move, betterMoveColor),
+  };
+
   /// Xato sababi: raqib zarbasi qizil, boy berilgan yurish yashil.
   Set<Shape> _insightShapes(List<Insight> insights) => {
     for (final insight in insights) ...[
@@ -221,6 +253,8 @@ class GameBoard extends StatelessWidget {
             InsightKind.bringOut ||
             InsightKind.kingForward ||
             InsightKind.wrongRecapture ||
+            InsightKind.missedQueenTrade ||
+            InsightKind.missedRookTrade ||
             InsightKind.doubledPawns => betterMoveColor,
             _ => dangerColor,
           },

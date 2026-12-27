@@ -527,6 +527,8 @@ void main() {
       await tester.tap(reply);
       await tester.pump(const Duration(seconds: 1));
       expect(board().fen, contains('6Pq'));
+      expect(find.text('1 / 1'), findsOneWidget);
+      expect(find.textContaining('Natija: mat'), findsOneWidget);
       await tester.pumpAndSettle();
       final back = find.text("O'yinga qaytish");
       await tester.ensureVisible(back);

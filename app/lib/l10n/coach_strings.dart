@@ -122,7 +122,37 @@ abstract class CoachStrings {
     required bool mine,
     MoveCause? cause,
     Insight? insight,
+    Chain chain = const Chain(),
   });
+
+  /// Xatodan keyin nima ketadi.
+  String loss(LineGain gain, {required bool mine});
+
+  /// Eng yaxshi yurish nima yutardi.
+  String missedGain(LineGain gain, {required bool mine});
+
+  /// Eng yaxshi yurish xato oqibatini qanday to'xtatardi.
+  String help(Help help, {required bool mine});
+
+  /// Foyda qanday yo'l bilan olinadi, miqdorini aytmasdan.
+  String route(LineGain gain);
+
+  /// Izoh zanjirining gaplari, bo'sh bo'lishi mumkin. Material miqdori
+  /// allaqachon aytilgan bo'lsa ([counted]), u takrorlanmaydi.
+  List<String> chainTexts(
+    Chain chain, {
+    required bool mine,
+    bool counted = false,
+  }) => [
+    if (chain.loss ?? chain.chance case final gain?)
+      if (counted && gain.role == null) ...[
+        if (gain.path.isNotEmpty) route(gain),
+      ] else if (chain.loss == null)
+        missedGain(gain, mine: mine)
+      else
+        loss(gain, mine: mine),
+    if (chain.help case final found?) help(found, mine: mine),
+  ];
 
   /// Xatoning odam ustoz aytadigan sababi.
   String insight(Insight insight, {required bool mine});
@@ -150,6 +180,14 @@ abstract class CoachStrings {
   /// Xato davomining oxiri: nima boy berildi. Material yo'qolmagan bo'lsa,
   /// [loss] eng ko'p yomonlashgan ko'rsatkich.
   String punishmentResult(Punishment punishment, Factor? loss);
+
+  /// Doskada ko'rsatilgan variantning oxiri. [mine] foydalanuvchi zarar
+  /// ko'rganini, [isBetter] ikkinchi tomon oldinda ekanini bildiradi.
+  String lineResult(
+    Punishment line, {
+    required bool mine,
+    required bool isBetter,
+  });
 
   String quote(String text) => '"$text"';
 

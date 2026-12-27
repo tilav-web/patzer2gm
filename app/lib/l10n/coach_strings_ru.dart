@@ -172,6 +172,7 @@ class RuCoachStrings extends CoachStrings {
     required bool mine,
     MoveCause? cause,
     Insight? insight,
+    Chain chain = const Chain(),
   }) {
     if (step.position.isCheckmate) {
       return mine
@@ -180,6 +181,13 @@ class RuCoachStrings extends CoachStrings {
     }
     final reason = review.reason;
     if (reason != null) {
+      final chained = chainTexts(
+        chain,
+        mine: mine,
+        counted:
+            reason.kind == ReasonKind.materialLost ||
+            reason.kind == ReasonKind.materialMissed,
+      );
       final text = _reasonText(
         review,
         reason,
@@ -190,6 +198,7 @@ class RuCoachStrings extends CoachStrings {
             ? ' ${moveWithIdea(insight!, byMe: mine)}'
             : '',
         reasonOf: insight == null ? null : this.insight(insight, mine: mine),
+        chained: chained,
       );
       return review.glyph == MoveGlyph.miss &&
               reason.kind != ReasonKind.mateMissed
@@ -256,24 +265,28 @@ class RuCoachStrings extends CoachStrings {
     required MoveCause? cause,
     required String how,
     required String? reasonOf,
+    required List<String> chained,
   }) {
     final material = _materialText(reason.material);
     final change = _change(review, mine: mine);
-    String withChange(String text) => change == null ? text : '$text $change';
+    String withChange(String text) => [text, ...chained, ?change].join(' ');
     final isQuiet = switch (reason.kind) {
       ReasonKind.slowDevelopment ||
       ReasonKind.badTrade ||
       ReasonKind.positional => true,
       _ => false,
     };
-    if (isQuiet && reasonOf != null) return withChange(reasonOf);
+    final fallen = chained.isEmpty ? _fallen(reason, mine: mine) : '';
+    if (isQuiet && (reasonOf != null || chained.isNotEmpty)) {
+      return [?reasonOf, ...chained, ?change].join(' ');
+    }
     final isBig =
         review.glyph == MoveGlyph.mistake || review.glyph == MoveGlyph.blunder;
     String forked() => [
       for (final (i, role) in reason.pieces.indexed)
         i == 0 ? _name(role) : ' и ${_name(role)}',
     ].join();
-    return switch (reason.kind) {
+    final text = switch (reason.kind) {
       ReasonKind.mateAllowed
           when reason.mateIn! > _nearMate && review.lostPercent < 3 =>
         '${mine ? 'Соперник уже почти выиграл' : 'Вы уже почти выиграли'}: этот '
@@ -306,12 +319,12 @@ class RuCoachStrings extends CoachStrings {
         mine
             ? _pick(step, [
                 'Через несколько ходов вы потеряете примерно $material.'
-                    '${_fallen(reason, mine: mine)}',
+                    '$fallen',
                 'Ущерб виден не сразу: через несколько ходов вы потеряете '
-                    'примерно $material.${_fallen(reason, mine: mine)}',
+                    'примерно $material.$fallen',
               ])
             : 'Соперник ошибся: за несколько ходов вы можете выиграть '
-                  'примерно $material.${_fallen(reason, mine: mine)}',
+                  'примерно $material.$fallen',
       ),
       ReasonKind.materialMissed => withChange(
         mine
@@ -362,6 +375,12 @@ class RuCoachStrings extends CoachStrings {
                     'Соперник сыграл немного неточно.',
                   ])),
     };
+    return switch (reason.kind) {
+      ReasonKind.pieceLost ||
+      ReasonKind.fork ||
+      ReasonKind.mateAllowed => [text, ...chained].join(' '),
+      _ => text,
+    };
   }
 
   static const _hardToSave = ' Спасти всё сразу трудно.';
@@ -386,6 +405,66 @@ class RuCoachStrings extends CoachStrings {
     Role.king => 'королём',
     _ => _become(role),
   };
+
+  /// `сначала «…», потом «…»` yoki bitta yurishning o'zi.
+  String _path(LineGain gain) {
+    final moves = [
+      for (final (i, step) in gain.path.indexed)
+        '${i == 0
+                ? ''
+                : gain.isAnswer(step)
+                ? ', в ответ '
+                : ', потом '}'
+            '«${suggestMove(step.before, step.move)}»',
+    ];
+    return switch (moves.length) {
+      0 => '',
+      1 => ': ${moves.single}',
+      _ => ': сначала ${moves.join()}',
+    };
+  }
+
+  @override
+  String route(LineGain gain) => "Это происходит так${_path(gain)}.";
+
+  @override
+  String loss(LineGain gain, {required bool mine}) {
+    final what = gain.role == null
+        ? '${mine ? 'вы теряете' : 'соперник теряет'} примерно '
+              '${_materialText(gain.material)}'
+        : 'теряется ${_nameAt(gain.role!, gain.square, mine: mine)}';
+    return '${_capitalize(what)}${_path(gain)}.';
+  }
+
+  @override
+  String missedGain(LineGain gain, {required bool mine}) {
+    final what = gain.role == null
+        ? 'примерно ${_materialText(gain.material)}'
+        : '${_ownedObject(gain.role!, mine: !mine)} на ${gain.square.name}';
+    return '${mine ? 'Вы могли' : 'Соперник мог'} выиграть $what'
+        '${_path(gain)}.';
+  }
+
+  @override
+  String help(Help help, {required bool mine}) {
+    final Help(:kind, :at, :square) = help;
+    String target() =>
+        '${_object(at.board.roleAt(square!)!)} на ${square.name}';
+    final how = switch (kind) {
+      HelpKind.captures => 'этот ход забирает саму атакующую фигуру',
+      HelpKind.escapes => 'этот ход уводит ${target()} от опасности',
+      HelpKind.occupies => 'этот ход первым занимает поле ${square!.name}',
+      HelpKind.blocks => 'фигура на ${square!.name} перекрывает линию атаки',
+      HelpKind.pins =>
+        'этот ход связывает атакующую фигуру: если она уйдёт, откроется '
+            'король за ней',
+      HelpKind.guards =>
+        'этот ход берёт под охрану поле ${square!.name}, и пришедшую туда '
+            'фигуру можно взять',
+      HelpKind.defends => 'этот ход защищает ${target()}',
+    };
+    return 'Помогает «${suggestMove(at, help.move)}»: $how.';
+  }
 
   @override
   String insight(Insight insight, {required bool mine}) {
@@ -491,6 +570,26 @@ class RuCoachStrings extends CoachStrings {
         '${_capitalize(_name(piece!))} больше не закрывает линию: после ухода '
             'с ${square!.name} открыт путь для '
             '«${suggestMove(insight.at!, insight.move!)}».',
+      InsightKind.defenceBlocked =>
+        '${mine ? 'Ваша собственная фигура' : 'Собственная фигура соперника'} на '
+            '${insight.squares.first.name} закрывает линию: '
+            '${_name(piece!)} больше не защищает '
+            '${_object(insight.behind!)} на ${square!.name}. Теперь возможно '
+            '«${suggestMove(insight.at!, insight.move!)}».',
+      InsightKind.kingHunted =>
+        'Теперь ${mine ? 'соперник гонит' : 'вы гоните'} '
+            '${_ownedObject(Role.king, mine: mine)} шахами один за другим. '
+            'Первый из них: «${suggestMove(insight.at!, insight.move!)}».',
+      InsightKind.queensOff =>
+        'После этого хода ферзи размениваются. '
+            '${mine ? 'Вам' : 'Сопернику'} выгоднее было оставить ферзей на '
+            'доске.',
+      InsightKind.missedQueenTrade =>
+        '«${suggestMove(insight.at!, insight.move!)}» ведёт к размену ферзей'
+            '${insight.loose ? ': когда сил больше, размен полезен' : ', и это ${mine ? 'вам' : 'сопернику'} выгоднее'}.',
+      InsightKind.missedRookTrade =>
+        '«${suggestMove(insight.at!, insight.move!)}» ведёт к размену '
+            'ладей. Когда сил больше, с каждым разменом выиграть легче.',
       InsightKind.perpetual =>
         'Теперь ${mine ? 'соперник может' : 'вы можете'} давать шах за шахом, '
             'и королю не спрятаться. Выигрыш превращается в ничью.',
@@ -511,8 +610,11 @@ class RuCoachStrings extends CoachStrings {
     };
   }
 
-  static String _loose(Insight insight) =>
-      insight.loose ? ' Защиты там нет.' : '';
+  static String _loose(Insight insight) => insight.trapped
+      ? ' Безопасного поля для отхода нет.'
+      : insight.loose
+      ? ' Защиты там нет.'
+      : '';
 
   static String _pieceLost(
     MoveReason reason,
@@ -751,6 +853,21 @@ class RuCoachStrings extends CoachStrings {
       else
         'Сейчас $play, и ваше положение станет заметно хуже.',
     ].join(' ');
+  }
+
+  @override
+  String lineResult(
+    Punishment line, {
+    required bool mine,
+    required bool isBetter,
+  }) {
+    if (line.isMate) return "Итог: мат, партия на этом закончена.";
+    final material = _materialText(line.materialLost);
+    return line.materialLost > 0
+        ? "Итог: ${mine ? 'вы теряете' : 'вы выигрываете'} примерно $material."
+        : !isBetter
+        ? "Итог: материал никто не выиграл, положение удержано."
+        : "Итог: материал никто не выиграл, но ${mine ? 'у соперника' : 'у вас'} положение лучше.";
   }
 
   @override

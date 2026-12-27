@@ -177,12 +177,20 @@ class UzCoachStrings extends CoachStrings {
     required bool mine,
     MoveCause? cause,
     Insight? insight,
+    Chain chain = const Chain(),
   }) {
     if (step.position.isCheckmate) {
       return mine ? "Mat! Siz o'yinni yutdingiz." : "Mat. Raqib o'yinni yutdi.";
     }
     final reason = review.reason;
     if (reason != null) {
+      final chained = chainTexts(
+        chain,
+        mine: mine,
+        counted:
+            reason.kind == ReasonKind.materialLost ||
+            reason.kind == ReasonKind.materialMissed,
+      );
       final text = _reasonText(
         review,
         reason,
@@ -193,6 +201,7 @@ class UzCoachStrings extends CoachStrings {
             ? ' ${moveWithIdea(insight!, byMe: mine)}'
             : '',
         reasonOf: insight == null ? null : this.insight(insight, mine: mine),
+        chained: chained,
       );
       return review.glyph == MoveGlyph.miss &&
               reason.kind != ReasonKind.mateMissed
@@ -259,20 +268,24 @@ class UzCoachStrings extends CoachStrings {
     required MoveCause? cause,
     required String how,
     required String? reasonOf,
+    required List<String> chained,
   }) {
     final material = _materialText(reason.material);
     final change = _change(review, mine: mine);
-    String withChange(String text) => change == null ? text : '$text $change';
+    String withChange(String text) => [text, ...chained, ?change].join(' ');
     final isQuiet = switch (reason.kind) {
       ReasonKind.slowDevelopment ||
       ReasonKind.badTrade ||
       ReasonKind.positional => true,
       _ => false,
     };
-    if (isQuiet && reasonOf != null) return withChange(reasonOf);
+    final fallen = chained.isEmpty ? _fallen(reason, mine: mine) : '';
+    if (isQuiet && (reasonOf != null || chained.isNotEmpty)) {
+      return [?reasonOf, ...chained, ?change].join(' ');
+    }
     final isBig =
         review.glyph == MoveGlyph.mistake || review.glyph == MoveGlyph.blunder;
-    return switch (reason.kind) {
+    final text = switch (reason.kind) {
       ReasonKind.mateAllowed
           when reason.mateIn! > _nearMate && review.lostPercent < 3 =>
         '${mine ? 'Raqib' : 'Siz'} allaqachon deyarli yutgan '
@@ -308,12 +321,12 @@ class UzCoachStrings extends CoachStrings {
         mine
             ? _pick(step, [
                 'Bir necha yurishdan keyin siz taxminan $material '
-                    "yo'qotasiz.${_fallen(reason, mine: mine)}",
+                    "yo'qotasiz.$fallen",
                 "Zarar darhol ko'rinmaydi: bir necha yurishdan keyin taxminan "
-                    '$material ketadi.${_fallen(reason, mine: mine)}',
+                    '$material ketadi.$fallen',
               ])
             : 'Raqib xato qildi: bir necha yurishda taxminan $material '
-                  'yutishingiz mumkin.${_fallen(reason, mine: mine)}',
+                  'yutishingiz mumkin.$fallen',
       ),
       ReasonKind.materialMissed => withChange(
         mine
@@ -361,6 +374,12 @@ class UzCoachStrings extends CoachStrings {
                     'Raqib biroz noaniq yurdi.',
                   ])),
     };
+    return switch (reason.kind) {
+      ReasonKind.pieceLost ||
+      ReasonKind.fork ||
+      ReasonKind.mateAllowed => [text, ...chained].join(' '),
+      _ => text,
+    };
   }
 
   static const _hardToSave = ' Hammasini birdan qutqarish qiyin.';
@@ -386,6 +405,66 @@ class UzCoachStrings extends CoachStrings {
     return mine
         ? '${square.name} dagi $text'
         : text.replaceFirst(' ', ' ${square.name} dagi ');
+  }
+
+  /// `avval "...", keyin "..."` yoki bitta yurishning o'zi.
+  String _path(LineGain gain) {
+    final moves = [
+      for (final (i, step) in gain.path.indexed)
+        '${i == 0
+                ? ''
+                : gain.isAnswer(step)
+                ? ', javobiga '
+                : ', keyin '}'
+            '"${suggestMove(step.before, step.move)}"',
+    ];
+    return switch (moves.length) {
+      0 => '',
+      1 => ': ${moves.single}',
+      _ => ': avval ${moves.join()}',
+    };
+  }
+
+  @override
+  String route(LineGain gain) => "Bu shunday bo'ladi${_path(gain)}.";
+
+  @override
+  String loss(LineGain gain, {required bool mine}) {
+    final what = gain.role == null
+        ? '${mine ? 'siz' : 'raqib'} taxminan ${_materialText(gain.material)} '
+              "${mine ? "yo'qotasiz" : "yo'qotadi"}"
+        : '${_at(gain.role!, gain.square, mine: mine)} ketadi';
+    return '${_capitalize(what)}${_path(gain)}.';
+  }
+
+  @override
+  String missedGain(LineGain gain, {required bool mine}) {
+    final what = gain.role == null
+        ? 'taxminan ${_materialText(gain.material)}'
+        : _at(gain.role!, gain.square, mine: !mine, suffix: 'ni');
+    return "${mine ? 'Siz' : 'Raqib'} $what yutib "
+        "${mine ? 'olishingiz' : 'olishi'} mumkin edi${_path(gain)}.";
+  }
+
+  @override
+  String help(Help help, {required bool mine}) {
+    final Help(:kind, :at, :square) = help;
+    String target() =>
+        '${square!.name} dagi '
+        '${_pieceName(at.board.roleAt(square)!)}ni';
+    final how = switch (kind) {
+      HelpKind.captures => 'hujum qiladigan donaning o\'zini olib tashlardi',
+      HelpKind.escapes => '${target()} xavfdan olib chiqardi',
+      HelpKind.occupies => '${square!.name} katagini oldinroq egallardi',
+      HelpKind.blocks => "hujum yo'lini ${square!.name} da to'sardi",
+      HelpKind.pins =>
+        "hujum qiladigan donani bog'lab qo'yardi: u yursa, orqasidagi shoh "
+            'ochilib qolardi',
+      HelpKind.guards =>
+        "${square!.name} katagini qo'riqlardi, u yerga borgan dona olinardi",
+      HelpKind.defends => '${target()} himoya qilardi',
+    };
+    return '"${suggestMove(at, help.move)}" buning oldini olardi: $how.';
   }
 
   @override
@@ -498,6 +577,28 @@ class UzCoachStrings extends CoachStrings {
         "${_capitalize(_pieceName(piece!))} yo'lni to'sib turgan edi. U "
             "${square!.name} dan ketgach, "
             '"${suggestMove(insight.at!, insight.move!)}" uchun yo\'l ochildi.',
+      InsightKind.defenceBlocked =>
+        '${mine ? "O'z donangiz" : "Raqibning o'z donasi"} '
+            '${insight.squares.first.name} da ${_pieceName(piece!)}ning '
+            "yo'lini to'sib qo'ydi: u endi ${square!.name} dagi "
+            "${_pieceName(insight.behind!)}ni himoya qila olmaydi. "
+            '"${suggestMove(insight.at!, insight.move!)}" mumkin bo\'ldi.',
+      InsightKind.kingHunted =>
+        'Endi ${mine ? 'raqib' : 'siz'} ketma-ket kisht berib, '
+            '${mine ? 'shohingizni' : 'raqib shohini'} '
+            "${mine ? 'quvadi' : 'quvasiz'}. Birinchisi: "
+            '"${suggestMove(insight.at!, insight.move!)}".',
+      InsightKind.queensOff =>
+        'Bu yurishdan keyin farzinlar almashadi. '
+            "${mine ? 'Sizga' : 'Raqibga'} farzinlarni doskada qoldirish "
+            'foydaliroq edi.',
+      InsightKind.missedQueenTrade =>
+        '"${suggestMove(insight.at!, insight.move!)}" farzinlarni '
+            "almashtirishga olib borardi${insight.loose ? ": kuch ko'proq bo'lganda almashuv foydali" : ', bu ${mine ? 'sizga' : 'raqibga'} foydaliroq edi'}.",
+      InsightKind.missedRookTrade =>
+        '"${suggestMove(insight.at!, insight.move!)}" ruxlarni '
+            "almashtirishga olib borardi. Kuch ko'proq bo'lganda donalar "
+            'kamaysa, yutish osonlashadi.',
       InsightKind.perpetual =>
         'Endi ${mine ? 'raqib' : 'siz'} ketma-ket kisht '
             "${mine ? 'bera oladi' : 'bera olasiz'}, shoh yashirina olmaydi. "
@@ -520,8 +621,11 @@ class UzCoachStrings extends CoachStrings {
     };
   }
 
-  static String _loose(Insight insight) =>
-      insight.loose ? ' Uni hech narsa himoya qilmayapti.' : '';
+  static String _loose(Insight insight) => insight.trapped
+      ? ' Uning qochadigan xavfsiz joyi yo\'q.'
+      : insight.loose
+      ? ' Uni hech narsa himoya qilmayapti.'
+      : '';
 
   static String _pieceLost(
     MoveReason reason,
@@ -763,6 +867,21 @@ class UzCoachStrings extends CoachStrings {
       else
         'Hozir $play, ahvolingiz ancha yomonlashadi.',
     ].join(' ');
+  }
+
+  @override
+  String lineResult(
+    Punishment line, {
+    required bool mine,
+    required bool isBetter,
+  }) {
+    if (line.isMate) return "Natija: mat, o'yin shu yerda tugaydi.";
+    final material = _materialText(line.materialLost);
+    return line.materialLost > 0
+        ? "Natija: ${mine ? "siz taxminan $material yo'qotasiz" : 'siz taxminan $material yutasiz'}."
+        : !isBetter
+        ? "Natija: donalar soni bo'yicha hech kim yutmadi, ahvol saqlanib qoldi."
+        : "Natija: donalar soni bo'yicha hech kim yutmadi, lekin ${mine ? 'raqibning ahvoli' : 'sizning ahvolingiz'} yaxshiroq.";
   }
 
   @override

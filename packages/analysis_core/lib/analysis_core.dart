@@ -1,3 +1,4 @@
+export 'src/chain.dart' hide findChain;
 export 'src/chess_com_client.dart' show ChessComClient, parseChessComGame;
 export 'src/chess_game.dart';
 export 'src/chess_profile.dart';

@@ -467,6 +467,8 @@ class _IdeaFinder {
       if (pinned == Role.pawn || pinned == Role.king || pinned == Role.queen) {
         continue;
       }
+      // Bog'langan dona hujumchining o'zini ola oladi: bu almashuv taklifi.
+      if (board.attacksTo(to, opponent).has(square)) continue;
       final behind = attacks(
         board.pieceAt(to)!,
         to,

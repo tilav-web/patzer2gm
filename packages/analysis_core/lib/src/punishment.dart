@@ -5,6 +5,7 @@ import 'package:dartchess/dartchess.dart';
 import 'coach_game.dart';
 import 'game_replay.dart';
 import 'material.dart';
+import 'move_ideas.dart';
 
 /// Xatoning badali: foydalanuvchi yurishidan boshlab, uning oqibati doskada
 /// ko'ringuncha bo'lgan yurishlar. Ikkala tomon ham eng yaxshi yuradi.
@@ -15,9 +16,24 @@ class Punishment {
   /// u yerda xavf yo'q, davomi esa javobni aytib qo'yadi.
   static Punishment? of(CoachVerdict verdict) {
     if (verdict.isChance || verdict.end != null) return null;
-    final steps = [verdict.current];
-    final taken = [_taken(verdict.previous.position, verdict.current.move!)];
-    for (final uci in verdict.after.first.pv.take(_maxPlies)) {
+    return Punishment.follow(
+      previous: verdict.previous,
+      current: verdict.current,
+      pv: verdict.after.first.pv,
+      loser: verdict.previous.position.turn,
+    );
+  }
+
+  /// [current] yurishidan keyingi [pv]. [loser] boy bergan donalar sanaladi.
+  static Punishment? follow({
+    required GameStep previous,
+    required GameStep current,
+    required List<String> pv,
+    required Side loser,
+  }) {
+    final steps = [current];
+    final taken = [_taken(previous.position, current.move!)];
+    for (final uci in pv.take(_maxPlies)) {
       final position = steps.last.position;
       final move = Move.parse(uci);
       if (move == null || !position.isLegal(move)) break;
@@ -30,11 +46,10 @@ class Punishment {
     }
     if (steps.length < 2) return null;
 
-    final side = verdict.previous.position.turn;
-    final base = materialBalance(verdict.previous.position, side);
-    final (end, lost) = _end(steps, side, base);
+    final base = materialBalance(previous.position, loser);
+    final (end, lost) = _end(steps, loser, base);
     return Punishment._(
-      verdict.previous,
+      previous,
       steps.sublist(0, end + 1),
       taken.sublist(0, end + 1),
       lost,
@@ -62,6 +77,16 @@ class Punishment {
   /// [index]-qadamdan oldingi pozitsiya.
   Position before(int index) =>
       (index == 0 ? _previous : steps[index - 1]).position;
+
+  /// [index]-qadam nega qilindi. Birinchisida qaytarib olish noma'lum.
+  List<MoveIdea> ideas(int index) => findIdeas(
+    before(index),
+    steps[index].move!,
+    recaptures:
+        index > 0 &&
+        taken[index - 1] != null &&
+        steps[index - 1].move!.to == steps[index].move!.to,
+  );
 
   /// [index]-qadamgacha [side] boy bergan donalar.
   List<Role> lostBy(Side side, int index) => [

@@ -332,6 +332,7 @@ _Content _contentOf(
               mine: mine,
               cause: story.cause,
               insight: c.mainInsight,
+              chain: c.chain,
             ),
           ),
           ...ideas(c.ideas.take(1), mine, ideaColor),

@@ -129,7 +129,15 @@ void main() {
   });
 
   test('sabab, farq va boshqa yurish har tilda gapga aylanadi', () {
-    final move = Move.parse('g1f3')!;
+    const move = NormalMove(from: Square.g1, to: Square.f3);
+    LineGain gain(Role? role, int length) => LineGain(
+      path: [
+        for (var i = 0; i < length; i++) (before: Chess.initial, move: move),
+      ],
+      square: Square.e4,
+      material: 3,
+      role: role,
+    );
     final facts = MoveFacts.of(Chess.initial, move);
     for (final language in AppLanguage.values) {
       final coach = language.strings.coach;
@@ -164,9 +172,51 @@ void main() {
                   behind: Role.king,
                   square: Square.e4,
                   loose: role == Role.bishop,
+                  trapped: role == Role.knight,
+                  squares: const [Square.f2],
                 ),
                 mine: mine,
               ),
+          for (final role in [null, ...Role.values])
+            for (final length in [0, 1, 3]) ...[
+              for (final counted in [true, false])
+                for (final isLoss in [true, false])
+                  ...coach.chainTexts(
+                    Chain(
+                      loss: isLoss ? gain(role, length) : null,
+                      chance: isLoss ? null : gain(role, length),
+                    ),
+                    mine: mine,
+                    counted: counted,
+                  ),
+            ],
+          for (final isBetter in [true, false])
+            coach.lineResult(
+              Punishment.follow(
+                previous: GameStep(position: Chess.initial),
+                current: GameStep(
+                  position: Chess.initial.playUnchecked(move),
+                  move: move,
+                  san: 'Nf3',
+                  mover: Side.white,
+                ),
+                pv: ['d7d5', 'd2d4'],
+                loser: Side.white,
+              )!,
+              mine: mine,
+              isBetter: isBetter,
+            ),
+          for (final kind in HelpKind.values)
+            coach.help(
+              Help(
+                kind,
+                at: Chess.initial,
+                move: move,
+                reply: move,
+                square: Square.e2,
+              ),
+              mine: mine,
+            ),
           for (final factor in Factor.values.skip(1)) ...[
             coach.gainedFactor((factor: factor, now: 5, other: 1), mine: mine),
           ],

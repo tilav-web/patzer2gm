@@ -324,6 +324,7 @@ class _Review extends StatelessWidget {
               mine: mine,
               cause: story.cause,
               insight: c.mainInsight,
+              chain: c.chain,
             ),
             style: text.bodyLarge,
           ),
@@ -840,42 +841,81 @@ class _PreviewInfo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final strings = context.strings, coach = strings.coach;
     final text = Theme.of(context).textTheme;
-    final color = preview.isBetterMove ? betterMoveColor : replyMoveColor;
-    final mine = controller.isMine(controller.ply);
+    final LinePreview(:line, :index, :step) = preview;
+    final mine = step.mover == controller.userSide;
+    final all = line.ideas(index);
+    // Qaytarib olishda asosiy gap shu, oxirgi qadamda esa natija.
+    final ideas = [
+      ...all.where((i) => i.kind == IdeaKind.recapture),
+      ...all.where((i) => i.kind != IdeaKind.recapture),
+    ].take(preview.isFinished ? 1 : 2).toList();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          preview.isBetterMove
-              ? context.strings.betterMove(mine: mine)
-              : context.strings.bestReply(mine: !mine),
-          style: text.titleMedium,
-        ),
-        const SizedBox(height: 4),
-        Text(context.strings.previewText),
-        const SizedBox(height: 10),
-        LinearProgressIndicator(
-          value: preview.index / (preview.steps.length - 1),
-          color: color,
-        ),
-        const SizedBox(height: 12),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
+        Row(
           children: [
-            FilledButton.icon(
-              onPressed: controller.closePreview,
-              icon: const Icon(Icons.undo),
-              label: Text(context.strings.backToGame),
+            Expanded(
+              child: Text(
+                index > preview.first
+                    ? strings.bestContinuation(mine: mine)
+                    : preview.isBetterMove
+                    ? strings.betterMove(mine: mine)
+                    : strings.bestReply(mine: mine),
+                style: text.labelLarge?.copyWith(
+                  color: onSurface(
+                    context,
+                    index.isEven ? betterMoveColor : replyMoveColor,
+                  ),
+                ),
+              ),
             ),
-            OutlinedButton.icon(
-              onPressed: controller.replayPreview,
-              icon: const Icon(Icons.replay),
-              label: Text(context.strings.replay),
+            Text(
+              '${preview.number} / ${preview.count}',
+              style: text.labelLarge,
+            ),
+            IconButton(
+              onPressed: controller.closePreview,
+              tooltip: strings.backToGame,
+              visualDensity: VisualDensity.compact,
+              icon: const Icon(Icons.close),
             ),
           ],
         ),
+        Text(
+          strings.movedBy(
+            coach.suggestMove(preview.before, step.move!),
+            mine: mine,
+          ),
+          style: text.titleMedium,
+        ),
+        if (ideas.isEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text(strings.noClearIdea, style: text.bodyLarge),
+          ),
+        for (final idea in ideas)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text(coach.idea(idea, mine: mine), style: text.bodyLarge),
+          ),
+        if (preview.isFinished) ...[
+          const SizedBox(height: 8),
+          Text(
+            coach.lineResult(
+              line,
+              // Javob variantida yurgan tomon, aks holda raqibi yo'qotadi.
+              mine: controller.isMine(controller.ply) != preview.isBetterMove,
+              isBetter: controller.isPreviewGood,
+            ),
+            style: text.titleSmall,
+          ),
+        ],
+        if (preview.number == 1 && !preview.isFinished) ...[
+          const SizedBox(height: 8),
+          Text(strings.previewText, style: text.bodySmall),
+        ],
       ],
     );
   }

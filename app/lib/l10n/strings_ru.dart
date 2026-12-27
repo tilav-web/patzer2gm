@@ -788,7 +788,10 @@ class RuStrings implements Strings {
   @override
   String get backToGame => 'Вернуться к партии';
   @override
-  String get replay => 'Показать ещё раз';
+  String bestContinuation({required bool mine}) =>
+      mine ? "Затем ваш сильнейший ход" : "Затем сильнейший ход соперника";
+  @override
+  String get noClearIdea => 'Это самый полезный ход в этой позиции.';
 
   // Belgilar izohi
 

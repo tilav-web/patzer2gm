@@ -24,16 +24,22 @@ enum ReviewPage { what, why, better, reply, tip }
 
 /// Doskada o'ynab ko'rsatilayotgan variant.
 class LinePreview {
-  LinePreview({required this.steps, required this.isBetterMove});
+  LinePreview({required this.line, required this.isBetterMove})
+    : index = isBetterMove ? 0 : 1;
 
-  /// Variant boshlanadigan pozitsiya va keyingi yurishlar.
-  final List<({Position position, Move? move})> steps;
+  /// Javobda birinchi qadam o'yindagi yurishning o'zi: u doskada turibdi.
+  final Punishment line;
 
   /// Yaxshiroq yurishmi yoki raqib javobimi.
   final bool isBetterMove;
-  int index = 0;
+  int index;
 
-  bool get isFinished => index == steps.length - 1;
+  int get first => isBetterMove ? 0 : 1;
+  int get number => index - first + 1;
+  int get count => line.steps.length - first;
+  bool get isFinished => index == line.steps.length - 1;
+  GameStep get step => line.steps[index];
+  Position get before => line.before(index);
 }
 
 /// O'yin ekranining holati: joriy yurish, tahlil va variant ko'rsatish.
@@ -72,9 +78,6 @@ class GameController extends ChangeNotifier {
   /// Kuchli dvijok bundan kam operativ xotirada taklif qilinmaydi.
   static const _strongMemory = 2500 * 1024 * 1024;
 
-  static const _previewDelay = Duration(milliseconds: 900);
-  static const _previewPlies = 5;
-
   final ChessGame game;
   final Side userSide;
   final AppServices services;
@@ -102,7 +105,6 @@ class GameController extends ChangeNotifier {
   LinePreview? _preview;
   ReviewPage _page = ReviewPage.what;
   bool _ideasToggled = false;
-  Timer? _previewTimer;
   ChessEngine? _engine;
   String? _engineNet;
   GameAnalyzer? _analyzer;
@@ -224,17 +226,11 @@ class GameController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Joriy yurishda aytadigan gapi bor qismlar.
-  /// Birinchi sahifadagi asosiy sabab. Material yo'qolgan xatoda uni
-  /// izohning o'zi aytadi.
-  Insight? get mainInsight => switch (review?.reason?.kind) {
-    ReasonKind.positional ||
-    ReasonKind.badTrade ||
-    ReasonKind.slowDevelopment => story.insights.firstOrNull,
-    ReasonKind.materialMissed =>
-      story.insights.where((i) => i.kind == InsightKind.missedIdea).firstOrNull,
-    _ => null,
-  };
+  /// Birinchi sahifadagi asosiy sabab.
+  Insight? get mainInsight => story.insights.mainFor(review?.reason?.kind);
+
+  /// Sababdan keyin aytiladigan oqibat va yechim.
+  Chain get chain => story.chain.shownWith(review?.reason, mainInsight);
 
   /// Qolgan sabablar.
   List<Insight> get whyInsights {
@@ -251,6 +247,7 @@ class GameController extends ChangeNotifier {
 
   static const _aheadPercent = 60.0;
 
+  /// Joriy yurishda aytadigan gapi bor qismlar.
   List<ReviewPage> get pages {
     final review = this.review;
     if (review == null) return const [ReviewPage.what];
@@ -432,37 +429,61 @@ class GameController extends ChangeNotifier {
     notifyListeners();
   }
 
-  void next() => goTo(_ply + 1);
-  void previous() => goTo(_ply - 1);
-
-  /// Yaxshiroq yurishni yoki raqib javobini doskada o'ynab ko'rsatadi.
-  void showLine({required bool betterMove}) {
-    final base = betterMove ? _ply - 1 : _ply;
-    final pv = base < 0 ? null : _analysis?.lines[base]?.first.pv;
-    if (pv == null || pv.isEmpty) return;
-    var position = steps[base].position;
-    final line = <({Position position, Move? move})>[
-      (position: position, move: null),
-    ];
-    for (final uci in pv.take(_previewPlies)) {
-      final move = Move.parse(uci);
-      if (move == null || !position.isLegal(move)) break;
-      position = position.playUnchecked(move);
-      line.add((position: position, move: move));
-    }
-    if (line.length < 2) return;
-    _closePreview();
-    _preview = LinePreview(steps: line, isBetterMove: betterMove);
-    _playPreview();
+  /// Variant ochiq bo'lsa, uning ichida yuradi.
+  void next() {
+    final preview = _preview;
+    if (preview == null) return goTo(_ply + 1);
+    if (preview.isFinished) return;
+    preview.index++;
     notifyListeners();
   }
 
-  void replayPreview() {
+  void previous() {
     final preview = _preview;
-    if (preview == null) return;
-    preview.index = 0;
-    _playPreview();
+    if (preview == null) return goTo(_ply - 1);
+    if (preview.index == preview.first) return closePreview();
+    preview.index--;
     notifyListeners();
+  }
+
+  /// Yaxshiroq yurishni yoki raqib javobini doskada qadamma-qadam ochadi.
+  void showLine({required bool betterMove}) {
+    if (_ply == 0) return;
+    final previous = steps[_ply - 1], mover = previous.position.turn;
+    final pv = _analysis?.lines[betterMove ? _ply - 1 : _ply]?.first.pv;
+    if (pv == null || pv.isEmpty) return;
+    var current = step;
+    if (betterMove) {
+      final parsed = Move.parse(pv.first);
+      if (parsed == null || !previous.position.isLegal(parsed)) return;
+      final move = previous.position.normalizeMove(parsed);
+      final (position, san) = previous.position.makeSan(move);
+      current = GameStep(
+        position: position,
+        move: move,
+        san: san,
+        mover: mover,
+      );
+    }
+    final line = Punishment.follow(
+      previous: previous,
+      current: current,
+      pv: betterMove ? pv.sublist(1) : pv,
+      loser: betterMove ? mover.opposite : mover,
+    );
+    if (line == null) return;
+    _preview = LinePreview(line: line, isBetterMove: betterMove);
+    notifyListeners();
+  }
+
+  /// Variantdan foyda ko'rgan tomon oxirida haqiqatan oldindami.
+  bool get isPreviewGood {
+    final isBetterMove = _preview!.isBetterMove;
+    final mover = steps[_ply - 1].position.turn;
+    final score = _analysis?.scoreAt(isBetterMove ? _ply - 1 : _ply);
+    return score != null &&
+        winPercent(score, isBetterMove ? mover : mover.opposite) >=
+            _aheadPercent;
   }
 
   void closePreview() {
@@ -471,24 +492,7 @@ class GameController extends ChangeNotifier {
     notifyListeners();
   }
 
-  void _playPreview() {
-    _previewTimer?.cancel();
-    _previewTimer = Timer.periodic(_previewDelay, (timer) {
-      final preview = _preview;
-      if (preview == null || preview.isFinished) {
-        timer.cancel();
-        return;
-      }
-      preview.index++;
-      if (preview.isFinished) timer.cancel();
-      notifyListeners();
-    });
-  }
-
-  void _closePreview() {
-    _previewTimer?.cancel();
-    _preview = null;
-  }
+  void _closePreview() => _preview = null;
 
   Future<void> _start() async {
     if (steps.length < 2) return;
@@ -752,7 +756,6 @@ class GameController extends ChangeNotifier {
   void dispose() {
     _disposed = true;
     if (_running) unawaited(_save());
-    _previewTimer?.cancel();
     _engine?.dispose();
     super.dispose();
   }

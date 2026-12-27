@@ -774,10 +774,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Raqib: Piyoda g4 ga yurdi'), findsOneWidget);
     // Raqib adashdi: ustoz foydalanuvchi tomonida, shuning uchun xursand.
-    expect(
-      tester.widget<CoachAvatar>(find.byType(CoachAvatar)).mood,
-      CoachMood.proud,
-    );
+    final coach = tester.widget<CoachAvatar>(find.byType(CoachAvatar));
+    expect(coach.mood, CoachMood.proud);
+    // Ustoz foydalanuvchi o'ynagan rangda.
+    expect(coach.side, Side.black);
     expect(find.textContaining('% → 100%'), findsOneWidget);
     // Har bir tavsiya kimniki ekani aytiladi.
     expect(find.text('Raqib uchun yaxshiroq yurish'), findsOneWidget);

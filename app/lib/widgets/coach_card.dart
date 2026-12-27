@@ -47,6 +47,7 @@ class CoachCard extends StatelessWidget {
         children: [
           CoachAvatar(
             controller.isRunning ? CoachMood.thinking : CoachMood.calm,
+            side: controller.userSide,
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -100,6 +101,7 @@ class _Overview extends StatelessWidget {
         children: [
           CoachAvatar(
             controller.isRunning ? CoachMood.thinking : CoachMood.calm,
+            side: controller.userSide,
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -126,7 +128,10 @@ class _Overview extends StatelessWidget {
       children: [
         Row(
           children: [
-            CoachAvatar(blunders == 0 ? CoachMood.proud : CoachMood.happy),
+            CoachAvatar(
+              blunders == 0 ? CoachMood.proud : CoachMood.happy,
+              side: controller.userSide,
+            ),
             const SizedBox(width: 12),
             Text(
               '${accuracy.round()}%',
@@ -285,7 +290,11 @@ class _Review extends StatelessWidget {
       children: [
         Row(
           children: [
-            CoachAvatar(CoachMood.of(review.glyph, mine: mine), moment: ply),
+            CoachAvatar(
+              CoachMood.of(review.glyph, mine: mine),
+              side: c.userSide,
+              moment: ply,
+            ),
             const SizedBox(width: 12),
             Expanded(
               child: Column(

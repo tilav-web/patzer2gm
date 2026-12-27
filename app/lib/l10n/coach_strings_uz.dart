@@ -538,9 +538,9 @@ class UzCoachStrings extends CoachStrings {
     return moved
         ? 'Donani zarba ostiga qo\'ydingiz: raqib $piece olishi mumkin. Siz '
               'taxminan $material yo\'qotasiz.'
-        : reason.tradedDown
-        ? '${_capitalize(piece)} hujum ostida qoldirdingiz: raqib uni arzonroq '
-              'donaga almashtirib oladi. Siz taxminan $material '
+        : reason.isDefended
+        ? '${_capitalize(piece)} hujum ostida qoldirdingiz: himoyasi yetarli '
+              'emas, raqib uni olishi mumkin. Siz taxminan $material '
               "yo'qotasiz."
         : '${_capitalize(piece)} himoyasiz qoldirdingiz: endi raqib uni olishi '
               'mumkin. Siz taxminan $material yo\'qotasiz.';

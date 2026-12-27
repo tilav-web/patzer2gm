@@ -489,9 +489,9 @@ class EnCoachStrings extends CoachStrings {
     return moved
         ? 'You moved into an attack: your opponent can take $piece. You lose '
               'about $material.'
-        : reason.tradedDown
-        ? 'You left $piece under attack: your opponent gets it for a cheaper '
-              'piece. You lose about $material.'
+        : reason.isDefended
+        ? 'You left $piece under attack: the defence is not enough and your '
+              'opponent can take it. You lose about $material.'
         : 'You left $piece undefended, and now your opponent can take it. You '
               'lose about $material.';
   }

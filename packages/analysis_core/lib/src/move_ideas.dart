@@ -197,7 +197,8 @@ class _IdeaFinder {
       if (threatened != null && !recaptures) ?_removeAttacker(threatened),
       ...discovered,
       // Hujum qilingan donaning o'zi uchun kishtli tahdidni aytish chalg'itadi.
-      if (next != null)
+      // Yurgan dona qaytarib olinsa, uning tahdidi ham yo'qoladi.
+      if (next != null && safe)
         if (_threat(next) case final threat?
             when threat.kind == IdeaKind.mateThreat ||
                 !attack.any((a) => a.arrows.first.$2 == threat.arrows.last.$2))

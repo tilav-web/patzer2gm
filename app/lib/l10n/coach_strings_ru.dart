@@ -530,9 +530,9 @@ class RuCoachStrings extends CoachStrings {
         ? 'Вы пошли под удар: соперник может взять '
               '${_ownedObject(piece, mine: true)}. Вы теряете примерно '
               '$material.'
-        : reason.tradedDown
-        ? 'Вы оставили под ударом ${_selfObject(piece)}: соперник получает '
-              'эту фигуру за более дешёвую. Вы теряете примерно $material.'
+        : reason.isDefended
+        ? 'Вы оставили под ударом ${_selfObject(piece)}: защиты не хватает, и '
+              'соперник может взять. Вы теряете примерно $material.'
         : 'Вы оставили без защиты ${_selfObject(piece)}, и соперник может '
               'этим воспользоваться. Вы теряете примерно $material.';
   }

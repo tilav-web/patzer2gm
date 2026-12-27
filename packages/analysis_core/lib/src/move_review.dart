@@ -98,8 +98,8 @@ class MoveReason {
   /// ham biror narsa yutilgan bo'lsa `null`, unda farq [material] da.
   final int? available;
 
-  /// Dona himoyalangan edi, lekin arzonroq dona uni olib ketadi.
-  bool get tradedDown => material < pieceValue(pieces.first);
+  /// Dona himoyalangan edi, lekin almashuv baribir zarar.
+  bool get isDefended => material < pieceValue(pieces.first);
 }
 
 class MoveReview {

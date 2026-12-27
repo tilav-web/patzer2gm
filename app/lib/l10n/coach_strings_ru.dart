@@ -326,6 +326,12 @@ class RuCoachStrings extends CoachStrings {
                   'сразу нельзя.'
             : 'Соперник ошибся: теперь вы одним ходом можете напасть сразу на '
                   'несколько его фигур: ${forked()}. Это называется «вилка».',
+      // Nima ketishini ko'rsatib bo'lmasa, miqdorini ham aytmaymiz.
+      ReasonKind.materialLost
+          when fallen.isEmpty && chained.isEmpty && reason.material < 5 =>
+        withChange(
+          mine ? "Ущерб виден не сразу, он проявится через несколько ходов." : "Соперник ошибся, но ваша выгода проявится через несколько ходов.",
+        ),
       ReasonKind.materialLost => withChange(
         mine
             ? _pick(step, [

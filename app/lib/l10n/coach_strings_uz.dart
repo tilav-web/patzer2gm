@@ -327,6 +327,14 @@ class UzCoachStrings extends CoachStrings {
                   'donasiga hujum qila olasiz: '
                   '${reason.pieces.map(_pieceName).join(' va ')}. Bu "vilka" '
                   'deyiladi.',
+      // Nima ketishini ko'rsatib bo'lmasa, miqdorini ham aytmaymiz.
+      ReasonKind.materialLost
+          when fallen.isEmpty && chained.isEmpty && reason.material < 5 =>
+        withChange(
+          mine
+              ? "Zarar darhol ko'rinmaydi, u bir necha yurishdan keyin bilinadi."
+              : "Raqib xato qildi, lekin uning foydasi sizga bir necha yurishdan keyin bilinadi.",
+        ),
       ReasonKind.materialLost => withChange(
         mine
             ? _pick(step, [

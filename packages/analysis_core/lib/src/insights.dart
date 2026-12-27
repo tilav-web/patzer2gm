@@ -277,6 +277,12 @@ List<MoveIdea> supportedIdeas(
 
 /// Olingan dona variantda darhol qaytarib berilmaydimi.
 bool _supported(MoveIdea idea, List<StoryMove> line) {
+  // Variantda raqib qaytarib olmasa, bu teng almashuv emas.
+  if (idea.kind == IdeaKind.trade && line.length >= 2) {
+    final square = line.first.move.to;
+    return line[1].move.to == square ||
+        line.length >= 4 && line[3].move.to == square;
+  }
   if (idea.kind != IdeaKind.winsPiece && idea.kind != IdeaKind.goodTrade ||
       line.length < 4) {
     return true;
@@ -701,6 +707,20 @@ class _InsightFinder {
       recaptures: _retakes(line[1], move),
     ).where(_isDecisive).firstOrNull;
     if (idea == null || !_supported(idea, line.sublist(2))) return null;
+    // O'ynalgan yurish shu katakda teng dona olgan: bu qaytarib olish, tekin
+    // emas.
+    if (kind == InsightKind.laterHit &&
+        idea.kind == IdeaKind.winsPiece &&
+        _wasCapture &&
+        move.to == played.to) {
+      final gained = previous.board.roleAt(played.to);
+      final lost = current.board.roleAt(played.to);
+      if (gained != null &&
+          lost != null &&
+          pieceValue(gained) >= pieceValue(lost)) {
+        return null;
+      }
+    }
     // Raqib donani o'zi shu katakka qo'ygan bo'lsa, bu reja emas edi.
     if (_captures(third.before, move) &&
         start.board.pieceAt(move.to) != third.before.board.pieceAt(move.to)) {

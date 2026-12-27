@@ -295,6 +295,14 @@ class EnCoachStrings extends CoachStrings {
                   'save them all.'
             : 'Your opponent went wrong: now you can attack several of their '
                   'pieces with one move: ${forked()}. This is called a "fork".',
+      // Nima ketishini ko'rsatib bo'lmasa, miqdorini ham aytmaymiz.
+      ReasonKind.materialLost
+          when fallen.isEmpty && chained.isEmpty && reason.material < 5 =>
+        withChange(
+          mine
+              ? "The damage is not visible at once: it shows a few moves later."
+              : "Your opponent went wrong, but your gain shows only a few moves later.",
+        ),
       ReasonKind.materialLost => withChange(
         mine
             ? _pick(step, [

@@ -52,7 +52,8 @@ for (const button of $$("[data-lang]")) {
 function devicePlatform() {
   const agent = navigator.userAgent;
   if (/Android/.test(agent)) return "android";
-  if (/iPhone|iPad/.test(agent)) return "ios";
+  // iPad o'zini Mac deb tanishtiradi, lekin Mac'da sensorli ekran yo'q.
+  if (/iPhone|iPad/.test(agent) || (/Macintosh/.test(agent) && navigator.maxTouchPoints > 1)) return "ios";
   return /Windows/.test(agent) ? "windows" : null;
 }
 
@@ -66,6 +67,17 @@ function showLinks() {
     card.classList.toggle("here", platform === mine);
   }
   $("#win-note").hidden = !LINKS.windows;
+
+  // Asosiy tugma shu qurilmaning do'koniga olib boradi. Havola hali yo'q yoki
+  // qurilma boshqa bo'lsa, pastdagi ro'yxatga tushiradi.
+  const ready = Boolean(LINKS[mine]);
+  $("#cta").href = ready ? LINKS[mine] : "#download";
+  $("#cta").textContent = t(ready ? { windows: "winCta", android: "androidCta", ios: "iosCta" }[mine] : "cta");
 }
+
+// Windows'da fayl yuklanayotganda uni qanday ochish kerakligi ham ko'rinsin.
+$("#cta").addEventListener("click", () => {
+  if (LINKS.windows && devicePlatform() === "windows") $("#download").scrollIntoView();
+});
 
 setLanguage(language);

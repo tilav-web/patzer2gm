@@ -3,6 +3,9 @@
 const TEXTS = {
   uz: {
     pageTitle: "Patzer2GM: o'z xatolaringizdan shaxmat o'rganing",
+    winCta: "Windows uchun yuklab olish",
+    androidCta: "Google Play'dan o'rnatish",
+    iosCta: "App Store'dan o'rnatish",
     soon: "Tez orada",
     again: "Qaytadan",
     next: "Keyingi mashq",
@@ -30,6 +33,9 @@ const TEXTS = {
   },
   ru: {
     pageTitle: "Patzer2GM: учитесь шахматам на своих ошибках",
+    winCta: "Скачать для Windows",
+    androidCta: "Установить из Google Play",
+    iosCta: "Установить из App Store",
     soon: "Скоро",
     again: "Ещё раз",
     next: "Следующая задача",
@@ -105,6 +111,9 @@ const TEXTS = {
   },
   en: {
     pageTitle: "Patzer2GM: learn chess from your own mistakes",
+    winCta: "Download for Windows",
+    androidCta: "Install from Google Play",
+    iosCta: "Install from the App Store",
     soon: "Coming soon",
     again: "Try again",
     next: "Next puzzle",

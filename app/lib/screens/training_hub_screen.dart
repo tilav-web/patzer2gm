@@ -5,17 +5,25 @@ import '../app_services.dart';
 import '../formatting.dart';
 import '../l10n/strings.dart';
 import '../theme.dart';
+import '../widgets/empty_page.dart';
 import '../widgets/mistake_charts.dart';
 import 'training_screen.dart';
 
 /// Mashqlar bosh sahifasi: bugungi ish, keyingi kunlar va mavzu tanlash.
 class TrainingHubScreen extends StatelessWidget {
-  const TrainingHubScreen({super.key, required this.services});
+  const TrainingHubScreen({
+    super.key,
+    required this.services,
+    required this.onChooseGames,
+  });
 
   /// Jadvalda alohida ko'rsatiladigan kunlar.
   static const _days = 7;
 
   final AppServices services;
+
+  /// Tahlil uchun o'yin tanlashga o'tadi.
+  final VoidCallback onChooseGames;
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -34,6 +42,15 @@ class TrainingHubScreen extends StatelessWidget {
   Widget _buildPage(BuildContext context, {required bool wide}) {
     final store = services.store;
     final all = store.exercises;
+    if (all.isEmpty && store.hiddenExercises == 0) {
+      return EmptyPage(
+        icon: Icons.track_changes_rounded,
+        title: context.strings.noExercisesTitle,
+        text: context.strings.noExercisesText,
+        action: context.strings.chooseGames,
+        onAction: onChooseGames,
+      );
+    }
     final today = _buildToday(context, all);
     final schedule = _buildSchedule(context, all);
     final topics = _buildTopics(context, all);

@@ -9,8 +9,8 @@ import 'app_store.dart';
 import 'device_status.dart';
 import 'engine_factory.dart';
 import 'l10n/language.dart';
-import 'screens/games_screen.dart';
 import 'screens/home_screen.dart';
+import 'screens/main_screen.dart';
 import 'screens/news_screen.dart';
 import 'strong_net.dart';
 import 'widgets/app_shell.dart';
@@ -65,7 +65,7 @@ class Patzer2GmApp extends StatelessWidget {
         // Kirgan foydalanuvchi kirish sahifasini qayta ko'rmaydi.
         home: user == null
             ? HomeScreen(services: services)
-            : GamesScreen(services: services, user: user),
+            : MainScreen(services: services, user: user),
       ),
     );
   }

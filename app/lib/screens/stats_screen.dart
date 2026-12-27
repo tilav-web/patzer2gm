@@ -15,14 +15,14 @@ import 'opening_games_screen.dart';
 import 'training_screen.dart';
 
 /// Ikki bo'lim: tahlil qilingan o'yinlardagi xatolar va o'ynalgan debyutlar.
-///
-/// Yangi o'yinlarni tahlil qilish tanlansa, `true` bilan yopiladi.
 class StatsScreen extends StatelessWidget {
   const StatsScreen({
     super.key,
     required this.services,
     required this.user,
     required this.recentGames,
+    required this.onChooseGames,
+    this.gamesVersion,
   });
 
   /// Bundan kam yurishda xatolar ulushi tasodifiy bo'ladi.
@@ -33,6 +33,12 @@ class StatsScreen extends StatelessWidget {
 
   /// Debyutlar uchun oxirgi o'yinlar. Yuklab bo'lmasa, borini beradi.
   final Future<List<ChessGame>> Function() recentGames;
+
+  /// O'zgarsa, debyutlar qayta hisoblanadi.
+  final Object? gamesVersion;
+
+  /// Tahlil uchun o'yin tanlashga o'tadi.
+  final VoidCallback onChooseGames;
 
   @override
   Widget build(BuildContext context) => DefaultTabController(
@@ -63,7 +69,12 @@ class StatsScreen extends StatelessWidget {
                     : _buildStats(context, stats);
               },
             ),
-            _Openings(services: services, user: user, recentGames: recentGames),
+            _Openings(
+              key: ValueKey((gamesVersion, services.store.stats.games.length)),
+              services: services,
+              user: user,
+              recentGames: recentGames,
+            ),
           ],
         ),
       ),
@@ -102,7 +113,7 @@ class StatsScreen extends StatelessWidget {
               Text(strings.noStatsText, textAlign: TextAlign.center),
               const SizedBox(height: 20),
               FilledButton(
-                onPressed: () => Navigator.of(context).pop(true),
+                onPressed: onChooseGames,
                 child: Text(strings.chooseGames),
               ),
             ],
@@ -365,6 +376,7 @@ class StatsScreen extends StatelessWidget {
 
 class _Openings extends StatefulWidget {
   const _Openings({
+    super.key,
     required this.services,
     required this.user,
     required this.recentGames,

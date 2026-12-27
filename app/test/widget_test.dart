@@ -17,9 +17,12 @@ import 'package:patzer2gm/screens/coach_screen.dart';
 import 'package:patzer2gm/screens/favorites_screen.dart';
 import 'package:patzer2gm/screens/game_screen.dart';
 import 'package:patzer2gm/screens/games_screen.dart';
+import 'package:patzer2gm/screens/main_screen.dart';
+import 'package:patzer2gm/screens/play_screen.dart';
 import 'package:patzer2gm/screens/settings_screen.dart';
 import 'package:patzer2gm/screens/training_screen.dart';
 import 'package:patzer2gm/theme.dart';
+import 'package:patzer2gm/widgets/app_shell.dart';
 import 'package:patzer2gm/widgets/coach_avatar.dart';
 import 'package:patzer2gm/widgets/coach_card.dart';
 import 'package:patzer2gm/widgets/coach_pager.dart';
@@ -27,9 +30,10 @@ import 'package:patzer2gm/widgets/eval_chart.dart';
 import 'package:patzer2gm/widgets/game_card.dart';
 import 'package:patzer2gm/widgets/game_window.dart';
 import 'package:patzer2gm/widgets/glyph_badge.dart';
+import 'package:patzer2gm/widgets/mistake_slider.dart';
 import 'package:patzer2gm/widgets/move_list.dart';
 import 'package:chessground/chessground.dart';
-import 'package:dartchess/dartchess.dart' show Side, Square;
+import 'package:dartchess/dartchess.dart' show Move, Side, Square;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/src/foundation/_features.dart';
@@ -308,6 +312,19 @@ Future<void> _openGames(
   for (var i = 0; i < 10; i++) {
     await tester.pump(const Duration(milliseconds: 100));
   }
+}
+
+/// Bo'limga pastki yoki yon paneldan o'tadi.
+Future<void> _openTab(WidgetTester tester, String title) async {
+  await tester.tap(
+    find.descendant(
+      of: find.byWidgetPredicate(
+        (w) => w is NavigationBar || w is NavigationRail,
+      ),
+      matching: find.text(title),
+    ),
+  );
+  await tester.pumpAndSettle();
 }
 
 /// Test shrifti haqiqiysidan ikki baravar keng: usiz har bir gap slaydlarga
@@ -792,15 +809,14 @@ void main() {
     tester.binding.windowingOwner = owner;
     try {
       await _openGames(tester, _FakeLichess(), username: 'Raqib0');
+      await _openTab(tester, "O'ynash");
       final tile = find.text("Ustoz bilan o'yin");
-      await tester.ensureVisible(tile);
-      await tester.pumpAndSettle();
       await tester.tap(tile);
       await tester.pumpAndSettle();
       final coach = find.byType(CoachScreen);
       expect(owner.windows.single.title, "Ustoz bilan o'yin");
       expect(tester.viewOf(coach), owner.windows.single.rootView);
-      expect(tester.viewOf(find.byType(GamesScreen)), tester.view);
+      expect(tester.viewOf(find.byType(PlayScreen)), tester.view);
 
       // Kartaning o'zi ochiq oynadagi o'yinni almashtirmaydi.
       final first = tester.state(coach);
@@ -810,7 +826,7 @@ void main() {
       expect(tester.state(coach), same(first));
 
       // Boshqa joydan boshlangan o'yin esa shu oynaning o'zida ochiladi.
-      final context = tester.element(find.byType(GamesScreen));
+      final context = tester.element(find.byType(PlayScreen));
       await openCoach(
         context,
         services: tester.widget<GameWindows>(find.byType(GameWindows)).services,
@@ -911,10 +927,7 @@ void main() {
   testWidgets('sozlamalar darhol kuchga kiradi va saqlanadi', (tester) async {
     final storage = MemoryStorage();
     await _openGames(tester, _FakeLichess(), storage: storage);
-    await tester.tap(find.byTooltip('Profil menyusi'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Sozlamalar'));
-    await tester.pumpAndSettle();
+    await _openTab(tester, 'Sozlamalar');
     BuildContext context() => tester.element(find.byType(SettingsScreen));
 
     await tester.tap(find.text("Qorong'i"));
@@ -1013,8 +1026,12 @@ void main() {
     expect(first.calls, 8);
     await tester.pageBack();
     await tester.pumpAndSettle();
-    // Faqat ko'rilgan o'yinda: bitta "??".
-    expect(find.byTooltip("Qo'pol xato"), findsOneWidget);
+    // Faqat ko'rilgan o'yinda: bitta "??", slaydda ham o'sha xato.
+    final blunder = find.descendant(
+      of: find.byType(GameCard),
+      matching: find.byTooltip("Qo'pol xato"),
+    );
+    expect(blunder, findsOneWidget);
 
     // Ilova qayta ochildi: profil ham, tahlil ham esda.
     await tester.pumpWidget(const SizedBox());
@@ -1026,7 +1043,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
     }
     expect(find.text("Lichess · 70 ta o'yin"), findsOneWidget);
-    expect(find.byTooltip("Qo'pol xato"), findsOneWidget);
+    expect(blunder, findsOneWidget);
     await tester.tap(find.text('Tester (1510)').first);
     await tester.pumpAndSettle();
     expect(find.textContaining("1 ta qo'pol xato"), findsOneWidget);
@@ -1091,18 +1108,14 @@ void main() {
   testWidgets("til almashsa, ochiq sahifa ham o'zgaradi", (tester) async {
     final storage = MemoryStorage();
     await _openGames(tester, _FakeLichess(), storage: storage);
-    await tester.tap(find.byTooltip('Profil menyusi'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Sozlamalar'));
-    await tester.pumpAndSettle();
+    await _openTab(tester, 'Sozlamalar');
     await tester.tap(find.text('Русский'));
     await tester.pumpAndSettle();
-    expect(find.text('Настройки'), findsOneWidget);
+    expect(find.text('Настройки'), findsNWidgets(2));
     await tester.tap(find.text('English'));
     await tester.pumpAndSettle();
-    expect(find.text('Settings'), findsOneWidget);
-    await tester.pageBack();
-    await tester.pumpAndSettle();
+    expect(find.text('Settings'), findsNWidgets(2));
+    await _openTab(tester, 'Home');
     expect(find.text('Lichess · 70 games'), findsOneWidget);
 
     final saved = AppSettings(storage);
@@ -1227,8 +1240,18 @@ void main() {
     await tester.pageBack();
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('1 ta mashq tayyor'));
+    // Xato asosiy sahifadagi slaydda ham chiqadi va mashqni ochadi.
+    expect(find.text("Tester bilan o'yinda"), findsOneWidget);
+    expect(find.text("Raqib matini ko'rmaslik"), findsOneWidget);
+    expect(find.text('Piyoda g4 ga yurdi'), findsOneWidget);
+    await tester.tap(find.text("To'g'risini topish"));
     await tester.pumpAndSettle();
+    expect(find.text('Yaxshiroq yurishni toping'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    await _openTab(tester, 'Mashq');
+    expect(find.text('1 ta mashq tayyor'), findsOneWidget);
     expect(find.text('1 ta yangi'), findsOneWidget);
     expect(find.text("Raqib matini ko'rmaslik"), findsOneWidget);
     expect(find.text("O'yin boshi"), findsOneWidget);
@@ -1273,8 +1296,6 @@ void main() {
     expect(find.text("O'yinda siz: Piyoda g4 ga yurdi"), findsOneWidget);
     await tester.pageBack();
     await tester.pumpAndSettle();
-    await tester.pageBack();
-    await tester.pumpAndSettle();
     expect(find.text('Bugungi mashqlar bajarildi.'), findsOneWidget);
     expect(await storage.list('users/raqib0/training'), hasLength(1));
   });
@@ -1299,7 +1320,7 @@ void main() {
       for (var i = 0; i < 10; i++) {
         await tester.pump(const Duration(milliseconds: 100));
       }
-      expect(find.text('1 ta mashq tayyor'), findsOneWidget);
+      expect(find.text("Tester bilan o'yinda"), findsOneWidget);
       expect(lichess.exportedIds, opening == 0 ? ['game0000'] : isEmpty);
       await tester.pumpWidget(const SizedBox());
     }
@@ -1363,7 +1384,7 @@ void main() {
     final lichess = _FakeLichess();
     await tester.pumpWidget(await _app(lichess, storage: storage));
     await tester.pumpAndSettle();
-    expect(find.text('1 ta mashq tayyor'), findsOneWidget);
+    expect(find.byType(PageView), findsOneWidget);
     expect(lichess.exportedIds, isEmpty);
 
     await openMenu(tester, 'Profildan chiqish');
@@ -1484,8 +1505,7 @@ void main() {
       engine: engine,
       username: 'Raqib0',
     );
-    await tester.tap(find.text('Statistika'));
-    await tester.pumpAndSettle();
+    await _openTab(tester, 'Statistika');
     expect(find.text("Hali statistika yo'q"), findsOneWidget);
     await tester.tap(find.text("O'yinlarni tanlash"));
     await tester.pumpAndSettle();
@@ -1524,10 +1544,139 @@ void main() {
     expect(find.byType(Chessboard), findsOneWidget);
   });
 
+  testWidgets("bo'limlar holatini saqlaydi, orqaga asosiysiga qaytaradi", (
+    tester,
+  ) async {
+    await _openGames(tester, _FakeLichess());
+    expect(find.byType(NavigationBar), findsOneWidget);
+    await tester.enterText(find.byType(TextField), 'raqib6');
+    await tester.pumpAndSettle();
+    await _openTab(tester, 'Mashq');
+    expect(find.text("Hali mashq yo'q"), findsOneWidget);
+    expect(find.byType(GamesScreen), findsNothing);
+    await _openTab(tester, "O'ynash");
+    expect(find.byType(PlayScreen), findsOneWidget);
+
+    // Orqaga: avval asosiy bo'lim, qidiruv esa joyida qoladi.
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byType(GamesScreen), findsOneWidget);
+    expect(find.text('raqib6'), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('raqib6'), findsNothing);
+
+    // O'yin belgilanayotganda panel o'rnida o'sha ishning tugmalari turadi.
+    await _openTab(tester, 'Mashq');
+    await tester.tap(find.text("O'yinlarni tanlash"));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text("O'zim tanlayman"));
+    await tester.pumpAndSettle();
+    expect(find.byType(NavigationBar), findsNothing);
+    await tester.tap(find.byTooltip('Bekor qilish'));
+    await tester.pumpAndSettle();
+    expect(find.byType(NavigationBar), findsOneWidget);
+
+    // Keng oynada panel yonda, holat saqlanadi.
+    final state = tester.state(find.byType(GamesScreen));
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpAndSettle();
+    expect(find.byType(NavigationRail), findsOneWidget);
+    expect(find.byType(NavigationBar), findsNothing);
+    expect(tester.state(find.byType(GamesScreen)), same(state));
+    expect(find.byType(MainScreen), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets("xatolar slaydi o'zi almashadi, qo'l tegsa to'xtaydi", (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 763);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    _useNarrowText(tester);
+    final store = AppStore(MemoryStorage());
+    await store.logIn(
+      const ChessProfile(site: ChessSite.lichess, username: 'Men'),
+    );
+    Exercise mistake(int i, String fen) => Exercise(
+      gameId: 'game$i',
+      ply: 3,
+      opponent: 'Raqib$i',
+      playedAt: DateTime.utc(2026, 1, 10 - i),
+      fen: fen,
+      previousMove: null,
+      playedMove: Move.parse('g2g4')!,
+      before: const [
+        EngineLine(score: Score.cp(0), depth: 20, pv: ['e2e4']),
+      ],
+      after: const [
+        EngineLine(score: Score.mate(-1), depth: 20, pv: ['d8h4']),
+      ],
+      opponentGlyph: null,
+    );
+    const fens = [
+      'rnbqkbnr/pppp1ppp/8/4p3/8/5P2/PPPPP1PP/RNBQKBNR w KQkq - 0 2',
+      'rnbqkbnr/ppp2ppp/3p4/4p3/8/N4P2/PPPPP1PP/R1BQKBNR w KQkq - 0 3',
+      'rnbqkbnr/1ppp1ppp/p7/4p3/8/P4P2/1PPPP1PP/RNBQKBNR w KQkq - 0 3',
+    ];
+    for (final i in [1, 2]) {
+      await store.saveExercises('game$i', [mistake(i, fens[i])]);
+    }
+    final services = (await _app(_FakeLichess()) as Patzer2GmApp).services;
+    await tester.pumpWidget(
+      AppShell(
+        settings: services.settings,
+        home: Scaffold(
+          body: Center(
+            child: MistakeSlider(
+              services: AppServices(
+                clients: const [],
+                engineFactory: ({netPath, gentle = false}) async => null,
+                store: store,
+                strongNet: services.strongNet,
+                readDevice: services.readDevice,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    Future<void> wait() async {
+      await tester.pump(MistakeSlider.interval);
+      await tester.pumpAndSettle();
+    }
+
+    expect(find.text('1 / 2'), findsOneWidget);
+    await wait();
+    expect(find.text('2 / 2'), findsOneWidget);
+
+    // Yangi xato boshiga qo'shildi: ko'rilayotgani almashib qolmaydi.
+    await store.saveExercises('game0', [mistake(0, fens[0])]);
+    await tester.pumpAndSettle();
+    expect(find.text('3 / 3'), findsOneWidget);
+
+    // Oxiridan keyin boshiga qaytadi.
+    await wait();
+    expect(find.text('1 / 3'), findsOneWidget);
+
+    await tester.drag(find.byType(PageView), const Offset(-250, 0));
+    await tester.pumpAndSettle();
+    expect(find.text('2 / 3'), findsOneWidget);
+    await wait();
+    expect(find.text('2 / 3'), findsOneWidget);
+    await tester.tap(find.byTooltip('Keyingi xato'));
+    await tester.pumpAndSettle();
+    expect(find.text('3 / 3'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets("debyut statistikasi va o'yinlari", (tester) async {
     await _openGames(tester, _FakeLichess());
-    await tester.tap(find.text('Statistika'));
-    await tester.pumpAndSettle();
+    await _openTab(tester, 'Statistika');
     await tester.tap(find.text('Debyutlar'));
     await tester.pumpAndSettle();
     expect(find.textContaining("Oxirgi 70 ta o'yin"), findsOneWidget);
@@ -1631,13 +1780,13 @@ void main() {
     await settle();
     expect(find.text('Raqib6 (1500)'), findsOneWidget);
     expect(find.text("70 ta o'yin ko'rildi, 11 tasi mos."), findsOneWidget);
-    expect(find.text('Statistika'), findsNothing);
+    expect(find.text("10 ta o'yin tahlili"), findsNothing);
     expect(lichess.gameRequests, hasLength(2));
 
     // "Orqaga" avval qidiruvni tozalaydi.
     await tester.binding.handlePopRoute();
     await settle();
-    expect(find.text('Statistika'), findsOneWidget);
+    expect(find.text("10 ta o'yin tahlili"), findsOneWidget);
     expect(find.text('raqib6'), findsNothing);
 
     // Tester hammasini yutgan.
@@ -1797,7 +1946,7 @@ void main() {
     expect(engine.calls, 8);
     await tester.pageBack();
     await tester.pumpAndSettle();
-    expect(find.text('1 ta mashq tayyor'), findsOneWidget);
+    expect(find.text("Boshqa bilan o'yinda"), findsOneWidget);
 
     // Username bir xil, lekin ma'lumotlari alohida.
     expect(await storage.list('users/chess.com@tester/analyses'), hasLength(1));
@@ -1807,6 +1956,11 @@ void main() {
       await _app(_FakeLichess(), engine: engine, storage: storage),
     );
     await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Boshqa (950)'),
+      100,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('Boshqa (950)'), findsOneWidget);
     await openMenu(tester, 'Lichess');
     expect(find.text("Lichess · 70 ta o'yin"), findsOneWidget);

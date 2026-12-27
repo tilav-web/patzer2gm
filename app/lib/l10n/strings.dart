@@ -8,6 +8,9 @@ import 'package:analysis_core/analysis_core.dart'
         GameResult,
         GameSort,
         SiteException;
+
+import '../screens/main_screen.dart' show MainTab;
+
 import 'package:dartchess/dartchess.dart' show Side;
 import 'package:material_ui/material_ui.dart';
 
@@ -583,6 +586,25 @@ class Strings {
   String get orangeLine => "To'q sariq chiziq";
   String get orangeLineText => "O'yinda siz aslida qilgan yurish";
 
+  // Bo'limlar va asosiy sahifa
+
+  String tab(MainTab tab) => switch (tab) {
+    MainTab.home => 'Asosiy',
+    MainTab.training => 'Mashq',
+    MainTab.play => "O'ynash",
+    MainTab.stats => 'Statistika',
+    MainTab.settings => settings,
+  };
+  String get playTitle => "Kim bilan o'ynaysiz?";
+  String get playWithCoach => "Ustoz bilan o'ynash";
+  String get chooseFriend => "Do'st tanlash";
+  String get myMistakes => 'Xatolarim';
+  String get previousMistake => 'Oldingi xato';
+  String get nextMistake => 'Keyingi xato';
+  String get findRightMove => "To'g'risini topish";
+  String get unknownPlayer => 'Anonim';
+  String against(String name) => "$name bilan o'yinda";
+
   // Mashq
 
   String get training => 'Xatolarim ustida mashq';
@@ -742,7 +764,6 @@ class Strings {
   // Do'st uslubidagi raqib
 
   String get friendsTitle => "Do'st uslubidagi raqib";
-  String get friendsTileText => "Do'stingizga qarshi tayyorlaning";
   String get friendsIntro =>
       "Do'stingizning ochiq o'yinlaridan debyutlari va kuchi o'rganiladi. "
       "Keyin uning uslubida o'ynaydigan raqib bilan mashq qilasiz.";
@@ -814,7 +835,6 @@ class Strings {
   // Ustoz bilan o'yin
 
   String get coachGame => "Ustoz bilan o'yin";
-  String get coachTileText => "Xatoni jazolashdan oldin aytadi";
   String get coachIntro =>
       "Kompyuter to'liq kuchda o'ynaydi, lekin xato qilsangiz, jazolashdan "
       "oldin nima qilmoqchiligini aytadi. Yurishni qaytarib, qayta o'ylab "

@@ -10,7 +10,7 @@ import '../app_services.dart';
 import '../theme.dart';
 import '../widgets/brand_mark.dart';
 import '../widgets/glyph_badge.dart';
-import 'games_screen.dart';
+import 'main_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key, required this.services, this.adding = false});
@@ -57,7 +57,7 @@ class _HomeScreenState extends State<HomeScreen> {
       // Orqaga qaytish yo'q: profildan menyu orqali chiqiladi.
       await Navigator.of(context).pushAndRemoveUntil(
         MaterialPageRoute<void>(
-          builder: (_) => GamesScreen(services: widget.services, user: user),
+          builder: (_) => MainScreen(services: widget.services, user: user),
         ),
         (_) => false,
       );

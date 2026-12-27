@@ -19,24 +19,38 @@ import '../widgets/game_list.dart';
 import '../widgets/games_header.dart';
 import '../widgets/selection_bar.dart';
 import 'favorites_screen.dart';
-import 'friends_screen.dart';
 import 'home_screen.dart';
 import 'imported_screen.dart';
-import 'settings_screen.dart';
-import 'stats_screen.dart';
+import 'main_screen.dart';
 
-/// Foydalanuvchining barcha o'yinlari. Davomi pastga aylantirilganda yuklanadi.
+/// Asosiy bo'lim: xatolar slaydi va foydalanuvchining barcha o'yinlari.
+/// Davomi pastga aylantirilganda yuklanadi.
 class GamesScreen extends StatefulWidget {
-  const GamesScreen({super.key, required this.services, required this.user});
+  const GamesScreen({
+    super.key,
+    required this.services,
+    required this.user,
+    required this.active,
+    required this.onSelecting,
+    required this.onShowStats,
+  });
 
   final AppServices services;
   final ChessProfile user;
 
+  /// Shu bo'lim ochiq. Boshqasidagi "orqaga" bu yerda hech narsani bekor
+  /// qilmaydi.
+  final bool active;
+
+  /// O'yinlarni belgilash boshlandi yoki tugadi.
+  final ValueChanged<bool> onSelecting;
+  final VoidCallback onShowStats;
+
   @override
-  State<GamesScreen> createState() => _GamesScreenState();
+  State<GamesScreen> createState() => GamesScreenState();
 }
 
-class _GamesScreenState extends State<GamesScreen> {
+class GamesScreenState extends State<GamesScreen> {
   static const _pageSize = 50;
 
   /// Mos o'yin uchramasa, so'ramasdan ko'pi bilan shuncha sahifa ko'riladi.
@@ -220,7 +234,7 @@ class _GamesScreenState extends State<GamesScreen> {
       MaterialPageRoute<void>(
         builder: (_) => user == null
             ? HomeScreen(services: services)
-            : GamesScreen(services: services, user: user),
+            : MainScreen(services: services, user: user),
       ),
     );
   }
@@ -229,25 +243,9 @@ class _GamesScreenState extends State<GamesScreen> {
       Navigator.of(context)
           .push(MaterialPageRoute<void>(builder: (_) => screen));
 
-  /// Statistikadan "tahlil qilish" tanlansa, shu yerda davom etadi.
-  Future<void> _openStats() async {
-    final analyse = await Navigator.of(context).push(
-      MaterialPageRoute<bool>(
-        builder: (_) => StatsScreen(
-          services: widget.services,
-          user: widget.user,
-          recentGames: _recentGames,
-        ),
-      ),
-    );
-    if (analyse == true && mounted && _batch.state == BatchState.idle) {
-      await _startBatch();
-    }
-  }
-
   /// Oxirgi o'yinlar, yetmasa keyingi sahifalar yuklanadi. PGN'dan
   /// qo'shilganlari har doim kiradi.
-  Future<List<ChessGame>> _recentGames() async {
+  Future<List<ChessGame>> recentGames() async {
     while (mounted && _games.length < _statsGames && _hasMore) {
       await _loadMore();
       if (_error != null) break;
@@ -255,18 +253,28 @@ class _GamesScreenState extends State<GamesScreen> {
     return [..._games.take(_statsGames), ...widget.services.store.imported];
   }
 
-  /// Tavsiya uchun raqiblar oxirgi o'yinlardan olinadi, kutib o'tirilmaydi.
-  void _openFriends() =>
-      _open(FriendsScreen(services: widget.services, recent: [..._games]));
+  /// Hozirgacha yuklangan o'yinlar, kutib o'tirilmaydi.
+  List<ChessGame> get loadedGames => _games;
 
-  Future<void> _startBatch() async {
+  /// Yangi o'yin qo'shilsa o'zgaradi: undan yasalgan hisoblar eskiradi.
+  Object get version =>
+      (_games.firstOrNull?.id, widget.services.store.imported.length);
+
+  void _select(Set<ChessGame>? games) {
+    setState(() => _selected = games);
+    widget.onSelecting(games != null);
+  }
+
+  /// Qaysi o'yinlar tahlil qilinishini so'raydi va boshlaydi.
+  Future<void> startBatch() async {
+    if (_choosing || _batch.state != BatchState.idle) return;
     final choice = await showBatchSheet(
       context,
       continuesInBackground: widget.services.background.continues,
     );
     if (choice == null || !mounted) return;
     if (choice == BatchChoice.manual) {
-      setState(() => _selected = {});
+      _select({});
       return;
     }
     setState(() => _choosing = true);
@@ -324,7 +332,7 @@ class _GamesScreenState extends State<GamesScreen> {
   void _analyseSelected() {
     final games = [..._selected!]
       ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
-    setState(() => _selected = null);
+    _select(null);
     _batch.start(games);
   }
 
@@ -434,8 +442,8 @@ class _GamesScreenState extends State<GamesScreen> {
     // Belgilash yoki qidiruv paytida "orqaga" ilovadan chiqarmaydi.
     canPop: _selected == null && !_filter.isActive,
     onPopInvokedWithResult: (didPop, _) {
-      if (didPop) return;
-      _selected != null ? setState(() => _selected = null) : _clearFilter();
+      if (didPop || !widget.active) return;
+      _selected != null ? _select(null) : _clearFilter();
     },
     child: CallbackShortcuts(
       bindings: {const SingleActivator(LogicalKeyboardKey.f5): _startRefresh},
@@ -460,7 +468,7 @@ class _GamesScreenState extends State<GamesScreen> {
                 ),
               ),
         action: context.strings.analyse,
-        onCancel: () => setState(() => _selected = null),
+        onCancel: () => _select(null),
         onAction: selected.isEmpty ? null : _analyseSelected,
       ),
     },
@@ -501,9 +509,8 @@ class _GamesScreenState extends State<GamesScreen> {
                               services: widget.services,
                               batch: _batch,
                               choosing: _choosing,
-                              onBatch: _startBatch,
-                              onStats: _openStats,
-                              onFriends: _openFriends,
+                              onBatch: startBatch,
+                              onStats: widget.onShowStats,
                             ),
                           FilterBar(
                             key: const ValueKey('filter'),
@@ -658,10 +665,6 @@ class _GamesScreenState extends State<GamesScreen> {
             const Icon(Icons.refresh),
             context.strings.refreshGames,
           ),
-        ),
-        PopupMenuItem(
-          value: () => _open(SettingsScreen(services: widget.services)),
-          child: _MenuRow(const Icon(Icons.settings), context.strings.settings),
         ),
         PopupMenuItem(
           value: _logOut,

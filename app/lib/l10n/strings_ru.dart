@@ -8,6 +8,9 @@ import 'package:analysis_core/analysis_core.dart'
         GameResult,
         GameSort,
         SiteException;
+
+import '../screens/main_screen.dart' show MainTab;
+
 import 'package:dartchess/dartchess.dart' show Side;
 import 'package:material_ui/material_ui.dart';
 
@@ -827,6 +830,35 @@ class RuStrings implements Strings {
   @override
   String get orangeLineText => 'Ход, который вы сделали в партии';
 
+  // Bo'limlar va asosiy sahifa
+
+  @override
+  String tab(MainTab tab) => switch (tab) {
+    MainTab.home => 'Главная',
+    MainTab.training => 'Задачи',
+    MainTab.play => 'Играть',
+    MainTab.stats => 'Статистика',
+    MainTab.settings => settings,
+  };
+  @override
+  String get playTitle => 'С кем играть?';
+  @override
+  String get playWithCoach => 'Играть с наставником';
+  @override
+  String get chooseFriend => 'Выбрать друга';
+  @override
+  String get myMistakes => 'Мои ошибки';
+  @override
+  String get previousMistake => 'Предыдущая ошибка';
+  @override
+  String get nextMistake => 'Следующая ошибка';
+  @override
+  String get findRightMove => 'Найти ход';
+  @override
+  String get unknownPlayer => 'Аноним';
+  @override
+  String against(String name) => 'Партия с $name';
+
   // Mashq
 
   @override
@@ -1080,8 +1112,6 @@ class RuStrings implements Strings {
   @override
   String get friendsTitle => 'Соперник в стиле друга';
   @override
-  String get friendsTileText => 'Подготовьтесь к игре с другом';
-  @override
   String get friendsIntro =>
       'По открытым партиям друга приложение изучит дебюты и силу игры. Затем '
       'вы сможете тренироваться с соперником, который играет в стиле друга.';
@@ -1194,8 +1224,6 @@ class RuStrings implements Strings {
 
   @override
   String get coachGame => 'Игра с наставником';
-  @override
-  String get coachTileText => 'Предупредит, прежде чем наказать за ошибку';
   @override
   String get coachIntro =>
       'Компьютер играет в полную силу, но если вы ошибётесь, он сначала '

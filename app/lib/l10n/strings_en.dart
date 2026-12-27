@@ -8,6 +8,9 @@ import 'package:analysis_core/analysis_core.dart'
         GameResult,
         GameSort,
         SiteException;
+
+import '../screens/main_screen.dart' show MainTab;
+
 import 'package:dartchess/dartchess.dart' show Side;
 import 'package:material_ui/material_ui.dart';
 
@@ -794,6 +797,35 @@ class EnStrings implements Strings {
   @override
   String get orangeLineText => 'The move you actually played';
 
+  // Bo'limlar va asosiy sahifa
+
+  @override
+  String tab(MainTab tab) => switch (tab) {
+    MainTab.home => 'Home',
+    MainTab.training => 'Practice',
+    MainTab.play => 'Play',
+    MainTab.stats => 'Stats',
+    MainTab.settings => settings,
+  };
+  @override
+  String get playTitle => 'Who do you want to play?';
+  @override
+  String get playWithCoach => 'Play with the coach';
+  @override
+  String get chooseFriend => 'Choose a friend';
+  @override
+  String get myMistakes => 'My mistakes';
+  @override
+  String get previousMistake => 'Previous mistake';
+  @override
+  String get nextMistake => 'Next mistake';
+  @override
+  String get findRightMove => 'Find the right move';
+  @override
+  String get unknownPlayer => 'Anonymous';
+  @override
+  String against(String name) => 'Game with $name';
+
   // Mashq
 
   @override
@@ -1043,8 +1075,6 @@ class EnStrings implements Strings {
   @override
   String get friendsTitle => "Opponent in a friend's style";
   @override
-  String get friendsTileText => 'Prepare for a game with a friend';
-  @override
   String get friendsIntro =>
       "The app learns your friend's openings and strength from their public "
       'games. Then you can practise against an opponent who plays in their '
@@ -1155,8 +1185,6 @@ class EnStrings implements Strings {
 
   @override
   String get coachGame => 'Play with a coach';
-  @override
-  String get coachTileText => 'Warns you before punishing a mistake';
   @override
   String get coachIntro =>
       'The computer plays at full strength, but when you make a mistake it '

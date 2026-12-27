@@ -1,0 +1,147 @@
+<!doctype html>
+<!-- O'zbekcha matnlar shu faylda. Ruscha va inglizchasi texts.js da, kalitlari data-t bo'yicha. -->
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Patzer2GM: o'z xatolaringizdan shaxmat o'rganing</title>
+<meta name="description" content="Lichess va Chess.com o'yinlaringizni bepul tahlil qiladigan ilova. Xatolaringizni oddiy so'z bilan tushuntiradi va mashqqa aylantiradi. Windows, Android va iPhone.">
+<meta name="theme-color" content="#0f3a2b">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Patzer2GM">
+<meta property="og:description" content="O'z xatolaringizdan shaxmat o'rganing">
+<meta property="og:url" content="https://patzer2gm.uz/">
+<meta property="og:image" content="https://patzer2gm.uz/img/ulashish.png">
+<link rel="canonical" href="https://patzer2gm.uz/">
+<link rel="alternate" hreflang="uz" href="https://patzer2gm.uz/">
+<link rel="alternate" hreflang="ru" href="https://patzer2gm.uz/?lang=ru">
+<link rel="alternate" hreflang="en" href="https://patzer2gm.uz/?lang=en">
+<link rel="icon" href="favicon.svg">
+<link rel="preload" href="fonts/figtree.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script src="texts.js" defer></script>
+<script src="app.js" defer></script>
+</head>
+<body>
+
+<div class="hero">
+  <header class="wrap top">
+    <a class="brand" href="#" aria-label="Patzer2GM"><img src="logo.svg" alt="" width="44" height="44">Patzer2GM</a>
+    <nav>
+      <a class="wide" href="#features" data-t="navFeatures">Imkoniyatlar</a>
+      <a class="wide" href="#faq" data-t="navFaq">Savollar</a>
+      <div class="langs" role="group" aria-label="Til / Язык / Language">
+        <button type="button" data-lang="uz" aria-label="O'zbekcha">UZ</button>
+        <button type="button" data-lang="ru" aria-label="Русский">RU</button>
+        <button type="button" data-lang="en" aria-label="English">EN</button>
+      </div>
+    </nav>
+  </header>
+
+  <main class="wrap intro">
+    <div class="pitch">
+      <h1 data-t="title">O'z xatolaringizdan shaxmat o'rganing</h1>
+      <p class="lead" data-t="lead">Patzer2GM Lichess va Chess.com'dagi o'yinlaringizni tahlil qiladi, xatoni oddiy so'z bilan tushuntiradi va uni mashqqa aylantiradi.</p>
+      <a class="button gold" id="cta" href="#download" data-t="cta">Ilovani olish</a>
+      <p class="fine" data-t="ctaNote">Bepul. Ro'yxatdan o'tish yo'q. Windows, Android va iPhone.</p>
+    </div>
+
+    <section class="puzzle" aria-labelledby="say-title">
+      <div class="board" id="board"></div>
+      <div class="say" aria-live="polite">
+        <img src="pieces/wN.webp" alt="" width="52" height="52">
+        <div>
+          <h2 id="say-title" data-t="puzzleTitle">Yaxshiroq yurishni toping</h2>
+          <p id="say-text" data-t="puzzleText">Oqlar o'yinda ot bilan d6 dagi piyodani oldi va otni boy berdi. Siz nima qilardingiz?</p>
+        </div>
+      </div>
+      <div class="actions">
+        <button type="button" class="button line" id="answer" data-t="answer">Javobni ko'rsat</button>
+        <button type="button" class="button cream" id="hint" data-t="hint">Maslahat</button>
+      </div>
+    </section>
+  </main>
+</div>
+
+<section class="wrap block" id="features">
+  <h2 class="big" data-t="featuresTitle">Username'ingizni yozing, qolganini ilova ko'rsatadi</h2>
+  <div class="screens">
+    <article>
+      <h3 data-t="f1Title">Qayerda xato qilganingiz</h3>
+      <p data-t="f1Text">O'yinning muhim lahzalari ketma-ket ochiladi: nima bo'ldi, nega yomon va qaysi yurish yaxshiroq edi.</p>
+      <div class="phone"><img data-shot="xato" src="img/xato-uz.webp" alt="" width="640" height="1280" loading="lazy"></div>
+    </article>
+    <article>
+      <h3 data-t="f2Title">Shu xatoni qayta yechish</h3>
+      <p data-t="f2Text">Jiddiy xatolar mashqqa aylanadi. Topgan mashqingiz keyinroq yana qaytadi, shunda esda qoladi.</p>
+      <div class="phone"><img data-shot="mashq" src="img/mashq-uz.webp" alt="" width="640" height="1280" loading="lazy"></div>
+    </article>
+    <article>
+      <h3 data-t="f3Title">Avval nimani tuzatish kerakligi</h3>
+      <p data-t="f3Text">Statistika eng ko'p takrorlanadigan xatoni topadi va undan qutulish uchun maslahat beradi.</p>
+      <div class="phone"><img data-shot="statistika" src="img/statistika-uz.webp" alt="" width="640" height="1280" loading="lazy"></div>
+    </article>
+  </div>
+</section>
+
+<section class="more">
+  <div class="wrap block">
+    <h2 class="big" data-t="moreTitle">Tahlildan tashqari</h2>
+    <ul>
+      <li><img src="pieces/bK.webp" alt="" loading="lazy"><div><h3 data-t="m1Title">Ustoz bilan o'yin</h3><p data-t="m1Text">Kompyuter xatoingizni jazolashdan oldin ogohlantiradi. Yurishni qaytarib, qayta o'ylaysiz.</p></div></li>
+      <li><img src="pieces/bN.webp" alt="" loading="lazy"><div><h3 data-t="m2Title">Do'st uslubidagi raqib</h3><p data-t="m2Text">Ilova do'stingizning ochiq o'yinlaridan debyutlarini o'rganadi va siz bilan shunday o'ynaydi.</p></div></li>
+      <li><img src="pieces/bR.webp" alt="" loading="lazy"><div><h3 data-t="m3Title">Bir nechta o'yin birdan</h3><p data-t="m3Text">Oxirgi o'yinlaringizni navbatga qo'yasiz, ilova ularni birma-bir tahlil qiladi.</p></div></li>
+      <li><img src="pieces/bQ.webp" alt="" loading="lazy"><div><h3 data-t="m4Title">O'yindan video</h3><p data-t="m4Text">Chiroyli yurishni yoki butun o'yinni ovozli videoga aylantirib, do'stlarga yuborasiz.</p></div></li>
+      <li><img src="pieces/bB.webp" alt="" loading="lazy"><div><h3 data-t="m5Title">Boshqa joydagi o'yinlar</h3><p data-t="m5Text">Turnirda yoki boshqa saytda o'ynagan bo'lsangiz, o'yinni PGN qilib qo'shasiz.</p></div></li>
+      <li><img src="pieces/bP.webp" alt="" loading="lazy"><div><h3 data-t="m6Title">Uch tilda</h3><p data-t="m6Text">O'zbek, rus va ingliz tillari, yorug' va qorong'i mavzu.</p></div></li>
+    </ul>
+  </div>
+</section>
+
+<section class="wrap block faq" id="faq">
+  <h2 class="big" data-t="faqTitle">Ko'p so'raladigan savollar</h2>
+  <div>
+    <details open><summary data-t="q1">Ilova bepulmi?</summary><p data-t="a1">Ha. Stockfish dvijoki telefon yoki kompyuteringizning o'zida ishlaydi, shuning uchun tahlil uchun obuna ham, kunlik chegara ham yo'q.</p></details>
+    <details><summary data-t="q2">Parolimni so'raydimi?</summary><p data-t="a2">Yo'q, faqat Lichess yoki Chess.com username'ingiz kerak. Ilova hamma ko'ra oladigan ochiq o'yinlarni o'qiydi.</p></details>
+    <details><summary data-t="q3">Internetsiz ishlaydimi?</summary><p data-t="a3">Tahlilning o'zi internetsiz ishlaydi. Internet o'yinlaringizni yuklab olish uchun kerak.</p></details>
+    <details><summary data-t="q4">Yangi boshlovchiman, tushunamanmi?</summary><p data-t="a4">Ha. Izohlar raqam va atamalar bilan emas, oddiy gap bilan yozilgan, yurishlar esa doskada strelka bilan ko'rsatiladi.</p></details>
+  </div>
+</section>
+
+<section class="download" id="download">
+  <div class="wrap block">
+    <h2 class="big" data-t="downloadTitle">Patzer2GM'ni oling</h2>
+    <div class="platforms">
+      <article data-platform="windows">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5.1 10.6 4v7.5H3zM11.6 3.9 21 2.5v9H11.6zM3 12.5h7.6V20L3 18.9zM11.6 12.5H21v9l-9.4-1.4z"/></svg>
+        <h3>Windows</h3>
+        <p data-t="winNeeds">Windows 10 va 11, 64 bit</p>
+        <a class="button gold" data-t="winGet">O'rnatuvchini yuklab olish</a>
+      </article>
+      <article data-platform="android">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.6 2.3 14.2 12l-9.6 9.7a1.4 1.4 0 0 1-.6-1.2v-17c0-.5.2-.9.6-1.2M15.2 13l2.5 2.5-10.6 6zM15.2 11 7.1 2.5l10.6 6zM18.7 9.100l2.8 1.6c1 .6 1 2 0 2.600l-2.800 1.600L16.200 12z"/></svg>
+        <h3>Android</h3>
+        <p data-t="androidNeeds">Android 7.0 va undan yangi</p>
+        <a class="button gold" data-t="androidGet">Google Play'da ochish</a>
+      </article>
+      <article data-platform="ios">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.050 12.540c-.03-2.850 2.330-4.220 2.440-4.290-1.330-1.940-3.400-2.210-4.130-2.240-1.760-.18-3.430 1.040-4.330 1.040-.89 0-2.270-1.010-3.730-.98-1.920.03-3.690 1.120-4.680 2.830-1.990 3.460-.51 8.590 1.430 11.400.95 1.380 2.090 2.920 3.570 2.870 1.430-.06 1.980-.93 3.710-.93 1.730 0 2.220.93 3.740.9 1.540-.03 2.520-1.400 3.460-2.790 1.090-1.600 1.540-3.150 1.570-3.230-.03-.02-3.010-1.160-3.050-4.580M14.200 4.170c.79-.96 1.320-2.290 1.180-3.620-1.140.05-2.520.76-3.340 1.720-.73.85-1.370 2.200-1.200 3.500 1.270.1 2.570-.65 3.360-1.600"/></svg>
+        <h3>iPhone</h3>
+        <p data-t="iosNeeds">iOS 15.0 va undan yangi</p>
+        <a class="button gold" data-t="iosGet">App Store'da ochish</a>
+      </article>
+    </div>
+    <p class="fine" id="win-note" hidden data-t="winNote">Windows birinchi ochilishda "noma'lum nashriyot" deb ogohlantirishi mumkin. "Batafsil", keyin "Baribir ishga tushirish" tugmasini bosing.</p>
+  </div>
+  <footer class="wrap">
+    <p data-t="independent">Patzer2GM mustaqil ilova. Lichess va Chess.com bilan rasmiy aloqasi yo'q.</p>
+    <p class="links">
+      <a href="https://github.com/tilav-web/patzer2gm/blob/main/PRIVACY.md" data-t="privacy">Maxfiylik siyosati</a>
+      <a href="https://github.com/tilav-web/patzer2gm/issues" data-t="contact">Savol yoki taklif</a>
+      <a href="https://github.com/tilav-web/patzer2gm" data-t="source">Ilova kodi</a>
+      <span>© 2026 TILAV MCHJ</span>
+    </p>
+  </footer>
+</section>
+</body>
+</html>

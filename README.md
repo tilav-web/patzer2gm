@@ -10,6 +10,7 @@ Tugagan Lichess va Chess.com o'yinlarini qurilmaning o'zida, Stockfish yordamida
 | `packages/analysis_core/` | Lichess va Chess.com mijozlari, yurish bahosi, aniqlik foizi |
 | `server/` | Rust server: qurilmalar tokeni, postlar, bildirishnomalar |
 | `admin/` | Admin panel (React, Vite, shadcn) |
+| `site/` | Foydalanuvchilar uchun sayt (oddiy HTML, yig'ish kerak emas) |
 | `LICHESS_API.md` | Lichess API qo'llanmasi va arxitektura |
 
 ## Ishga tushirish
@@ -59,6 +60,12 @@ cd app && flutter run --dart-define=SERVER_URL=http://127.0.0.1:3000
 ```
 
 Kodni o'qish tartibi: `main.rs` (manzillar), `config.rs`, `devices.rs`, `posts.rs`, `push/`. `SERVER_URL` berilmasa, ilovada yangiliklar butunlay o'chiq. GitHub'da u va `FIREBASE_*` qiymatlari Settings → Variables'da turadi, serverda esa `docker compose -f server/compose.yml up -d --build` ishlatiladi.
+
+## Sayt va Windows o'rnatuvchisi
+
+Saytni ko'rish: `python -m http.server 8080 -d site`. O'zbekcha matnlar `index.html` da, ruscha va inglizchasi `texts.js` da. Yuklab olish havolalari `app.js` boshidagi `LINKS` da, bo'sh havola o'rnida "Tez orada" chiqadi. Shaxmat donalari: Colin M.L. Burnett (cburnett).
+
+O'rnatuvchi (`app/windows/installer/`) GitHub'da yig'iladi: Actions → Windows → Run workflow. Natija Releases'da qoralama bo'lib chiqadi.
 
 ## Testlar
 

@@ -280,6 +280,8 @@ class _VideoScreenState extends State<VideoScreen>
     try {
       text = await PlatformVideoEncoder.saveToGallery(path)
           ? strings.videoSaved
+          : Platform.isIOS
+          ? strings.videoSaveDenied
           : strings.videoSaveUnsupported;
     } on Exception {
       text = strings.videoFailed;

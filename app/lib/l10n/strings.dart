@@ -377,6 +377,9 @@ class Strings {
   String get videoSaved => 'Galereyaga saqlandi.';
   String get videoSaveUnsupported =>
       "Bu Android'da galereyaga saqlab bo'lmaydi. \"Ulashish\"dan foydalaning.";
+  String get videoSaveDenied =>
+      "Galereyaga ruxsat yo'q. Uni iPhone sozlamalarida yoqing yoki "
+      "\"Ulashish\"dan foydalaning.";
   String get videoInDownloads => 'Video "Yuklanmalar" papkasida.';
   String get videoReveal => "Papkada ko'rsatish";
   String get videoFailed => "Videoni yaratib bo'lmadi. Qayta urinib ko'ring.";

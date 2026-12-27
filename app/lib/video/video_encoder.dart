@@ -24,14 +24,15 @@ abstract interface class VideoEncoder {
   Future<void> cancel();
 }
 
-/// Tizimning o'z kodlovchisi: Android'da MediaCodec, Windows'da Media
-/// Foundation.
+/// Tizimning o'z kodlovchisi: Android'da MediaCodec, iPhone'da AVAssetWriter,
+/// Windows'da Media Foundation.
 class PlatformVideoEncoder implements VideoEncoder {
   const PlatformVideoEncoder();
 
   static const _channel = MethodChannel('patzer2gm/video');
 
-  static bool get isSupported => Platform.isAndroid || Platform.isWindows;
+  static bool get isSupported =>
+      Platform.isAndroid || Platform.isIOS || Platform.isWindows;
 
   @override
   Future<void> start(
@@ -59,11 +60,12 @@ class PlatformVideoEncoder implements VideoEncoder {
   @override
   Future<void> cancel() => _channel.invokeMethod<void>('cancel');
 
-  /// Android'ning "ulashish" oynasi.
+  /// Telefonning "ulashish" oynasi.
   static Future<void> share(String path) =>
       _channel.invokeMethod<void>('share', path);
 
-  /// Galereyaga saqlaydi. Eski Android'da (10 dan past) `false`.
+  /// Galereyaga saqlaydi. Eski Android'da (10 dan past) yoki iPhone'da ruxsat
+  /// berilmasa `false`.
   static Future<bool> saveToGallery(String path) async =>
       await _channel.invokeMethod<bool>('save', path) ?? false;
 

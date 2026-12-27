@@ -507,6 +507,9 @@ class EnStrings implements Strings {
   String get videoSaveUnsupported =>
       'This Android version cannot save to the gallery. Use "Share".';
   @override
+  String get videoSaveDenied =>
+      'No access to Photos. Allow it in iPhone Settings or use "Share".';
+  @override
   String get videoInDownloads => 'The video is in your Downloads folder.';
   @override
   String get videoReveal => 'Show in folder';

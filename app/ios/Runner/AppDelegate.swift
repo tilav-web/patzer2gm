@@ -13,6 +13,7 @@ import UIKit
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
+    _ = VideoChannel(messenger: engineBridge.applicationRegistrar.messenger())
     FlutterMethodChannel(
       name: "patzer2gm/device",
       binaryMessenger: engineBridge.applicationRegistrar.messenger()

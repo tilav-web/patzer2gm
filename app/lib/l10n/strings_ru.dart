@@ -539,6 +539,10 @@ class RuStrings implements Strings {
   String get videoSaveUnsupported =>
       'На этом Android нельзя сохранить в галерею. Нажмите «Поделиться».';
   @override
+  String get videoSaveDenied =>
+      'Нет доступа к Фото. Разрешите его в Настройках iPhone или нажмите '
+      '«Поделиться».';
+  @override
   String get videoInDownloads => 'Видео в папке «Загрузки».';
   @override
   String get videoReveal => 'Показать в папке';

@@ -1,0 +1,6 @@
+/target
+/data
+.env
+*.p8
+*.json
+/secrets

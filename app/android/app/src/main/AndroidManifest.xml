@@ -40,6 +40,21 @@
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="On-device chess engine analysis started by the user. It runs for several minutes, shows its progress and can be stopped from the notification." />
         </service>
+        <!-- Yangiliklar bildirishnomasi. -->
+        <service
+            android:name=".NewsService"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT"/>
+            </intent-filter>
+        </service>
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_icon"
+            android:resource="@drawable/ic_analysis" />
+        <!-- Token faqat ilova so'raganda olinadi, Firebase o'zicha emas. -->
+        <meta-data
+            android:name="firebase_messaging_auto_init_enabled"
+            android:value="false" />
         <!-- Yasalgan videoni boshqa ilovaga berish uchun. -->
         <provider
             android:name="androidx.core.content.FileProvider"

@@ -1467,4 +1467,19 @@ class RuStrings implements Strings {
   String get older => 'Старые';
   @override
   String get newer => 'Новые';
+
+  // Yangiliklar
+
+  @override
+  String get news => 'Новости';
+  @override
+  String get newsHint => 'Изменения в приложении и объявления';
+  @override
+  String get noNews => 'Новостей пока нет';
+  @override
+  String get noNewsText => 'Здесь мы расскажем о новых возможностях.';
+  @override
+  String get newsFailed => 'Новости не загрузились';
+  @override
+  String get newsFailedText => 'Проверьте интернет и попробуйте ещё раз.';
 }

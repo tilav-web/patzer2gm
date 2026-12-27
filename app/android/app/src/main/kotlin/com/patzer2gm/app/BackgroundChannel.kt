@@ -39,7 +39,7 @@ class BackgroundChannel(private val activity: Activity, messenger: BinaryMesseng
     private fun handle(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
             "load" -> return result.success(true)
-            "ask" -> askPermission()
+            "ask" -> askNotificationPermission(activity)
             "show" -> {
                 val shown = Work(
                     title = call.argument("title") ?: "",
@@ -64,18 +64,16 @@ class BackgroundChannel(private val activity: Activity, messenger: BinaryMesseng
         }
         result.success(null)
     }
+}
 
-    /** Rad etilsa ham tahlil davom etadi, faqat bildirishnoma ko'rinmaydi. */
-    private fun askPermission() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
-        val permission = Manifest.permission.POST_NOTIFICATIONS
-        if (activity.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED) return
-        activity.requestPermissions(arrayOf(permission), PERMISSION_REQUEST)
-    }
+private const val PERMISSION_REQUEST = 41
 
-    private companion object {
-        const val PERMISSION_REQUEST = 41
-    }
+/** Rad etilsa ham hammasi ishlayveradi, faqat bildirishnoma ko'rinmaydi. */
+fun askNotificationPermission(activity: Activity) {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+    val permission = Manifest.permission.POST_NOTIFICATIONS
+    if (activity.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED) return
+    activity.requestPermissions(arrayOf(permission), PERMISSION_REQUEST)
 }
 
 class Work(

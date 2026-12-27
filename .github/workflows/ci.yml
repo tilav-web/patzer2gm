@@ -33,6 +33,31 @@ jobs:
           flutter analyze
           flutter test
 
+  server:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Rust
+        working-directory: server
+        run: |
+          cargo fmt --check
+          cargo clippy --all-targets --locked -- -D warnings
+          cargo test --locked
+      - name: Admin panel
+        working-directory: admin
+        run: |
+          npm ci
+          npm run lint
+          npm run build
+      - name: Docker obrazi
+        run: |
+          docker build -f server/Dockerfile -t patzer2gm-server .
+          docker run -d --name sinov -p 3000:3000 patzer2gm-server
+          sleep 3
+          curl --fail --silent --show-error "localhost:3000/api/posts?language=uz"
+          curl --fail --silent --show-error localhost:3000 | grep Patzer2GM
+          echo "faqat-sinov-uchun" | docker exec -i sinov server add-admin sinov
+
   build:
     needs: test
     strategy:

@@ -1429,4 +1429,19 @@ class EnStrings implements Strings {
   String get older => 'Older';
   @override
   String get newer => 'Newer';
+
+  // Yangiliklar
+
+  @override
+  String get news => 'News';
+  @override
+  String get newsHint => 'App updates and announcements';
+  @override
+  String get noNews => 'No news yet';
+  @override
+  String get noNewsText => 'We will write about new features here.';
+  @override
+  String get newsFailed => 'The news did not load';
+  @override
+  String get newsFailedText => 'Check your internet connection and try again.';
 }

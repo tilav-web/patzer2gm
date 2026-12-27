@@ -11,6 +11,7 @@ import '../game_analysis.dart';
 import '../l10n/language.dart';
 import '../l10n/strings.dart';
 import '../theme.dart';
+import 'news_screen.dart';
 import 'storage_screen.dart';
 
 /// Ilova ko'rinishi va ishlashi bir joyda. O'zgarish darhol kuchga kiradi.
@@ -94,6 +95,21 @@ class SettingsScreen extends StatelessWidget {
                       ),
                     ),
                     _AnalysisSection(services: services),
+                    if (services.news.isEnabled)
+                      Card(
+                        clipBehavior: Clip.antiAlias,
+                        child: ListTile(
+                          leading: const Icon(Icons.campaign_outlined),
+                          title: Text(strings.news),
+                          subtitle: Text(strings.newsHint),
+                          trailing: const Icon(Icons.chevron_right),
+                          onTap: () => Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => NewsScreen(news: services.news),
+                            ),
+                          ),
+                        ),
+                      ),
                     Card(
                       clipBehavior: Clip.antiAlias,
                       child: ListTile(

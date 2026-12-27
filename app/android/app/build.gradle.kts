@@ -7,6 +7,15 @@ plugins {
 // Google Play kaliti faqat GitHub Actions'da beriladi (play.yml).
 val uploadKeystore: String? = System.getenv("ANDROID_KEYSTORE_PATH")
 
+// Firebase loyihasining manzili (maxfiy emas, ilova ichida ochiq turadi).
+// Berilmasa, ilova bildirishnomasiz ishlayveradi.
+val firebase = mapOf(
+    "google_app_id" to System.getenv("FIREBASE_APP_ID"),
+    "google_api_key" to System.getenv("FIREBASE_API_KEY"),
+    "project_id" to System.getenv("FIREBASE_PROJECT_ID"),
+    "gcm_defaultSenderId" to System.getenv("FIREBASE_SENDER_ID"),
+)
+
 android {
     namespace = "com.patzer2gm.app"
     compileSdk = flutter.compileSdkVersion
@@ -30,6 +39,14 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        // Firebase ishga tushganda o'zini shu nomli matnlardan sozlaydi.
+        firebase.forEach { (name, value) ->
+            if (!value.isNullOrEmpty()) resValue("string", name, value)
+        }
+    }
+
+    buildFeatures {
+        resValues = true
     }
 
     // Boshqa shaxmat turlari dvijogi ishlatilmaydi, hajmni oshiradi.
@@ -64,6 +81,10 @@ kotlin {
     compilerOptions {
         jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
     }
+}
+
+dependencies {
+    implementation("com.google.firebase:firebase-messaging:26.0.3")
 }
 
 flutter {

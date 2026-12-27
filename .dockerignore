@@ -1,0 +1,10 @@
+# Obrazga faqat server va panel kodi kerak.
+*
+!admin
+!server
+admin/node_modules
+admin/dist
+server/target
+server/data
+server/secrets
+**/.env

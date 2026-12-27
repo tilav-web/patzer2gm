@@ -1,0 +1,25 @@
+# Serverda: docker compose -f server/compose.yml up -d --build
+name: patzer2gm
+
+services:
+  server:
+    build:
+      context: ..
+      dockerfile: server/Dockerfile
+    image: patzer2gm-server
+    restart: unless-stopped
+    env_file: .env
+    # .env dagi mahalliy yo'llar konteynerda boshqacha.
+    environment:
+      LISTEN: 0.0.0.0:3000
+      DATA_DIR: /data
+      ADMIN_DIR: /admin
+    # Tashqariga faqat nginx orqali chiqadi.
+    ports: ["127.0.0.1:5000:3000"]
+    volumes:
+      - data:/data
+      - ./secrets:/secrets:ro
+    mem_limit: 256m
+
+volumes:
+  data:

@@ -7,6 +7,7 @@ import 'device_status.dart';
 import 'engine_factory.dart';
 import 'engine_host.dart';
 import 'friend_studies.dart';
+import 'news.dart';
 import 'strong_net.dart';
 
 /// Ekranlar uchun umumiy xizmatlar.
@@ -18,15 +19,19 @@ class AppServices {
     required this.strongNet,
     required this.readDevice,
     AppSettings? settings,
+    News? news,
   }) : settings = settings ?? AppSettings(MemoryStorage()),
        _clients = {for (final client in clients) client.site: client},
-       engines = EngineHost(engineFactory);
+       engines = EngineHost(engineFactory) {
+    this.news = news ?? News(this.settings);
+  }
 
   final Map<ChessSite, SiteClient> _clients;
   final EngineHost engines;
   final AppStore store;
   final AppSettings settings;
   final StrongNet strongNet;
+  late final News news;
   final DeviceStatusReader readDevice;
   late final background = BackgroundWork(() => settings.language.strings);
 

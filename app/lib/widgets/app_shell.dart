@@ -13,12 +13,16 @@ class AppShell extends StatefulWidget {
     super.key,
     required this.settings,
     required this.home,
+    this.navigatorKey,
     this.onClose,
   });
 
   final AppSettings settings;
 
   final Widget home;
+
+  /// Sahifani tashqaridan ochish kerak bo'lsa beriladi.
+  final GlobalKey<NavigatorState>? navigatorKey;
 
   /// Birinchi sahifada Esc bosilganda oynani yopadi. Asosiy oynada `null`:
   /// ilova Esc bilan yopilib qolmasin.
@@ -33,7 +37,7 @@ class AppShell extends StatefulWidget {
 }
 
 class _AppShellState extends State<AppShell> {
-  final _navigator = GlobalKey<NavigatorState>();
+  late final _navigator = widget.navigatorKey ?? GlobalKey<NavigatorState>();
 
   Future<void> _goBack() async {
     final handled = await _navigator.currentState?.maybePop() ?? false;

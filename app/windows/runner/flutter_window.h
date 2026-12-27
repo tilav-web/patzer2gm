@@ -6,6 +6,7 @@
 
 #include <memory>
 
+#include "news_channel.h"
 #include "video_channel.h"
 #include "win32_window.h"
 
@@ -32,6 +33,7 @@ class FlutterWindow : public Win32Window {
 
   // Must be destroyed before the controller.
   std::unique_ptr<VideoChannel> video_channel_;
+  std::unique_ptr<NewsChannel> news_channel_;
 
   // Oldingi safar kattalashtirilgan holda yopilgan.
   bool maximized_ = false;

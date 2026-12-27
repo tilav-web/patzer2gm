@@ -1,0 +1,94 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@fontsource-variable/figtree";
+/* Figtree'da kirill harflari yo'q. */
+@import "@fontsource-variable/onest";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --font-heading: var(--font-sans);
+  --font-sans: "Figtree Variable", "Onest Variable", sans-serif;
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-foreground: var(--foreground);
+  --color-background: var(--background);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+/* Ranglar ilovadagi bilan bir xil: app/lib/theme.dart */
+:root {
+  --background: #f7f2e6;
+  --foreground: #14261e;
+  --card: #fffdf8;
+  --card-foreground: #14261e;
+  --popover: #fffdf8;
+  --popover-foreground: #14261e;
+  --primary: #1f6b4f;
+  --primary-foreground: #ffffff;
+  --secondary: #eae3d1;
+  --secondary-foreground: #14261e;
+  --muted: #eee7d7;
+  --muted-foreground: #55655b;
+  --accent: #eae3d1;
+  --accent-foreground: #14261e;
+  --destructive: #b3261e;
+  --border: #e0d8c4;
+  --input: #d3cab4;
+  --ring: #1f6b4f;
+  --radius: 0.625rem;
+}
+
+.dark {
+  --background: #0a2219;
+  --foreground: #f6efdd;
+  --card: #123126;
+  --card-foreground: #f6efdd;
+  --popover: #1a3d30;
+  --popover-foreground: #f6efdd;
+  --primary: #86cfac;
+  --primary-foreground: #0f3a2b;
+  --secondary: #234a3b;
+  --secondary-foreground: #f6efdd;
+  --muted: #1a3d30;
+  --muted-foreground: #b9cbbd;
+  --accent: #234a3b;
+  --accent-foreground: #f6efdd;
+  --destructive: #ffa59b;
+  --border: #27493b;
+  --input: #355c4c;
+  --ring: #86cfac;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  html {
+    @apply font-sans;
+  }
+}

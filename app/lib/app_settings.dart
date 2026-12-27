@@ -84,6 +84,27 @@ class AppSettings extends ChangeNotifier {
     _save();
   }
 
+  /// Faqat Windows'da: serverga beriladigan tasodifiy belgi.
+  String? get newsDevice => switch (_values['newsDevice']) {
+    final String value => value,
+    _ => null,
+  };
+  set newsDevice(String? value) {
+    _values['newsDevice'] = value;
+    _save();
+  }
+
+  /// Faqat Windows'da: xabar berilgan oxirgi yangilik.
+  int? get newsSeen => switch (_values['newsSeen']) {
+    final int value => value,
+    _ => null,
+  };
+  set newsSeen(int? value) {
+    if (newsSeen == value) return;
+    _values['newsSeen'] = value;
+    _save();
+  }
+
   T? _choice<T extends Enum>(String key, List<T> values) =>
       values.asNameMap()[_values[key]];
 

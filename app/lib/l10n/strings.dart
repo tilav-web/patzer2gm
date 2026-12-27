@@ -1004,4 +1004,13 @@ class Strings {
   ].join(' · ');
   String get older => 'Eskiroq';
   String get newer => 'Yangi';
+
+  // Yangiliklar
+
+  String get news => 'Yangiliklar';
+  String get newsHint => "Ilovadagi o'zgarishlar va e'lonlar";
+  String get noNews => "Hali yangilik yo'q";
+  String get noNewsText => 'Yangi imkoniyatlar chiqqanda shu yerda yozamiz.';
+  String get newsFailed => 'Yangiliklar yuklanmadi';
+  String get newsFailedText => "Internetni tekshirib, qayta urinib ko'ring.";
 }

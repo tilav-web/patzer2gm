@@ -8,6 +8,8 @@ Tugagan Lichess va Chess.com o'yinlarini qurilmaning o'zida, Stockfish yordamida
 |---|---|
 | `app/` | Flutter interfeysi |
 | `packages/analysis_core/` | Lichess va Chess.com mijozlari, yurish bahosi, aniqlik foizi |
+| `server/` | Rust server: qurilmalar tokeni, postlar, bildirishnomalar |
+| `admin/` | Admin panel (React, Vite, shadcn) |
 | `LICHESS_API.md` | Lichess API qo'llanmasi va arxitektura |
 
 ## Ishga tushirish
@@ -41,9 +43,27 @@ Har sayt `SiteClient` dan meros oladi va o'yinni bitta `ChessGame` ko'rinishiga 
 
 Telefonda bir vaqtda bitta Stockfish ishlaydi. Ekranlar uni `services.engines.open()` bilan oladi, bir nechta o'yin tahlili (`batch_analysis.dart`) esa fonda ishlaydi va ekran dvijok so'raganda to'xtab turadi.
 
+## Yangiliklar va server
+
+Foydalanuvchi ro'yxatdan o'tmaydi. Ilova ochilganda tizimdan token oladi va uni til bilan birga serverga yuboradi. Admin panelda post yozsa, server uni Android'ga Firebase, iPhone'ga APNs orqali yuboradi. Windows'da bunday xizmat yo'q, ilova ochiqligida har yarim soatda o'zi so'raydi.
+
+```bash
+cd server
+cp .env.example .env
+cargo run -- add-admin admin   # parol so'raydi
+cargo run
+
+cd admin && npm install && npm run dev   # http://localhost:5173
+
+cd app && flutter run --dart-define=SERVER_URL=http://127.0.0.1:3000
+```
+
+Kodni o'qish tartibi: `main.rs` (manzillar), `config.rs`, `devices.rs`, `posts.rs`, `push/`. `SERVER_URL` berilmasa, ilovada yangiliklar butunlay o'chiq. GitHub'da u va `FIREBASE_*` qiymatlari Settings → Variables'da turadi, serverda esa `docker compose -f server/compose.yml up -d --build` ishlatiladi.
+
 ## Testlar
 
 ```bash
+cd server && cargo test
 cd packages/analysis_core && dart test
 cd app && flutter test
 ```

@@ -9,6 +9,7 @@ import UIKit
   ) -> Bool {
     UIDevice.current.isBatteryMonitoringEnabled = true
     BackgroundChannel.shared.register()
+    UNUserNotificationCenter.current().delegate = NewsChannel.shared
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
 
@@ -30,6 +31,22 @@ import UIKit
       }
     }
     BackgroundChannel.shared.attach(engineBridge.applicationRegistrar.messenger())
+    NewsChannel.shared.attach(engineBridge.applicationRegistrar.messenger())
+  }
+
+  override func application(
+    _ application: UIApplication,
+    didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data
+  ) {
+    NewsChannel.shared.onToken(deviceToken.map { String(format: "%02x", $0) }.joined())
+  }
+
+  override func application(
+    _ application: UIApplication,
+    didFailToRegisterForRemoteNotificationsWithError error: Error
+  ) {
+    NSLog("Bildirishnoma tokeni olinmadi: \(error)")
+    NewsChannel.shared.onToken(nil)
   }
 
   private static func deviceStatus() -> [String: Any] {

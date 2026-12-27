@@ -1,6 +1,7 @@
 package com.patzer2gm.app
 
 import android.app.ActivityManager
+import android.content.Intent
 import android.os.BatteryManager
 import android.os.StatFs
 import android.view.WindowManager
@@ -10,6 +11,7 @@ import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
     private var background: BackgroundChannel? = null
+    private var news: NewsChannel? = null
 
     override fun onStart() {
         super.onStart()
@@ -19,6 +21,11 @@ class MainActivity : FlutterActivity() {
     override fun onStop() {
         super.onStop()
         background?.onVisible(false)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        news?.onNewIntent(intent)
     }
 
     override fun onDestroy() {
@@ -31,6 +38,7 @@ class MainActivity : FlutterActivity() {
         super.configureFlutterEngine(flutterEngine)
         VideoChannel(this, flutterEngine.dartExecutor.binaryMessenger)
         background = BackgroundChannel(this, flutterEngine.dartExecutor.binaryMessenger)
+        news = NewsChannel(this, flutterEngine.dartExecutor.binaryMessenger)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "patzer2gm/device")
             .setMethodCallHandler { call, result ->
                 when (call.method) {

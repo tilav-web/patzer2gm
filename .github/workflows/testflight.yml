@@ -30,7 +30,17 @@ jobs:
         run: |
           xcodebuild -version
           flutter build ipa --release --no-codesign \
-            --build-name=1.0 --build-number=${{ github.run_number }}
+            --build-name=1.0 --build-number=${{ github.run_number }} \
+            --dart-define=SERVER_URL=${{ vars.SERVER_URL }}
+      - name: Bildirishnoma ruxsati
+        # Imzosiz yig'ilgan ilovada ruxsatlar (entitlements) yo'qoladi, Apple
+        # imzosi esa ularni shu yerdan oladi. SERVER_URL sozlanmaguncha kerak
+        # emas: Apple'da Push yoqilmagan bo'lsa, yuklash to'xtab qoladi.
+        if: vars.SERVER_URL != ''
+        working-directory: app
+        run: |
+          codesign --force --sign - --entitlements ios/Runner/Runner.entitlements \
+            build/ios/archive/Runner.xcarchive/Products/Applications/Runner.app
       - name: Imzolash va yuklash
         working-directory: app
         env:

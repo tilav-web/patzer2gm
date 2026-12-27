@@ -6,6 +6,8 @@ services:
     build:
       context: ..
       dockerfile: server/Dockerfile
+      args:
+        CARGO_BUILD_JOBS: 2
     image: patzer2gm-server
     restart: unless-stopped
     env_file: .env
@@ -20,6 +22,11 @@ services:
       - data:/data
       - ./secrets:/secrets:ro
     mem_limit: 256m
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
 
 volumes:
   data:

@@ -10,6 +10,8 @@ RUN npm run build
 
 FROM rust:1-bookworm AS server
 WORKDIR /server
+# Boshqa loyihalar ham ishlayotgan serverda hamma yadroni egallamasin.
+ARG CARGO_BUILD_JOBS=4
 COPY server/Cargo.toml server/Cargo.lock ./
 # Paketlar alohida qatlamda: kod o'zgarganda ular qayta yig'ilmaydi.
 RUN mkdir src && echo 'fn main() {}' > src/main.rs && cargo build --release --locked

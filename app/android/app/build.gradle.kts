@@ -4,6 +4,9 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+// Google Play kaliti faqat GitHub Actions'da beriladi (play.yml).
+val uploadKeystore: String? = System.getenv("ANDROID_KEYSTORE_PATH")
+
 android {
     namespace = "com.patzer2gm.app"
     compileSdk = flutter.compileSdkVersion
@@ -36,11 +39,23 @@ android {
         }
     }
 
+    signingConfigs {
+        if (uploadKeystore != null) {
+            create("upload") {
+                storeFile = file(uploadKeystore)
+                storePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                keyAlias = "upload"
+                keyPassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            // Kalit berilmasa debug kaliti: `flutter run --release` ishlayveradi.
+            signingConfig = signingConfigs.getByName(
+                if (uploadKeystore == null) "debug" else "upload"
+            )
         }
     }
 }

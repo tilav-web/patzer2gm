@@ -113,7 +113,30 @@ abstract class CoachStrings {
   String idea(MoveIdea idea, {required bool? mine});
 
   /// Oddiy izoh: nima bo'lgani.
-  String explanation(MoveReview review, GameStep step, {required bool mine});
+  ///
+  /// [cause] alohida aytiladigan bo'lsa, izoh sababni o'zicha taxmin qilmaydi.
+  String explanation(
+    MoveReview review,
+    GameStep step, {
+    required bool mine,
+    MoveCause? cause,
+  });
+
+  /// Xato nega mumkin bo'ldi. [mine] xatoni foydalanuvchi qilganini bildiradi.
+  String cause(MoveCause cause, {required bool mine});
+
+  /// Yaxshiroq yurish nimani yaxshilardi: aniq sonlar bilan.
+  String missedFactor(FactorGap gap, {required bool mine});
+
+  /// Yaxshi yurish nimani yaxshiladi.
+  String gainedFactor(FactorGap gap, {required bool mine});
+
+  /// Boshqa yurish nimaga olib kelardi. [other] o'sha yurish.
+  String alternative(
+    Alternative alternative,
+    MoveFacts other, {
+    required bool mine,
+  });
 
   /// Ustoz o'z yurishining maqsadini aytadi.
   String myIdea(MoveIdea idea) => this.idea(idea, mine: false);

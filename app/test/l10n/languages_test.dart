@@ -3,6 +3,7 @@ import 'dart:ui' show Locale;
 import 'package:analysis_core/analysis_core.dart';
 import 'package:dartchess/dartchess.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:patzer2gm/l10n/coach_strings.dart';
 import 'package:patzer2gm/l10n/language.dart';
 import 'package:patzer2gm/l10n/strings_ru.dart';
 
@@ -122,6 +123,42 @@ void main() {
             matches(RegExp(r'[.!]$')),
             reason: '$language $kind',
           );
+        }
+      }
+    }
+  });
+
+  test('sabab, farq va boshqa yurish har tilda gapga aylanadi', () {
+    final move = Move.parse('g1f3')!;
+    final facts = MoveFacts.of(Chess.initial, move);
+    for (final language in AppLanguage.values) {
+      final coach = language.strings.coach;
+      for (final mine in [true, false]) {
+        final texts = [
+          for (final kind in CauseKind.values)
+            for (final role in Role.values)
+              coach.cause(
+                MoveCause(
+                  kind,
+                  victim: role,
+                  square: Square.e4,
+                  attacker: role,
+                  defended: role == Role.rook,
+                ),
+                mine: mine,
+              ),
+          for (final factor in Factor.values.skip(1)) ...[
+            coach.missedFactor((factor: factor, now: 1, other: 5), mine: mine),
+            coach.gainedFactor((factor: factor, now: 5, other: 1), mine: mine),
+          ],
+          coach.alternative(Alternative(move, mateIn: 2), facts, mine: mine),
+          coach.alternative(Alternative(move, material: 5), facts, mine: mine),
+        ];
+        for (final text in texts) {
+          expect(text, isNot(contains('null')));
+          expect(text, isNot(contains('  ')));
+          expect(text, endsWith('.'));
+          expect(text[0], text[0].toUpperCase());
         }
       }
     }

@@ -48,6 +48,9 @@ class GameController extends ChangeNotifier {
     unawaited(_start());
   }
 
+  /// Yutish ehtimolining shuncha foiz punktga siljishi o'yinni burgan hisob.
+  static const _bigSwing = 20.0;
+
   static const _deepComputer = DeepTime(
     critical: Duration(seconds: 10),
     rest: Duration(seconds: 1),
@@ -182,6 +185,44 @@ class GameController extends ChangeNotifier {
     null => Duration.zero,
     final analyzer => _deep ? deepTime : _level.remaining(analyzer),
   };
+
+  ({MoveReview review, MoveStory story})? _story;
+
+  /// Joriy yurishning sababi va davomi. Tahlil hali yetib kelmagan bo'lsa bo'sh.
+  MoveStory get story {
+    final review = this.review;
+    final before = _ply == 0 ? null : _analysis?.lines[_ply - 1];
+    final after = _analysis?.lines[_ply];
+    if (review == null || before == null || after == null) {
+      return const MoveStory();
+    }
+    if (_story case final cached? when identical(cached.review, review)) {
+      return cached.story;
+    }
+    final story = tellMove(
+      steps: steps,
+      ply: _ply,
+      review: review,
+      before: before,
+      after: after,
+      ideas: ideas,
+    );
+    _story = (review: review, story: story);
+    return story;
+  }
+
+  /// O'yin taqdirini eng ko'p o'zgartirgan yurish. Teng kechgan o'yinda `null`.
+  int? get turningPly {
+    int? found;
+    var most = _bigSwing;
+    for (var i = 1; i < steps.length; i++) {
+      final lost = _analysis?.reviews[i]?.lostPercent ?? 0;
+      if (lost <= most) continue;
+      most = lost;
+      found = i;
+    }
+    return found;
+  }
 
   /// Joriy yurish nega yaxshi. Xato uchun bo'sh: uning sababi izohda.
   List<MoveIdea> get ideas => review == null || review!.glyph.isError

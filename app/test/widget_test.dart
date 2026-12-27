@@ -20,6 +20,7 @@ import 'package:patzer2gm/screens/games_screen.dart';
 import 'package:patzer2gm/screens/settings_screen.dart';
 import 'package:patzer2gm/screens/training_screen.dart';
 import 'package:patzer2gm/theme.dart';
+import 'package:patzer2gm/widgets/coach_avatar.dart';
 import 'package:patzer2gm/widgets/coach_card.dart';
 import 'package:patzer2gm/widgets/eval_chart.dart';
 import 'package:patzer2gm/widgets/game_card.dart';
@@ -768,10 +769,16 @@ void main() {
     await tester.tap(find.text('Raqib0 (1500)'));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('g4'));
+    // O'yinni burgan yurish xulosada turadi va bosilsa o'sha joyga o'tadi.
+    await tester.tap(find.text("O'yin shu yerda burildi"));
     await tester.pumpAndSettle();
     expect(find.text('Raqib: Piyoda g4 ga yurdi'), findsOneWidget);
-    expect(find.text('-0.10 → -M1'), findsOneWidget);
+    // Raqib adashdi: ustoz foydalanuvchi tomonida, shuning uchun xursand.
+    expect(
+      tester.widget<CoachAvatar>(find.byType(CoachAvatar)).mood,
+      CoachMood.proud,
+    );
+    expect(find.textContaining('% → 100%'), findsOneWidget);
     // Har bir tavsiya kimniki ekani aytiladi.
     expect(find.text('Raqib uchun yaxshiroq yurish'), findsOneWidget);
     expect(find.text('Sizning eng kuchli javobingiz'), findsOneWidget);
@@ -889,6 +896,8 @@ void main() {
       storage: storage,
     );
     await tester.tap(find.text('Raqib0 (1500)'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.textContaining('Chuqurroq tahlil'));
     await tester.pumpAndSettle();
     await tester.tap(find.textContaining('Chuqurroq tahlil'));
     await tester.pumpAndSettle();
@@ -1219,10 +1228,14 @@ void main() {
     await tester.tap(find.text('Raqib0 (1500)'));
     await tester.pumpAndSettle();
     expect(engine.calls, 8);
+    await tester.ensureVisible(find.textContaining('Chuqurroq tahlil'));
+    await tester.pumpAndSettle();
     await tester.tap(find.textContaining('Chuqurroq tahlil'));
     await tester.pumpAndSettle();
     expect(find.text('Zaryad kam: 12%'), findsOneWidget);
     expect(engine.calls, 8);
+    await tester.ensureVisible(find.text('Baribir davom etish'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Baribir davom etish'));
     await tester.pumpAndSettle();
     expect(engine.calls, 10);

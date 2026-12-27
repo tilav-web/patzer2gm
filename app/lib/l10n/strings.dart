@@ -534,6 +534,14 @@ class Strings {
       mine ? 'Siz uchun yaxshiroq yurish' : 'Raqib uchun yaxshiroq yurish';
   String bestReply({required bool mine}) =>
       mine ? 'Sizning eng kuchli javobingiz' : 'Raqibning eng kuchli javobi';
+  String get whyTitle => "Nega bunday bo'ldi?";
+  String get differenceTitle => 'Farqi nimada?';
+  String get benefitTitle => 'Nimasi yaxshi?';
+  String get alternativeTitle => 'Boshqacha yurilsa-chi?';
+  String get rememberTitle => 'Eslab qoling';
+  String get winChance => 'Yutish imkoningiz';
+  String get turningPoint => "O'yin shu yerda burildi";
+  String moveNumber(int number) => '$number-yurish';
   String get playLine => "Doskada o'ynab ko'rsatish";
   String get previewText =>
       "Doskaga qarang: bu taxminiy variant, haqiqiy o'yin emas.";

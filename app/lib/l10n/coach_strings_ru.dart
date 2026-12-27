@@ -163,7 +163,12 @@ class RuCoachStrings extends CoachStrings {
   };
 
   @override
-  String explanation(MoveReview review, GameStep step, {required bool mine}) {
+  String explanation(
+    MoveReview review,
+    GameStep step, {
+    required bool mine,
+    MoveCause? cause,
+  }) {
     if (step.position.isCheckmate) {
       return mine
           ? 'Мат! Вы выиграли партию.'
@@ -171,7 +176,7 @@ class RuCoachStrings extends CoachStrings {
     }
     final reason = review.reason;
     if (reason != null) {
-      final text = _reasonText(review, reason, step, mine: mine);
+      final text = _reasonText(review, reason, step, mine: mine, cause: cause);
       return review.glyph == MoveGlyph.miss &&
               reason.kind != ReasonKind.mateMissed
           ? '${mine ? 'Соперник ошибся, но вы этим не воспользовались.' : 'Вы ошиблись, но соперник этим не воспользовался.'} $text'
@@ -229,6 +234,7 @@ class RuCoachStrings extends CoachStrings {
     MoveReason reason,
     GameStep step, {
     required bool mine,
+    required MoveCause? cause,
   }) {
     final material = _materialText(reason.material);
     final change = _change(review, mine: mine);
@@ -248,7 +254,7 @@ class RuCoachStrings extends CoachStrings {
             : 'Соперник мог поставить ${_mateIn(reason.mateIn!)}, но не заметил.',
       ReasonKind.pieceLost =>
         mine
-            ? _pieceLost(reason, step, material)
+            ? _pieceLost(reason, step, material, cause)
             : 'Соперник ошибся: теперь вы можете взять '
                   '${_ownedObject(reason.pieces.first, mine: false)}. Так вы '
                   'выиграете примерно $material.',
@@ -313,8 +319,17 @@ class RuCoachStrings extends CoachStrings {
     };
   }
 
-  static String _pieceLost(MoveReason reason, GameStep step, String material) {
+  static String _pieceLost(
+    MoveReason reason,
+    GameStep step,
+    String material,
+    MoveCause? cause,
+  ) {
     final piece = reason.pieces.first;
+    if (cause != null) {
+      return 'Теперь соперник может взять ${_ownedObject(piece, mine: true)}. '
+          'Вы теряете примерно $material.';
+    }
     final moved = reason.square == step.move!.to;
     return moved
         ? 'Вы пошли под удар: соперник может взять '
@@ -322,6 +337,107 @@ class RuCoachStrings extends CoachStrings {
               '$material.'
         : 'Вы оставили без защиты ${_selfObject(piece)}, и соперник может '
               'этим воспользоваться. Вы теряете примерно $material.';
+  }
+
+  /// `ваш конь` yoki `конь соперника`.
+  static String _ownedName(Role role, {required bool mine}) =>
+      mine ? _yourPiece(role) : '${_name(role)} соперника';
+
+  @override
+  String cause(MoveCause cause, {required bool mine}) {
+    final at = 'на ${cause.square?.name}';
+    final attacker = cause.attacker == null
+        ? ''
+        : _ownedName(cause.attacker!, mine: !mine);
+    String victim() => '${_ownedObject(cause.victim!, mine: mine)} $at';
+    return switch (cause.kind) {
+      CauseKind.ignoredAttack =>
+        mine
+            ? 'Последним ходом соперник напал на ${victim()}, а вы на это не '
+                  'ответили.'
+            : 'Последним ходом вы напали на ${victim()}, а он на это не '
+                  'ответил.',
+      CauseKind.oldAttack =>
+        'Угроза была и до этого хода: $attacker уже '
+            '${_feminine(cause.attacker!) ? 'нацелена' : 'нацелен'} на '
+            '${victim()}.',
+      CauseKind.ignoredMate =>
+        '${_capitalize(attacker)} ещё до этого хода '
+            '${_feminine(cause.attacker!) ? 'угрожала' : 'угрожал'} матом в '
+            'один ход. ${mine ? 'Вы этого не заметили.' : 'Соперник этого не заметил.'}',
+      CauseKind.ignoredFork =>
+        'Угроза была и до этого хода: $attacker уже '
+            '${_feminine(cause.attacker!) ? 'готова' : 'готов'} пойти $at.',
+      CauseKind.leftDefence =>
+        'Фигура, которая сделала ход, защищала ${victim()}. Она ушла, и '
+            'защиты стало не хватать.',
+      CauseKind.openedLine =>
+        'Фигура, которая сделала ход, закрывала линию. Она ушла, и теперь '
+            '$attacker нападает на ${victim()}.',
+      CauseKind.steppedIntoAttack =>
+        '${_capitalize(attacker)} бьёт поле ${cause.square!.name}. '
+            '${cause.defended ? 'Защита есть, но её мало: размен всё равно выгоден ${mine ? 'сопернику' : 'вам'}.' : '${_capitalize(_ownedObject(cause.victim!, mine: mine))} там ничто не защищает.'}',
+    };
+  }
+
+  static String _squares(num count) =>
+      ruCount(count.round(), 'поле', 'поля', 'полей');
+
+  @override
+  String missedFactor(FactorGap gap, {required bool mine}) {
+    final FactorGap(:now, :other) = gap;
+    final who = mine ? 'вы' : 'соперник';
+    final control = mine ? 'контролировали' : 'контролировал';
+    return switch (gap.factor) {
+      Factor.center =>
+        'При лучшем ходе $who $control бы $other из четырёх центральных '
+            'полей, а сейчас только $now.',
+      Factor.kingDanger =>
+        'Возле ${mine ? 'вашего короля' : 'короля соперника'} под ударом '
+            '${_squares(now)}, а при лучшем ходе было бы $other.',
+      Factor.activity =>
+        'При лучшем ходе ${mine ? 'вашим фигурам' : 'фигурам соперника'} было '
+            'бы доступно ${_squares(other)}, а сейчас $now.',
+      _ =>
+        'При лучшем ходе $who $control бы ${_squares(other)}, а сейчас $now.',
+    };
+  }
+
+  @override
+  String gainedFactor(FactorGap gap, {required bool mine}) {
+    final FactorGap(:now, :other) = gap;
+    final control = mine ? 'вы контролируете' : 'соперник контролирует';
+    return switch (gap.factor) {
+      Factor.center =>
+        'Укрепляет центр: теперь $control $now из четырёх центральных полей '
+            '(было $other).',
+      Factor.kingDanger =>
+        '${mine ? 'Ваш король' : 'Король соперника'} теперь в большей '
+            'безопасности: полей под ударом рядом с ним было $other, стало '
+            '$now.',
+      Factor.activity =>
+        '${mine ? 'Ваши фигуры' : 'Фигуры соперника'} стали свободнее: им '
+            'доступно ${_squares(now)} (было $other).',
+      _ =>
+        'Занимает больше пространства: теперь $control ${_squares(now)} (было '
+            '$other).',
+    };
+  }
+
+  @override
+  String alternative(
+    Alternative alternative,
+    MoveFacts other, {
+    required bool mine,
+  }) {
+    final result = switch (alternative.mateIn) {
+      final moves? =>
+        '${mine ? 'соперник ставил бы' : 'вы ставили бы'} ${_mateIn(moves)}',
+      null =>
+        'результат был бы хуже примерно на '
+            '${_materialText(alternative.material)}',
+    };
+    return 'При другом ходе, например «${suggestion(other)}», $result.';
   }
 
   static String _myPiece(Role role) =>

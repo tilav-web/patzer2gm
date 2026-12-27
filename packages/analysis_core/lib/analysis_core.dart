@@ -13,6 +13,7 @@ export 'src/lichess_client.dart';
 export 'src/mistake_stats.dart';
 export 'src/move_ideas.dart';
 export 'src/move_review.dart';
+export 'src/move_story.dart';
 export 'src/opening_stats.dart';
 export 'src/pgn_import.dart' hide clocksOf;
 export 'src/player_model.dart';

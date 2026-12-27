@@ -723,6 +723,22 @@ class EnStrings implements Strings {
   String bestReply({required bool mine}) =>
       mine ? 'Your strongest reply' : "Opponent's strongest reply";
   @override
+  String get whyTitle => 'Why did this happen?';
+  @override
+  String get differenceTitle => 'What is the difference?';
+  @override
+  String get benefitTitle => 'What is good about it?';
+  @override
+  String get alternativeTitle => 'What if you play another move?';
+  @override
+  String get rememberTitle => 'Remember';
+  @override
+  String get winChance => 'Your winning chances';
+  @override
+  String get turningPoint => 'The game turned here';
+  @override
+  String moveNumber(int number) => 'Move $number';
+  @override
   String get playLine => 'Play it on the board';
   @override
   String get previewText =>

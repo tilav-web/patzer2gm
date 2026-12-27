@@ -129,4 +129,34 @@ void main() {
       allOf(startsWith('Raqib donalarini'), contains('endi ustunlik sizda')),
     );
   });
+
+  test("xato sababi kimniki ekaniga qarab aytiladi", () {
+    const attack = MoveCause(
+      CauseKind.ignoredAttack,
+      victim: Role.knight,
+      square: Square.e5,
+      attacker: Role.bishop,
+    );
+    expect(
+      coach.cause(attack, mine: true),
+      'Raqib oxirgi yurishi bilan e5 dagi otingizga hujum qilgan edi, siz esa '
+      'bunga javob bermadingiz.',
+    );
+    expect(
+      coach.cause(attack, mine: false),
+      'Siz oxirgi yurishingiz bilan raqibning e5 dagi otiga hujum qilgan '
+      'edingiz, u esa bunga javob bermadi.',
+    );
+    const old = MoveCause(
+      CauseKind.oldAttack,
+      victim: Role.pawn,
+      square: Square.c5,
+      attacker: Role.queen,
+    );
+    expect(
+      coach.cause(old, mine: true),
+      'Bu xavf oldin ham bor edi: raqibning farzini c5 dagi piyodangizni '
+      'nishonga olib turgan edi.',
+    );
+  });
 }

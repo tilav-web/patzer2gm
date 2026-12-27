@@ -756,6 +756,22 @@ class RuStrings implements Strings {
   String bestReply({required bool mine}) =>
       mine ? 'Ваш сильнейший ответ' : 'Сильнейший ответ соперника';
   @override
+  String get whyTitle => 'Почему так вышло?';
+  @override
+  String get differenceTitle => 'В чём разница?';
+  @override
+  String get benefitTitle => 'Чем он хорош?';
+  @override
+  String get alternativeTitle => 'А если иначе?';
+  @override
+  String get rememberTitle => 'Запомните';
+  @override
+  String get winChance => 'Ваши шансы на победу';
+  @override
+  String get turningPoint => 'Здесь партия повернулась';
+  @override
+  String moveNumber(int number) => 'Ход $number';
+  @override
   String get playLine => 'Проиграть на доске';
   @override
   String get previewText =>

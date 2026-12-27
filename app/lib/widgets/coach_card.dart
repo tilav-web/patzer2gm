@@ -1,4 +1,5 @@
 import 'package:analysis_core/analysis_core.dart';
+import 'package:dartchess/dartchess.dart' show Side;
 import 'package:material_ui/material_ui.dart';
 
 import '../game_controller.dart';
@@ -6,6 +7,7 @@ import '../l10n/coach_strings.dart';
 import '../l10n/strings.dart';
 import '../screens/training_screen.dart';
 import 'analysis_summary.dart';
+import 'coach_avatar.dart';
 import 'glyph_badge.dart';
 import 'idea_text.dart';
 
@@ -41,10 +43,20 @@ class CoachCard extends StatelessWidget {
         onPlay: onPlay,
       );
     } else {
-      child = Text(
-        controller.isRunning
-            ? context.strings.moveComputing
-            : _describe(context, controller, controller.ply),
+      child = Row(
+        children: [
+          CoachAvatar(
+            controller.isRunning ? CoachMood.thinking : CoachMood.calm,
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              controller.isRunning
+                  ? context.strings.moveComputing
+                  : _describe(context, controller, controller.ply),
+            ),
+          ),
+        ],
       );
     }
     return Card(
@@ -84,25 +96,38 @@ class _Overview extends StatelessWidget {
     final mine = summary?.of(controller.userSide);
     final accuracy = mine?.accuracy;
     if (summary == null || mine == null || accuracy == null) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      return Row(
         children: [
-          Text(context.strings.game, style: text.titleMedium),
-          const SizedBox(height: 4),
-          Text(
-            controller.isRunning
-                ? context.strings.overviewRunning
-                : context.strings.overviewIdle,
+          CoachAvatar(
+            controller.isRunning ? CoachMood.thinking : CoachMood.calm,
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(context.strings.game, style: text.titleMedium),
+                const SizedBox(height: 4),
+                Text(
+                  controller.isRunning
+                      ? context.strings.overviewRunning
+                      : context.strings.overviewIdle,
+                ),
+              ],
+            ),
           ),
         ],
       );
     }
+    final scheme = Theme.of(context).colorScheme;
+    final blunders = mine.count(MoveGlyph.blunder);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
           children: [
+            CoachAvatar(blunders == 0 ? CoachMood.proud : CoachMood.happy),
+            const SizedBox(width: 12),
             Text(
               '${accuracy.round()}%',
               style: text.headlineMedium?.copyWith(fontWeight: FontWeight.bold),
@@ -116,12 +141,71 @@ class _Overview extends StatelessWidget {
             ),
           ],
         ),
-        const SizedBox(height: 6),
-        Text(_summary(context.strings, mine), style: text.bodyLarge),
+        const SizedBox(height: 4),
+        CoachBubble(
+          color: scheme.primaryContainer.withValues(alpha: 0.5),
+          child: Text(_summary(context.strings, mine), style: text.bodyLarge),
+        ),
+        if (controller.turningPly case final ply? when !controller.isRunning)
+          _TurningPoint(controller: controller, ply: ply),
         const SizedBox(height: 12),
         AnalysisSummary(summary),
         if (!controller.isRunning) _PracticeButton(controller),
       ],
+    );
+  }
+}
+
+/// O'yin taqdirini o'zgartirgan yurish, bosilsa o'sha joyga o'tadi.
+class _TurningPoint extends StatelessWidget {
+  const _TurningPoint({required this.controller, required this.ply});
+
+  final GameController controller;
+  final int ply;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = controller;
+    final strings = context.strings;
+    final text = Theme.of(context).textTheme;
+    final scheme = Theme.of(context).colorScheme;
+    final number = c.steps[ply - 1].position.fullmoves;
+    return Padding(
+      padding: const EdgeInsets.only(top: 10),
+      child: Material(
+        color: scheme.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: BorderSide(color: scheme.outlineVariant),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () => c.goTo(ply),
+          child: Padding(
+            padding: const EdgeInsets.all(10),
+            child: Row(
+              children: [
+                GlyphBadge(c.analysis!.reviews[ply]!.glyph, size: 30),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(strings.turningPoint, style: text.titleSmall),
+                      Text(
+                        '${strings.moveNumber(number)} · '
+                        '${strings.movedBy(_describe(context, c, ply), mine: c.isMine(ply))}',
+                        style: text.bodySmall,
+                      ),
+                    ],
+                  ),
+                ),
+                const Icon(Icons.chevron_right),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -176,6 +260,13 @@ class _Review extends StatelessWidget {
   final VoidCallback? onVideo;
   final VoidCallback? onPlay;
 
+  /// "Aniq reja topilmasa" degan maslahat o'rinlimi: mayda noaniqlikda u
+  /// zeriktiradi, aniq hujum yoki tahdid bo'lgan joyda esa noto'g'ri.
+  bool get _needsPlan =>
+      review.glyph != MoveGlyph.inaccuracy &&
+      controller.replyIdeas.isEmpty &&
+      controller.betterIdeas.every((idea) => idea.kind.isQuiet);
+
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
@@ -187,51 +278,87 @@ class _Review extends StatelessWidget {
     final before = c.analysis?.scoreAt(ply - 1);
     final after = c.analysis?.scoreAt(ply);
 
+    final story = c.story;
+    final kind = review.reason?.kind;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
           children: [
-            GlyphBadge(review.glyph, size: 32),
-            const SizedBox(width: 10),
+            CoachAvatar(CoachMood.of(review.glyph, mine: mine), moment: ply),
+            const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    strings.coach.glyphTitle(review.glyph),
-                    style: text.titleMedium,
+                  Row(
+                    children: [
+                      GlyphBadge(review.glyph, size: 24),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          strings.coach.glyphTitle(review.glyph),
+                          style: text.titleMedium,
+                        ),
+                      ),
+                    ],
                   ),
+                  const SizedBox(height: 4),
                   Text(
                     strings.movedBy(_describe(context, c, ply), mine: mine),
-                    style: text.bodySmall,
+                    style: text.bodyMedium,
                   ),
                 ],
               ),
             ),
-            if (after != null) ...[
-              const SizedBox(width: 8),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Text(
-                    strings.coach.advantage(Advantage.of(after, c.userSide)),
-                    style: text.labelMedium,
-                  ),
-                  Text(
-                    [?before?.text, after.text].join(' → '),
-                    style: text.bodySmall,
-                  ),
-                ],
-              ),
-            ],
           ],
         ),
-        const SizedBox(height: 8),
-        Text(
-          strings.coach.explanation(review, step, mine: mine),
-          style: text.bodyLarge,
+        const SizedBox(height: 4),
+        CoachBubble(
+          color: glyphColor(review.glyph).withValues(alpha: 0.13),
+          child: Text(
+            strings.coach.explanation(
+              review,
+              step,
+              mine: mine,
+              cause: story.cause,
+            ),
+            style: text.bodyLarge,
+          ),
         ),
+        if (after != null)
+          _WinChance(
+            before: before == null ? null : _chance(before, c.userSide),
+            after: _chance(after, c.userSide),
+          ),
+        if (story.cause case final cause?)
+          _Fact(
+            icon: Icons.search,
+            title: strings.whyTitle,
+            text: strings.coach.cause(cause, mine: mine),
+          ),
+        if (story.missed case final gap?)
+          _Fact(
+            icon: Icons.balance,
+            title: strings.differenceTitle,
+            text: strings.coach.missedFactor(gap, mine: mine),
+          ),
+        if (story.alternative case final alternative?)
+          _Fact(
+            icon: Icons.alt_route,
+            title: strings.alternativeTitle,
+            text: strings.coach.alternative(
+              alternative,
+              MoveFacts.of(c.steps[ply - 1].position, alternative.move),
+              mine: mine,
+            ),
+          )
+        else if (story.gained case final gap?)
+          _Fact(
+            icon: Icons.trending_up,
+            title: strings.benefitTitle,
+            text: strings.coach.gainedFactor(gap, mine: mine),
+          ),
         if (c.ideas case final ideas when ideas.isNotEmpty) ...[
           if (!mine) ...[
             const SizedBox(height: 8),
@@ -263,6 +390,7 @@ class _Review extends StatelessWidget {
               review.bestMove!,
             ),
             line: review.bestLine,
+            steps: _steps(context, story.chance, mine: mine),
             color: betterMoveColor,
             onPressed: () => c.showLine(betterMove: true),
             ideas: IdeaTexts(
@@ -276,6 +404,7 @@ class _Review extends StatelessWidget {
             label: strings.bestReply(mine: !mine),
             move: strings.coach.suggestMove(step.position, reply),
             line: review.replyLine,
+            steps: _steps(context, story.consequence, mine: !mine),
             color: replyMoveColor,
             note: c.playedBestReply ? strings.playedBest : null,
             onPressed: () => c.showLine(betterMove: false),
@@ -289,6 +418,11 @@ class _Review extends StatelessWidget {
         // tavsiyaning o'zida: takrorlanmaydi.
         if (c.playedPly case final played? when !mine && !c.playedBestReply)
           _PlayedText(strings.youPlayed(_describe(context, c, played))),
+        if (kind != null &&
+            mine &&
+            review.glyph.isError &&
+            (kind != ReasonKind.positional || _needsPlan))
+          _Tip(strings.coach.mistakeAdvice(kind)),
         if (onPlay != null && mine && review.glyph.isError) ...[
           const SizedBox(height: 10),
           OutlinedButton.icon(
@@ -312,6 +446,207 @@ class _Review extends StatelessWidget {
   }
 }
 
+/// Variantning birinchi yurishdan keyingi qismi so'z bilan: birinchisi
+/// sarlavhada yozilgan. [mine] variantni foydalanuvchi boshlashini bildiradi.
+List<String> _steps(
+  BuildContext context,
+  List<StoryMove> line, {
+  required bool mine,
+}) => [
+  for (final (i, step) in line.indexed.skip(1))
+    context.strings.movedBy(
+      context.strings.coach.suggestMove(step.before, step.move),
+      mine: i.isEven == mine,
+    ),
+];
+
+/// Majburiy mat ehtimol emas, aniq natija.
+double _chance(Score score, Side side) => score.isMateFor(side)
+    ? 100
+    : score.isMateFor(side.opposite)
+    ? 0
+    : winPercent(score, side);
+
+/// Yurishdan oldingi va keyingi yutish ehtimoli, foydalanuvchi uchun.
+class _WinChance extends StatelessWidget {
+  const _WinChance({required this.before, required this.after});
+
+  final double? before;
+  final double after;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final text = theme.textTheme;
+    final was = before?.round(), now = after.round();
+    final change = was == null ? 0 : now - was;
+    final dark = theme.brightness == Brightness.dark;
+    final color = change <= -5
+        ? (dark ? const Color(0xFFFF9E8C) : const Color(0xFFB3261E))
+        : change >= 5
+        ? (dark ? const Color(0xFF8FD6A8) : const Color(0xFF2E7D32))
+        : theme.colorScheme.onSurfaceVariant;
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(context.strings.winChance, style: text.labelLarge),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                was == null || was == now ? '$now%' : '$was% → $now%',
+                style: text.titleSmall?.copyWith(color: color),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          ExcludeSemantics(
+            child: SizedBox(
+              height: 8,
+              width: double.infinity,
+              child: CustomPaint(
+                painter: _ChancePainter(
+                  before: (before ?? after) / 100,
+                  after: after / 100,
+                  track: theme.colorScheme.surfaceContainerHighest,
+                  fill: theme.colorScheme.primary,
+                  change: color,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Qolgan imkoniyat to'q, yo'qotilgan yoki qo'shilgan qismi alohida rangda.
+class _ChancePainter extends CustomPainter {
+  const _ChancePainter({
+    required this.before,
+    required this.after,
+    required this.track,
+    required this.fill,
+    required this.change,
+  });
+
+  final double before;
+  final double after;
+  final Color track;
+  final Color fill;
+  final Color change;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final low = size.width * (before < after ? before : after);
+    final high = size.width * (before < after ? after : before);
+    canvas.clipRRect(
+      RRect.fromRectAndRadius(Offset.zero & size, const Radius.circular(4)),
+    );
+    void bar(double from, double to, Color color) => canvas.drawRect(
+      Rect.fromLTRB(from, 0, to, size.height),
+      Paint()..color = color,
+    );
+    bar(0, size.width, track);
+    bar(0, low, fill);
+    bar(low, high, change.withValues(alpha: before > after ? 0.55 : 1));
+  }
+
+  @override
+  bool shouldRepaint(_ChancePainter old) =>
+      old.before != before ||
+      old.after != after ||
+      old.fill != fill ||
+      old.change != change;
+}
+
+/// Bitta dalil: savol va unga doskadan topilgan javob.
+class _Fact extends StatelessWidget {
+  const _Fact({required this.icon, required this.title, required this.text});
+
+  final IconData icon;
+  final String title;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: 22, color: theme.colorScheme.primary),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: theme.textTheme.titleSmall),
+                const SizedBox(height: 2),
+                Text(text, style: theme.textTheme.bodyLarge),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Shu turdagi xatoni takrorlamaslik uchun qoida.
+class _Tip extends StatelessWidget {
+  const _Tip(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(top: 12),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: scheme.secondaryContainer,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(Icons.bookmark, size: 22, color: scheme.onSecondaryContainer),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  context.strings.rememberTitle,
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    color: scheme.onSecondaryContainer,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  text,
+                  style: theme.textTheme.bodyLarge?.copyWith(
+                    color: scheme.onSecondaryContainer,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 /// Chiziq rangi karta ustida ham o'qiladigan qilib, qorong'ida ochroq.
 Color _onSurface(BuildContext context, Color color) =>
     Theme.of(context).brightness == Brightness.dark
@@ -328,13 +663,17 @@ class _LineTile extends StatelessWidget {
     required this.color,
     required this.onPressed,
     required this.ideas,
+    this.steps = const [],
     this.note,
   });
 
   final String label;
   final String move;
 
-  /// Davomi shaxmat yozuvida.
+  /// Natijagacha bo'lgan keyingi yurishlar so'z bilan.
+  final List<String> steps;
+
+  /// Davomi shaxmat yozuvida: natijasi yaqin va aniq bo'lmaganda.
   final String? line;
   final Color color;
   final VoidCallback onPressed;
@@ -373,7 +712,21 @@ class _LineTile extends StatelessWidget {
                         ),
                         const SizedBox(height: 2),
                         Text(move, style: text.titleMedium),
-                        if (line case final line?)
+                        if (steps.isNotEmpty)
+                          for (final step in steps)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 3),
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text('→ ', style: text.bodyMedium),
+                                  Expanded(
+                                    child: Text(step, style: text.bodyMedium),
+                                  ),
+                                ],
+                              ),
+                            )
+                        else if (line case final line?)
                           Text(line, style: text.bodySmall),
                         if (note case final note?)
                           Padding(

@@ -27,7 +27,11 @@ class AnalysisSummary extends StatelessWidget {
     final header = Theme.of(context).textTheme.labelSmall;
     TableRow row(String name, SideSummary side) => TableRow(
       children: [
-        Text(name),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text(name),
+        ),
         Text(
           side.accuracy == null ? '–' : '${side.accuracy!.round()}%',
           textAlign: TextAlign.center,

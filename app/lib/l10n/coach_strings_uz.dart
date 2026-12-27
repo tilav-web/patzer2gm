@@ -171,13 +171,18 @@ class UzCoachStrings extends CoachStrings {
   }
 
   @override
-  String explanation(MoveReview review, GameStep step, {required bool mine}) {
+  String explanation(
+    MoveReview review,
+    GameStep step, {
+    required bool mine,
+    MoveCause? cause,
+  }) {
     if (step.position.isCheckmate) {
       return mine ? "Mat! Siz o'yinni yutdingiz." : "Mat. Raqib o'yinni yutdi.";
     }
     final reason = review.reason;
     if (reason != null) {
-      final text = _reasonText(review, reason, step, mine: mine);
+      final text = _reasonText(review, reason, step, mine: mine, cause: cause);
       return review.glyph == MoveGlyph.miss &&
               reason.kind != ReasonKind.mateMissed
           ? '${mine ? 'Raqib xato qilgan edi, lekin siz bundan foydalanmadingiz.' : 'Siz xato qilgan edingiz, lekin raqib bundan foydalanmadi.'} $text'
@@ -236,6 +241,7 @@ class UzCoachStrings extends CoachStrings {
     MoveReason reason,
     GameStep step, {
     required bool mine,
+    required MoveCause? cause,
   }) {
     final material = _materialText(reason.material);
     final change = _change(review, mine: mine);
@@ -251,7 +257,7 @@ class UzCoachStrings extends CoachStrings {
             : 'Raqib ${reason.mateIn} yurishda mat qila olardi, lekin ko\'rmadi.',
       ReasonKind.pieceLost =>
         mine
-            ? _pieceLost(reason, step, material)
+            ? _pieceLost(reason, step, material, cause)
             : 'Raqib xato qildi: endi siz '
                   '${_pieceObject(reason.pieces.first, mine: false)} olishingiz '
                   'mumkin. Bu taxminan $material foyda.',
@@ -318,14 +324,124 @@ class UzCoachStrings extends CoachStrings {
     };
   }
 
-  static String _pieceLost(MoveReason reason, GameStep step, String material) {
+  static String _pieceLost(
+    MoveReason reason,
+    GameStep step,
+    String material,
+    MoveCause? cause,
+  ) {
     final piece = _pieceObject(reason.pieces.first, mine: true);
+    if (cause != null) {
+      return 'Endi raqib $piece olishi mumkin. Siz taxminan $material '
+          "yo'qotasiz.";
+    }
     final moved = reason.square == step.move!.to;
     return moved
         ? 'Donani zarba ostiga qo\'ydingiz: raqib $piece olishi mumkin. Siz '
               'taxminan $material yo\'qotasiz.'
         : '${_capitalize(piece)} himoyasiz qoldirdingiz: endi raqib uni olishi '
               'mumkin. Siz taxminan $material yo\'qotasiz.';
+  }
+
+  /// `raqibning oti` yoki `otingiz`, qo'shimcha bilan `raqibning otiga`.
+  static String _whose(Role role, {required bool mine, String suffix = ''}) {
+    final object = _pieceObject(role, mine: mine);
+    return '${object.substring(0, object.length - 2)}$suffix';
+  }
+
+  @override
+  String cause(MoveCause cause, {required bool mine}) {
+    final at = '${cause.square?.name} dagi';
+    String victim([String suffix = '']) {
+      final text = _whose(cause.victim!, mine: mine, suffix: suffix);
+      return mine ? '$at $text' : text.replaceFirst(' ', ' $at ');
+    }
+
+    final attacker = cause.attacker == null
+        ? ''
+        : _whose(cause.attacker!, mine: !mine);
+    return switch (cause.kind) {
+      CauseKind.ignoredAttack =>
+        mine
+            ? 'Raqib oxirgi yurishi bilan ${victim('ga')} hujum qilgan edi, '
+                  'siz esa bunga javob bermadingiz.'
+            : 'Siz oxirgi yurishingiz bilan ${victim('ga')} hujum qilgan '
+                  'edingiz, u esa bunga javob bermadi.',
+      CauseKind.oldAttack =>
+        'Bu xavf oldin ham bor edi: $attacker ${victim('ni')} nishonga olib '
+            'turgan edi.',
+      CauseKind.ignoredMate =>
+        '${_capitalize(attacker)} bir yurishda mat qilish bilan tahdid qilib '
+            '${mine ? "turgan edi, siz buni ko'rmadingiz." : "turgan edi, raqib buni ko'rmadi."}',
+      CauseKind.ignoredFork =>
+        'Bu xavf oldin ham bor edi: $attacker ${cause.square!.name} ga '
+            'yurishga tayyor turgan edi.',
+      CauseKind.leftDefence =>
+        '${mine ? 'Yurgan donangiz' : 'Yurgan dona'} ${victim('ni')} himoya '
+            'qilib turgan edi. U ketgach, himoya yetmay qoldi.',
+      CauseKind.openedLine =>
+        "${mine ? 'Yurgan donangiz' : 'Yurgan dona'} yo'lni to'sib turgan edi. "
+            "U ketgach, $attacker uchun ${victim('ga')} yo'l ochildi.",
+      CauseKind.steppedIntoAttack =>
+        '${_capitalize(attacker)} ${cause.square!.name} katagini nazorat '
+            'qiladi. ${cause.defended ? "Himoya bor, lekin yetarli emas: almashuvda baribir ${mine ? 'raqib yutadi' : 'siz yutasiz'}." : "U yerdagi ${_whose(cause.victim!, mine: mine, suffix: 'ni')} esa hech narsa himoya qilmaydi."}',
+    };
+  }
+
+  @override
+  String missedFactor(FactorGap gap, {required bool mine}) {
+    final FactorGap(:now, :other) = gap;
+    final who = mine ? 'siz' : 'raqib';
+    return switch (gap.factor) {
+      Factor.center =>
+        "Yaxshiroq yurishda $who markazdagi to'rt katakdan $other tasini "
+            'nazorat qilar${mine ? 'dingiz' : 'di'}, hozir esa $now tasini.',
+      Factor.kingDanger =>
+        "${mine ? 'Shohingiz' : 'Raqib shohi'} atrofida hujum ostidagi "
+            "kataklar $now ta bo'ldi, yaxshiroq yurishda $other ta bo'lardi.",
+      Factor.activity =>
+        "Yaxshiroq yurishda ${mine ? 'donalaringiz' : 'raqib donalari'} "
+            '$other ta xavfsiz katakka yura olardi, hozir esa $now ta.',
+      _ =>
+        'Yaxshiroq yurishda $who $other ta katakni nazorat '
+            'qilar${mine ? 'dingiz' : 'di'}, hozir esa $now ta.',
+    };
+  }
+
+  @override
+  String gainedFactor(FactorGap gap, {required bool mine}) {
+    final FactorGap(:now, :other) = gap;
+    final who = mine ? 'siz' : 'raqib';
+    return switch (gap.factor) {
+      Factor.center =>
+        "Markazni kuchaytiradi: endi to'rt markaziy katakdan $now tasini $who "
+            'nazorat ${mine ? 'qilasiz' : 'qiladi'} (oldin $other ta edi).',
+      Factor.kingDanger =>
+        "${mine ? 'Shohingiz' : 'Raqib shohi'} xavfsizroq bo'ldi: atrofida "
+            'hujum ostidagi kataklar $other tadan $now taga kamaydi.',
+      Factor.activity =>
+        '${mine ? 'Donalaringiz' : 'Raqib donalari'} erkinroq: endi ular $now '
+            'ta xavfsiz katakka yura oladi (oldin $other ta edi).',
+      _ =>
+        "Ko'proq joy egallaydi: endi $who $now ta katakni nazorat "
+            '${mine ? 'qilasiz' : 'qiladi'} (oldin $other ta edi).',
+    };
+  }
+
+  @override
+  String alternative(
+    Alternative alternative,
+    MoveFacts other, {
+    required bool mine,
+  }) {
+    final result = switch (alternative.mateIn) {
+      final moves? =>
+        mine
+            ? 'raqib $moves yurishda mat qilardi'
+            : 'siz $moves yurishda mat qilardingiz',
+      null => 'taxminan ${_materialText(alternative.material)} boy berilardi',
+    };
+    return 'Agar "${suggestion(other)}" yurilsa, $result.';
   }
 
   static String _myPiece(Role role) => switch (role) {

@@ -139,7 +139,12 @@ class EnCoachStrings extends CoachStrings {
   };
 
   @override
-  String explanation(MoveReview review, GameStep step, {required bool mine}) {
+  String explanation(
+    MoveReview review,
+    GameStep step, {
+    required bool mine,
+    MoveCause? cause,
+  }) {
     if (step.position.isCheckmate) {
       return mine
           ? 'Checkmate! You won the game.'
@@ -147,7 +152,7 @@ class EnCoachStrings extends CoachStrings {
     }
     final reason = review.reason;
     if (reason != null) {
-      final text = _reasonText(review, reason, step, mine: mine);
+      final text = _reasonText(review, reason, step, mine: mine, cause: cause);
       return review.glyph == MoveGlyph.miss &&
               reason.kind != ReasonKind.mateMissed
           ? '${mine ? 'Your opponent went wrong, but you did not use it.' : 'You went wrong, but your opponent did not use it.'} $text'
@@ -204,6 +209,7 @@ class EnCoachStrings extends CoachStrings {
     MoveReason reason,
     GameStep step, {
     required bool mine,
+    required MoveCause? cause,
   }) {
     final material = _materialText(reason.material);
     final change = _change(review, mine: mine);
@@ -220,7 +226,7 @@ class EnCoachStrings extends CoachStrings {
             : 'Your opponent had mate in ${reason.mateIn} but missed it.',
       ReasonKind.pieceLost =>
         mine
-            ? _pieceLost(reason, step, material)
+            ? _pieceLost(reason, step, material, cause)
             : 'Your opponent went wrong: now you can take '
                   '${_owned(reason.pieces.first, mine: false)}. That wins '
                   'about $material.',
@@ -286,14 +292,114 @@ class EnCoachStrings extends CoachStrings {
     };
   }
 
-  static String _pieceLost(MoveReason reason, GameStep step, String material) {
+  static String _pieceLost(
+    MoveReason reason,
+    GameStep step,
+    String material,
+    MoveCause? cause,
+  ) {
     final piece = _owned(reason.pieces.first, mine: true);
+    if (cause != null) {
+      return 'Now your opponent can take $piece. You lose about $material.';
+    }
     final moved = reason.square == step.move!.to;
     return moved
         ? 'You moved into an attack: your opponent can take $piece. You lose '
               'about $material.'
         : 'You left $piece undefended, and now your opponent can take it. You '
               'lose about $material.';
+  }
+
+  static String _squares(num count) =>
+      count == 1 ? '1 square' : '$count squares';
+
+  @override
+  String cause(MoveCause cause, {required bool mine}) {
+    final at = 'on ${cause.square?.name}';
+    final attacker = cause.attacker == null
+        ? ''
+        : _owned(cause.attacker!, mine: !mine);
+    String victim() => '${_owned(cause.victim!, mine: mine)} $at';
+    return switch (cause.kind) {
+      CauseKind.ignoredAttack =>
+        mine
+            ? "Your opponent's last move attacked ${victim()}, and you did not "
+                  'respond to it.'
+            : 'Your last move attacked ${victim()}, and they did not respond '
+                  'to it.',
+      CauseKind.oldAttack =>
+        'The danger was there before this move: $attacker was already aiming '
+            'at ${victim()}.',
+      CauseKind.ignoredMate =>
+        '${_capitalize(attacker)} was already threatening mate in one. '
+            '${mine ? 'You did not notice it.' : 'Your opponent did not notice it.'}',
+      CauseKind.ignoredFork =>
+        'The danger was there before this move: $attacker was ready to go to '
+            '${cause.square!.name}.',
+      CauseKind.leftDefence =>
+        'The piece that moved was defending ${victim()}. Without it there is '
+            'not enough protection.',
+      CauseKind.openedLine =>
+        'The piece that moved was blocking a line. Now $attacker attacks '
+            '${victim()}.',
+      CauseKind.steppedIntoAttack =>
+        '${_capitalize(attacker)} controls ${cause.square!.name}. '
+            '${cause.defended ? 'There is a defender, but it is not enough: the trade still favours ${mine ? 'your opponent' : 'you'}.' : 'Nothing defends ${_owned(cause.victim!, mine: mine)} there.'}',
+    };
+  }
+
+  @override
+  String missedFactor(FactorGap gap, {required bool mine}) {
+    final FactorGap(:now, :other) = gap;
+    final who = mine ? 'you' : 'your opponent';
+    return switch (gap.factor) {
+      Factor.center =>
+        'With the better move $who would control $other of the four central '
+            'squares, now it is only $now.',
+      Factor.kingDanger =>
+        "${_squares(now)} around ${mine ? 'your' : "the opponent's"} king are "
+            'under attack; with the better move it would be $other.',
+      Factor.activity =>
+        "With the better move ${mine ? 'your' : "the opponent's"} pieces "
+            'would have ${_squares(other)} to go to, now they have $now.',
+      _ =>
+        'With the better move $who would control ${_squares(other)}, now it '
+            'is $now.',
+    };
+  }
+
+  @override
+  String gainedFactor(FactorGap gap, {required bool mine}) {
+    final FactorGap(:now, :other) = gap;
+    final control = mine ? 'you control' : 'your opponent controls';
+    return switch (gap.factor) {
+      Factor.center =>
+        'Strengthens the centre: $control $now of the four central squares '
+            '(it was $other).',
+      Factor.kingDanger =>
+        "${mine ? 'Your' : "The opponent's"} king is safer: the attacked "
+            'squares around it went from $other to $now.',
+      Factor.activity =>
+        "${mine ? 'Your' : "The opponent's"} pieces are freer: they have "
+            '${_squares(now)} to go to (it was $other).',
+      _ => 'Takes more space: $control ${_squares(now)} (it was $other).',
+    };
+  }
+
+  @override
+  String alternative(
+    Alternative alternative,
+    MoveFacts other, {
+    required bool mine,
+  }) {
+    final result = switch (alternative.mateIn) {
+      final moves? =>
+        '${mine ? 'your opponent' : 'you'} would have mate in $moves',
+      null =>
+        'the result would be worse by about '
+            '${_materialText(alternative.material)}',
+    };
+    return 'After another move, for example "${suggestion(other)}", $result.';
   }
 
   /// `my knight goes to f7`.

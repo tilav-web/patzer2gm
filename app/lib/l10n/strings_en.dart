@@ -609,6 +609,12 @@ class EnStrings implements Strings {
   };
   @override
   String get storageHint => 'Saved analyses and used space';
+  @override
+  String get privacyPolicy => 'Privacy policy';
+  @override
+  String get privacyPolicyHint => 'What happens to your data';
+  @override
+  String linkNotOpened(String link) => 'Could not open the link: $link';
 
   // Xotira va kuchli dvijok
 

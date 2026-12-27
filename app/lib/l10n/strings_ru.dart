@@ -640,6 +640,12 @@ class RuStrings implements Strings {
   };
   @override
   String get storageHint => 'Сохранённые анализы и занятое место';
+  @override
+  String get privacyPolicy => 'Политика конфиденциальности';
+  @override
+  String get privacyPolicyHint => 'Что происходит с вашими данными';
+  @override
+  String linkNotOpened(String link) => 'Не удалось открыть ссылку: $link';
 
   // Xotira va kuchli dvijok
 

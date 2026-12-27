@@ -1,0 +1,31 @@
+Learn chess from your own games. Patzer2GM finds the moments where a game slipped away, explains them in plain words and shows the better move on the board.
+
+Add your Lichess or Chess.com username and your finished games appear. No password and no sign-up: only public games are read.
+
+GAME ANALYSIS
+• The Stockfish engine runs on your own device, free of charge
+• Every mistake is explained in simple language, not just numbers
+• Arrows show the idea of a move and the strongest reply
+• Accuracy, winning chances and key moments of each game
+
+PRACTISE YOUR OWN MISTAKES
+• Serious mistakes become exercises: find the move you missed
+• Solved exercises come back later, so the lesson sticks
+• Work on one kind of mistake at a time
+
+PLAY WITH A COACH
+• The computer warns you before it punishes a mistake
+• Take the move back and think again; the answer appears only when you ask
+• Prepare for a friend: play an opponent that learns their openings and style
+
+KNOW YOUR GAME
+• Statistics show where you lose points: opening, middlegame or endgame
+• Analyse several games in one go
+• Keep favourite games close at hand
+
+GAMES FROM ANYWHERE
+• Add tournament games or games from other sites as PGN
+
+Made for beginners as well as club players. Available in English, Russian and Uzbek, with light and dark themes.
+
+Patzer2GM is an independent app. It is not affiliated with or endorsed by Lichess or Chess.com.

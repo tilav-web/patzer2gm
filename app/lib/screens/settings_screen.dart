@@ -1,7 +1,9 @@
 import 'package:chessground/chessground.dart';
 import 'package:dartchess/dartchess.dart' show Side;
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
+import 'package:flutter/services.dart' show PlatformException;
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../app_services.dart';
 import '../engine_factory.dart';
@@ -15,7 +17,29 @@ import 'storage_screen.dart';
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key, required this.services});
 
+  /// Do'konlar bu havola ilovaning o'zida ham bo'lishini talab qiladi.
+  static final privacyPolicy = Uri.https(
+    'github.com',
+    '/tilav-web/patzer2gm/blob/main/PRIVACY.md',
+  );
+
   final AppServices services;
+
+  /// Brauzerda ochadi. Ochilmasa, havolaning o'zi ko'rsatiladi.
+  Future<void> _openPrivacyPolicy(BuildContext context) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final message = context.strings.linkNotOpened('$privacyPolicy');
+    var opened = false;
+    try {
+      opened = await launchUrl(
+        privacyPolicy,
+        mode: LaunchMode.externalApplication,
+      );
+    } on PlatformException {
+      // Pastda xabar beriladi.
+    }
+    if (!opened) messenger.showSnackBar(SnackBar(content: Text(message)));
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -82,6 +106,16 @@ class SettingsScreen extends StatelessWidget {
                             builder: (_) => StorageScreen(services: services),
                           ),
                         ),
+                      ),
+                    ),
+                    Card(
+                      clipBehavior: Clip.antiAlias,
+                      child: ListTile(
+                        leading: const Icon(Icons.privacy_tip_outlined),
+                        title: Text(strings.privacyPolicy),
+                        subtitle: Text(strings.privacyPolicyHint),
+                        trailing: const Icon(Icons.open_in_new),
+                        onTap: () => _openPrivacyPolicy(context),
                       ),
                     ),
                   ],

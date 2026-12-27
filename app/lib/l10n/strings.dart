@@ -452,6 +452,9 @@ class Strings {
       'Eng chuqur tahlil. Shu payt kompyuter sekinlashishi mumkin.',
   };
   String get storageHint => 'Saqlangan tahlillar va egallangan joy';
+  String get privacyPolicy => 'Maxfiylik siyosati';
+  String get privacyPolicyHint => "Ma'lumotlaringiz bilan nima bo'ladi";
+  String linkNotOpened(String link) => "Havolani ochib bo'lmadi: $link";
 
   // Xotira va kuchli dvijok
 

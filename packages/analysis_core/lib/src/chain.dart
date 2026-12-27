@@ -17,6 +17,7 @@ class LineGain {
     required this.square,
     required this.material,
     this.role,
+    this.isLate = false,
   });
 
   /// Yutadigan tomonning yurishlari, oxirgisi donani oladi. Raqib javobi
@@ -30,6 +31,21 @@ class LineGain {
 
   /// Olingan dona. Almashuvdan kelgan foydada `null`.
   final Role? role;
+
+  /// Dona keyinroq ketadi, yo'li esa uzun: faqat nishon aytiladi.
+  final bool isLate;
+
+  /// Yo'ldagi yurishlarga raqib boshqacha javob bera olardi.
+  bool get isOpen =>
+      material < 3 &&
+      path.isNotEmpty &&
+      path
+          .take(path.length - 1)
+          .any(
+            (step) =>
+                !_takes(step.before, step.move) &&
+                !step.before.playUnchecked(step.move).isCheck,
+          );
 
   /// [step] yutadigan tomonning emas, raqibining javobimi.
   bool isAnswer(StoryMove step) => step.before.turn != path.last.before.turn;
@@ -106,7 +122,10 @@ class Chain {
     };
     LineGain? untold(LineGain? gain) {
       if (gain == null || told) return null;
-      if (main == null || main.move != gain.path.last.move) return gain;
+      // Uzoqdagi yo'qotish aniqroq sabab yonida chalkashtiradi.
+      if (gain.isLate && (main != null || reason?.square != null)) return null;
+      if (main == null || gain.isLate) return gain;
+      if (main.move != gain.path.last.move) return gain;
       return switch (main.idea?.kind) {
         IdeaKind.winsPiece || IdeaKind.goodTrade => null,
         null when gain.path.length == 1 => null,
@@ -188,8 +207,14 @@ Chain findChain({
       ? gain
       : null;
 
-  final loss = only(_gain(full, mover.opposite), mover.opposite, bestLine);
-  final chance = only(_gain(bestLine, mover), mover, full);
+  final loss = only(findGain(full, mover.opposite), mover.opposite, bestLine);
+  // Uzoq yo'l bilan keladigan foydani "boy berildi" deb bo'lmaydi.
+  final gain = findGain(bestLine, mover);
+  // O'ynalgan yurish ham shu donani olgan bo'lsa, u boy berilmagan.
+  final taken = gain?.square == played.to && _takes(previous, played);
+  final chance = gain != null && (gain.isLate || taken)
+      ? null
+      : only(gain, mover, full);
   return Chain(
     loss: loss,
     chance: chance,
@@ -244,26 +269,14 @@ bool _takes(Position position, Move move) =>
         position.board.roleAt(move.from) == Role.pawn &&
             move.from.file != move.to.file);
 
-/// Almashuv tugagan har bir nuqtadagi material o'zgarishi.
-List<(int, int)> _settled(List<StoryMove> line, Side side) {
-  final base = materialBalance(line.first.before, side);
-  return [
-    for (final (i, step) in line.indexed)
-      if (i + 1 < line.length
-          ? !_takes(line[i + 1].before, line[i + 1].move)
-          : !_takes(step.before, step.move))
-        (i, materialBalance(step.before.playUnchecked(step.move), side) - base),
-  ];
-}
-
 int _finalBalance(List<StoryMove> line, Side side) =>
-    line.isEmpty ? 0 : _settled(line, side).lastOrNull?.$2 ?? 0;
+    line.isEmpty ? 0 : settledBalance(line, side).lastOrNull?.$2 ?? 0;
 
 /// [side] ning variantda birinchi marta oladigan va oxirigacha saqlanadigan
 /// foydasi.
-LineGain? _gain(List<StoryMove> line, Side side) {
+LineGain? findGain(List<StoryMove> line, Side side) {
   if (line.isEmpty) return null;
-  final settled = _settled(line, side);
+  final settled = settledBalance(line, side);
   final first = settled.indexWhere((point) => point.$2 >= 1);
   if (first < 0) return null;
   // Keyin qaytarib berilsa, bu foyda emas.
@@ -299,7 +312,16 @@ LineGain? _gain(List<StoryMove> line, Side side) {
     for (var i = 0; i <= last; i++)
       if (line[i].before.turn == side) line[i],
   ];
-  if (own.length > _maxPath) return null;
+  final late = decisive == null || !isHere
+      ? null
+      : LineGain(
+          path: const [],
+          square: target,
+          material: material,
+          role: victim(last),
+          isLate: true,
+        );
+  if (own.length > _maxPath) return late;
   final short = [
     for (final (i, step) in own.indexed)
       if (i == 0 ||
@@ -318,7 +340,7 @@ LineGain? _gain(List<StoryMove> line, Side side) {
             _pays(whole.last.before, whole.last.move)
       ? whole
       : null;
-  if (path == null) return null;
+  if (path == null) return late;
   return LineGain(
     path: path,
     square: (line[last].move as NormalMove).to,

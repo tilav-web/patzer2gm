@@ -295,6 +295,10 @@ class RuCoachStrings extends CoachStrings {
         mine
             ? 'Осторожно: теперь соперник может поставить ${_mateIn(reason.mateIn!)}.'
             : 'Соперник ошибся: теперь вы можете поставить ${_mateIn(reason.mateIn!)}!',
+      ReasonKind.mateMissed
+          when reason.mateIn! > _nearMate && review.winPercent > _stillWon =>
+        'Здесь был долгий, но форсированный мат. Этот ход тоже выигрывает, '
+            'только медленнее.',
       ReasonKind.mateMissed when reason.mateIn! > _nearMate =>
         '${mine ? 'Здесь можно было выиграть' : 'Соперник мог выиграть'}, '
             'продолжая атаку: был долгий, но форсированный мат.',
@@ -302,6 +306,13 @@ class RuCoachStrings extends CoachStrings {
         mine
             ? 'Здесь вы могли поставить ${_mateIn(reason.mateIn!)}.'
             : 'Соперник мог поставить ${_mateIn(reason.mateIn!)}, но не заметил.',
+      ReasonKind.pieceLost when reason.recaptured =>
+        mine
+            ? 'Соперник берёт в ответ на ${reason.square!.name}, и этот '
+                  'размен стоит вам примерно $material.'
+            : 'Соперник ошибся: вы берёте в ответ на '
+                  '${reason.square!.name} и выигрываете в этом размене '
+                  'примерно $material.',
       ReasonKind.pieceLost =>
         mine
             ? _pieceLost(reason, step, material, cause)
@@ -388,6 +399,9 @@ class RuCoachStrings extends CoachStrings {
   /// Bundan uzoq matni boshlovchi ko'ra olmaydi.
   static const _nearMate = 5;
 
+  /// Yutish ehtimoli bundan yuqori bo'lsa, o'yin hali ham yutuq.
+  static const _stillWon = 90.0;
+
   /// ` Ваша пешка на d5 теряется.`
   static String _fallen(MoveReason reason, {required bool mine}) =>
       reason.square == null
@@ -432,6 +446,11 @@ class RuCoachStrings extends CoachStrings {
     final what = gain.role == null
         ? '${mine ? 'вы теряете' : 'соперник теряет'} примерно '
               '${_materialText(gain.material)}'
+        : gain.isLate
+        ? '${_nameAt(gain.role!, gain.square, mine: mine)} '
+              'теряется через несколько ходов, защитить трудно'
+        : gain.isOpen
+        ? 'под угрозой ${_nameAt(gain.role!, gain.square, mine: mine)}'
         : 'теряется ${_nameAt(gain.role!, gain.square, mine: mine)}';
     return '${_capitalize(what)}${_path(gain)}.';
   }
@@ -441,6 +460,10 @@ class RuCoachStrings extends CoachStrings {
     final what = gain.role == null
         ? 'примерно ${_materialText(gain.material)}'
         : '${_ownedObject(gain.role!, mine: !mine)} на ${gain.square.name}';
+    if (gain.role != null && (gain.isLate || gain.isOpen)) {
+      return '${mine ? 'Вы могли' : 'Соперник мог'} взять под прицел '
+          '$what${_path(gain)}.';
+    }
     return '${mine ? 'Вы могли' : 'Соперник мог'} выиграть $what'
         '${_path(gain)}.';
   }
@@ -499,7 +522,8 @@ class RuCoachStrings extends CoachStrings {
       InsightKind.laterChance =>
         '${mine ? 'Был план' : 'У соперника был план'} сильнее: ${later()}',
       InsightKind.wrongRecapture =>
-        'На ${square!.name} лучше было взять ${_with(piece!)}.',
+        'На ${square!.name} лучше было взять ${_with(piece!)}.'
+            '${insight.first == null ? '' : ' Теперь ${_name(insight.behind!)} там уходит в размен: «${suggestMove(insight.first!.before, insight.first!.move)}».'}',
       InsightKind.doubledPawns when piece != null =>
         'Надо было взять ${_with(piece)}. Теперь две пешки стоят на одной '
             'вертикали и не могут защитить друг друга.',
@@ -607,6 +631,58 @@ class RuCoachStrings extends CoachStrings {
       InsightKind.kingForward =>
         'Когда фигур мало, король становится сильной фигурой. Пора было вести '
             'его вперёд: «${suggestMove(insight.at!, insight.move!)}».',
+      InsightKind.pinnedGuard =>
+        'На «${suggestMove(insight.at!, insight.move!)}» трудно ответить '
+            'взятием: ${_nameAt(piece!, square!, mine: mine)} под связкой, '
+            'после хода этой фигурой откроется ${_name(insight.behind!)} за '
+            'ней.',
+      InsightKind.chased =>
+        '${_capitalize(_name(piece!))} на ${square!.name} стоит неудачно: '
+            '«${suggestMove(insight.at!, insight.move!)}»» прогоняет эту фигуру. '
+            'На новый ход ею уходит время.',
+      InsightKind.pressure =>
+        '«${suggestMove(insight.at!, insight.move!)}» берёт под прицел '
+            '${_ownedObject(piece!, mine: !mine)} на ${square!.name}'
+            '${insight.behind == null ? '' : ' вместе с ${_with(insight.behind!)}'}.',
+      InsightKind.pressured =>
+        'Теперь ${mine ? 'соперник может' : 'вы можете'} сыграть '
+            '«${suggestMove(insight.at!, insight.move!)}» и взять под прицел '
+            '${_ownedObject(piece!, mine: mine)} на ${square!.name}'
+            '${insight.behind == null ? '' : ' вместе с ${_with(insight.behind!)}'}.',
+      InsightKind.preparesCentre =>
+        'Лучше было сначала «${suggestMove(insight.first!.before, insight.first!.move)}», '
+            'а потом «${suggestMove(insight.at!, insight.move!)}»: так '
+            'получается сильный центр.',
+      InsightKind.protects =>
+        '«${suggestMove(insight.at!, insight.move!)}» защищает '
+            '${_object(piece!)} на ${square!.name}: туда '
+            '${_feminine(insight.behind!) ? 'нацелена' : 'нацелен'} '
+            '${_ownedName(insight.behind!, mine: !mine)}.',
+      InsightKind.tempoCheck =>
+        'Теперь у ${mine ? 'соперника' : 'вас'} есть шах '
+            '«${suggestMove(insight.at!, insight.move!)}», и король должен на '
+            'него отвечать. После '
+            '«${suggestMove(insight.first!.before, insight.first!.move)}» '
+            'этот шах не работает.',
+      InsightKind.bishopShut =>
+        '«${suggestMove(insight.at!, insight.move!)}» закрывает линию '
+            '${_ownedObject(Role.bishop, mine: mine)} на ${square!.name}: он '
+            'держит гораздо меньше полей.',
+      InsightKind.bishopTaken =>
+        'Теперь ${mine ? 'соперник может' : 'вы можете'} отдать коня за '
+            '${_ownedObject(Role.bishop, mine: mine)} на ${square!.name} и '
+            'сохранить обоих слонов. Вместе два слона держат много полей.',
+      InsightKind.betterPlan =>
+        '${mine ? 'Был ход полезнее.' : 'У соперника был ход полезнее.'} '
+            '${moveWithIdea(insight, byMe: mine)}',
+      InsightKind.lostPawnEnding =>
+        'После ближайшего размена остаются только короли и пешки, и такое '
+            'окончание выигрывает ${mine ? 'соперник' : 'ваша сторона'}. '
+            'Лучше было не менять фигуры.',
+      InsightKind.mateWasNear =>
+        'Угроза мата была и до этого хода: она начинается с '
+            '«${suggestMove(insight.at!, insight.move!)}». '
+            '${mine ? 'Вы её не остановили' : 'Соперник её не остановил'}.',
     };
   }
 
@@ -958,7 +1034,8 @@ class RuCoachStrings extends CoachStrings {
         final names = byMe
             ? '${targets.map(_object).join(' и ')} соперника'
             : targets.map(target).join(' и ');
-        return 'Вилка: нападает сразу на $names.$_hardToSave';
+        return 'Вилка: нападает сразу на $names.'
+            '${idea.escapable ? '' : _hardToSave}';
       }(),
       IdeaKind.promotion => 'Пешка превращается в ${_object(idea.piece!)}.',
       IdeaKind.winsPiece => 'Берёт даром ${target(targets.first)}.',

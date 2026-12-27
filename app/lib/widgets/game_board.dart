@@ -255,6 +255,10 @@ class GameBoard extends StatelessWidget {
             InsightKind.wrongRecapture ||
             InsightKind.missedQueenTrade ||
             InsightKind.missedRookTrade ||
+            InsightKind.pressure ||
+            InsightKind.preparesCentre ||
+            InsightKind.protects ||
+            InsightKind.betterPlan ||
             InsightKind.doubledPawns => betterMoveColor,
             _ => dangerColor,
           },

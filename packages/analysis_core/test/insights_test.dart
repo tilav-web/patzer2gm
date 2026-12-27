@@ -259,7 +259,9 @@ void main() {
         best: (-490, 'g3g2 g6g5 f4f5 e6f4 g2f2 e3h3 c4c5 c8d7 c5b5'),
         reply: (-690, 'c8d7 c4a4 d7d6 a4a6 d6d5 a6a7 e6f4 g4g5 f4e6'),
       );
-      expect(guarded.chain.loss, isNull);
+      // Yo'li aytilmaydi, faqat nishon.
+      expect(guarded.chain.loss!.isLate, isTrue);
+      expect(guarded.chain.loss!.path, isEmpty);
     });
 
     test("raqib javobisiz tushunarsiz yo'lda javob ham ko'rsatiladi", () {

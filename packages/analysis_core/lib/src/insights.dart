@@ -7,6 +7,8 @@ import 'mistake_stats.dart' show GamePhase;
 import 'move_ideas.dart';
 import 'move_review.dart';
 
+part 'insight_extras.dart';
+
 /// Xatoning odam ustoz aytadigan sababi.
 enum InsightKind {
   /// Raqibning tahdidi yurishdan oldin ham bor edi, eng yaxshi yurish uni
@@ -117,6 +119,44 @@ enum InsightKind {
 
   /// O'yin oxirida shohni oldinga yurgizish kerak edi.
   kingForward,
+
+  /// Olingan donani qaytarib olib bo'lmaydi: himoyachi bog'langan.
+  pinnedGuard,
+
+  // Quyidagilar boshqa sabab topilmagandagina aytiladi.
+
+  /// Yurgan dona yangi joyidan haydaladi, vaqt yo'qoladi.
+  chased,
+
+  /// Eng yaxshi yurish raqib donasini nishonga olardi.
+  pressure,
+
+  /// Raqib javobi donani nishonga oladi.
+  pressured,
+
+  /// Eng yaxshi yurish markazga piyoda chiqarishni tayyorlardi.
+  preparesCentre,
+
+  /// Eng yaxshi yurish hujum ostidagi donani himoya qilardi.
+  protects,
+
+  /// Raqib kisht berib vaqt yutadi, eng yaxshi yurishda bu kisht yo'q edi.
+  tempoCheck,
+
+  /// Raqib piyodasi filning yo'lini to'sadi.
+  bishopShut,
+
+  /// Raqib otini filga almashtirib, ikkala filini saqlaydi.
+  bishopTaken,
+
+  /// Eng yaxshi yurishning sokin, lekin aniq foydasi.
+  betterPlan,
+
+  /// Mat tahdidi yurishdan oldin ham bor edi.
+  mateWasNear,
+
+  /// Oxirgi donalar almashib, yutqazilgan piyoda endshpili qoladi.
+  lostPawnEnding,
 }
 
 class Insight {
@@ -200,14 +240,65 @@ List<Insight> findInsights({
   final played = previous.normalizeMove(steps[ply].move!);
   final best = review.bestMove;
   if (played is! NormalMove || best is! NormalMove) return const [];
-  return _InsightFinder(
+  final finder = _InsightFinder(
     steps: steps,
     ply: ply,
     played: played,
     best: best,
     before: before,
     after: after,
-  ).find(review, hasCause: hasCause).take(_maxInsights).toList();
+  );
+  final found = finder
+      .find(review, hasCause: hasCause)
+      .take(_maxInsights)
+      .toList();
+  final open =
+      found.isEmpty ||
+      found.length == 1 && found.single.kind == InsightKind.wrongRecapture;
+  return [
+    ...found,
+    if (open && !hasCause)
+      ...finder.extras(review).take(_maxInsights - found.length),
+  ];
+}
+
+/// [pv] tasdiqlamagan "tekin oldi" va "foydali almashuv" g'oyalarisiz.
+List<MoveIdea> supportedIdeas(
+  List<MoveIdea> ideas,
+  Position start,
+  List<String> pv,
+) {
+  final line = followLine(start, pv);
+  return [
+    for (final idea in ideas)
+      if (_supported(idea, line)) idea,
+  ];
+}
+
+/// Olingan dona variantda darhol qaytarib berilmaydimi.
+bool _supported(MoveIdea idea, List<StoryMove> line) {
+  if (idea.kind != IdeaKind.winsPiece && idea.kind != IdeaKind.goodTrade ||
+      line.length < 4) {
+    return true;
+  }
+  final settled = settledBalance(line, line.first.before.turn);
+  return settled.isEmpty || settled.first.$2 >= 1;
+}
+
+/// Almashuv tugagan har bir nuqtadagi material o'zgarishi.
+List<(int, int)> settledBalance(List<StoryMove> line, Side side) {
+  bool takes(StoryMove step) =>
+      step.before.board.sideAt(step.move.to) == step.before.turn.opposite ||
+      step.move is NormalMove &&
+          step.before.board.roleAt((step.move as NormalMove).from) ==
+              Role.pawn &&
+          (step.move as NormalMove).from.file != step.move.to.file;
+  final base = materialBalance(line.first.before, side);
+  return [
+    for (final (i, step) in line.indexed)
+      if (!takes(i + 1 < line.length ? line[i + 1] : step))
+        (i, materialBalance(step.before.playUnchecked(step.move), side) - base),
+  ];
 }
 
 /// Dvijok varianti: har bir yurish va undan oldingi pozitsiya.
@@ -298,6 +389,7 @@ class _InsightFinder {
     final hits = hit != null && _isBig(hit.idea!);
     if (hits) yield hit;
     if (pinned != null) yield pinned;
+    if (_pinnedGuard() case final guard?) yield guard;
     if (hit != null && !hits && !_isMinor(hit.idea!)) yield hit;
     // Oddiy javob uchun "qo'riqlanmay qoldi" deyish ortiqcha vahima.
     final sharp =
@@ -324,6 +416,7 @@ class _InsightFinder {
         yield later;
       }
     }
+    if (_lostPawnEnding(review) case final ending?) yield ending;
     if (_leftToTrade() case final left?) yield left;
     if (_kingDragged() case final dragged?) yield dragged;
     if (hit == null) {
@@ -405,7 +498,7 @@ class _InsightFinder {
       reply,
       recaptures: _wasCapture && reply.to == played.to,
     ).where(_isHit).firstOrNull;
-    if (idea == null) return null;
+    if (idea == null || !_supported(idea, replies)) return null;
     if (idea.kind == IdeaKind.winsPiece || idea.kind == IdeaKind.goodTrade) {
       // Javobda katta qismi qaytarib olinsa, bu yutuq emas, almashuv.
       final lost = current.board.roleAt(reply.to);
@@ -580,7 +673,7 @@ class _InsightFinder {
       best,
       recaptures: _retakes(last, best),
     ).where(_isHit).firstOrNull;
-    if (idea == null) return null;
+    if (idea == null || !_supported(idea, bestLine)) return null;
     final same = findIdeas(
       previous,
       played,
@@ -607,7 +700,7 @@ class _InsightFinder {
       move,
       recaptures: _retakes(line[1], move),
     ).where(_isDecisive).firstOrNull;
-    if (idea == null) return null;
+    if (idea == null || !_supported(idea, line.sublist(2))) return null;
     // Raqib donani o'zi shu katakka qo'ygan bo'lsa, bu reja emas edi.
     if (_captures(third.before, move) &&
         start.board.pieceAt(move.to) != third.before.board.pieceAt(move.to)) {
@@ -642,11 +735,18 @@ class _InsightFinder {
     final doubled =
         wrong == Role.pawn && _doubled(current) > _doubled(previous);
     if (right == wrong && !doubled) return null;
+    // Noto'g'ri olgan dona shu yerda almashib ketadi.
+    final traded =
+        wrong != Role.pawn &&
+        replies.isNotEmpty &&
+        replies.first.move.to == played.to;
     return Insight(
       doubled ? InsightKind.doubledPawns : InsightKind.wrongRecapture,
       at: previous,
       move: best,
       piece: right,
+      behind: wrong,
+      first: traded ? replies.first : null,
       square: played.to,
       squares: [played.to],
       arrows: [(best.from, best.to)],
@@ -778,6 +878,12 @@ class _InsightFinder {
             ) ==
             Role.king;
     if (!drives(replies, 0) || drives(bestLine, 1)) return null;
+    // Kishtni to'sib yoki kisht berganni olib bo'lsa, shoh majbur emas.
+    final forced = replies[1].before.legalMoves.entries.every(
+      (e) =>
+          e.value.isEmpty || replies[1].before.board.roleAt(e.key) == Role.king,
+    );
+    if (!forced) return null;
     final (:before, :move) = replies.first;
     if (move is! NormalMove) return null;
     return Insight(
@@ -1177,6 +1283,8 @@ class _InsightFinder {
     final role = current.board.roleAt(best.from);
     final taker = current.board.roleAt(reply.from)!;
     if (role == null || role == Role.pawn || role == Role.king) return null;
+    // Qaytarib olib bo'lmasa, bu almashuv emas.
+    if (exchangeGain(current, best.from) >= pieceValue(role)) return null;
     if (taker == Role.pawn || taker == Role.king) return null;
     return Insight(
       InsightKind.leftToTrade,

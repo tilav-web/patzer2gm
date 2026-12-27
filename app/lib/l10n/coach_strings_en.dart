@@ -264,6 +264,10 @@ class EnCoachStrings extends CoachStrings {
         mine
             ? 'Careful: now your opponent has mate in ${reason.mateIn}.'
             : 'Your opponent went wrong: now you have mate in ${reason.mateIn}!',
+      ReasonKind.mateMissed
+          when reason.mateIn! > _nearMate && review.winPercent > _stillWon =>
+        'There was a long but forced mate here. This move still wins, only '
+            'more slowly.',
       ReasonKind.mateMissed when reason.mateIn! > _nearMate =>
         '${mine ? 'You could have won' : 'Your opponent could have won'} by '
             'keeping up the attack: there was a long but forced mate.',
@@ -271,6 +275,13 @@ class EnCoachStrings extends CoachStrings {
         mine
             ? 'You had mate in ${reason.mateIn} here.'
             : 'Your opponent had mate in ${reason.mateIn} but missed it.',
+      ReasonKind.pieceLost when reason.recaptured =>
+        mine
+            ? 'Your opponent takes back on ${reason.square!.name}, and this '
+                  'exchange costs you about $material.'
+            : 'Your opponent went wrong: you take back on '
+                  '${reason.square!.name}, and this exchange wins you about '
+                  '$material.',
       ReasonKind.pieceLost =>
         mine
             ? _pieceLost(reason, step, material, cause)
@@ -358,6 +369,9 @@ class EnCoachStrings extends CoachStrings {
   /// Bundan uzoq matni boshlovchi ko'ra olmaydi.
   static const _nearMate = 5;
 
+  /// Yutish ehtimoli bundan yuqori bo'lsa, o'yin hali ham yutuq.
+  static const _stillWon = 90.0;
+
   /// ` Your pawn on d5 falls.`
   static String _fallen(MoveReason reason, {required bool mine}) =>
       reason.square == null
@@ -391,7 +405,12 @@ class EnCoachStrings extends CoachStrings {
     final what = gain.role == null
         ? '${mine ? 'you lose' : 'your opponent loses'} about '
               '${_materialText(gain.material)}'
-        : '${_owned(gain.role!, mine: mine)} on ${gain.square.name} is lost';
+        : '${_owned(gain.role!, mine: mine)} on ${gain.square.name} '
+              '${gain.isLate
+                  ? 'becomes hard to hold and falls in a few moves'
+                  : gain.isOpen
+                  ? 'is in danger'
+                  : 'is lost'}';
     return '${_capitalize(what)}${_path(gain)}.';
   }
 
@@ -400,6 +419,10 @@ class EnCoachStrings extends CoachStrings {
     final what = gain.role == null
         ? 'about ${_materialText(gain.material)}'
         : '${_owned(gain.role!, mine: !mine)} on ${gain.square.name}';
+    if (gain.role != null && (gain.isLate || gain.isOpen)) {
+      return '${mine ? 'You' : 'Your opponent'} could have gone after '
+          '$what${_path(gain)}.';
+    }
     return '${mine ? 'You' : 'Your opponent'} could have won $what'
         '${_path(gain)}.';
   }
@@ -457,7 +480,8 @@ class EnCoachStrings extends CoachStrings {
         '${mine ? 'There was' : 'Your opponent had'} a stronger plan: '
             '${later()}',
       InsightKind.wrongRecapture =>
-        'It was better to take on ${square!.name} with the ${_name(piece!)}.',
+        'It was better to take on ${square!.name} with the ${_name(piece!)}.'
+            '${insight.first == null ? '' : ' Now the ${_name(insight.behind!)} gets traded off there: "${suggestMove(insight.first!.before, insight.first!.move)}".'}',
       InsightKind.doubledPawns when piece != null =>
         'It was right to take with the ${_name(piece)}. Now two pawns stand '
             'on one file and cannot protect each other.',
@@ -565,6 +589,50 @@ class EnCoachStrings extends CoachStrings {
       InsightKind.kingForward =>
         'With few pieces left the king becomes a strong piece. It was time to '
             'move it forward: "${suggestMove(insight.at!, insight.move!)}".',
+      InsightKind.pinnedGuard =>
+        '"${suggestMove(insight.at!, insight.move!)}" cannot simply be answered by taking back: $whose '
+            '${_name(piece!)} on ${square!.name} is pinned, and the '
+            '${_name(insight.behind!)} behind it would be exposed.',
+      InsightKind.chased =>
+        'The ${_name(piece!)} does not stand well on ${square!.name}: it can '
+            'be driven away by "${suggestMove(insight.at!, insight.move!)}". Moving it again costs time.',
+      InsightKind.pressure =>
+        '"${suggestMove(insight.at!, insight.move!)}" would have put pressure on '
+            '${_owned(piece!, mine: !mine)} on ${square!.name}'
+            '${insight.behind == null ? '' : ', together with the ${_name(insight.behind!)}'}.',
+      InsightKind.pressured =>
+        'Now ${mine ? 'your opponent' : 'you'} can play '
+            '"${suggestMove(insight.at!, insight.move!)}" and put pressure on '
+            '${_owned(piece!, mine: mine)} on ${square!.name}'
+            '${insight.behind == null ? '' : ', together with the ${_name(insight.behind!)}'}.',
+      InsightKind.preparesCentre =>
+        'It was better to play "${suggestMove(insight.first!.before, insight.first!.move)}" first and then '
+            '"${suggestMove(insight.at!, insight.move!)}": that builds a strong centre.',
+      InsightKind.protects =>
+        '"${suggestMove(insight.at!, insight.move!)}" would have protected the ${_name(piece!)} on '
+            '${square!.name}: ${_owned(insight.behind!, mine: !mine)} is '
+            'aiming at it.',
+      InsightKind.tempoCheck =>
+        'Now ${mine ? 'your opponent has' : 'you have'} the check '
+            '"${suggestMove(insight.at!, insight.move!)}", and the king has to respond. After '
+            '"${suggestMove(insight.first!.before, insight.first!.move)}" that check would not work.',
+      InsightKind.bishopShut =>
+        '"${suggestMove(insight.at!, insight.move!)}" shuts the line of $whose bishop on '
+            '${square!.name}: it controls far fewer squares.',
+      InsightKind.bishopTaken =>
+        'Now ${mine ? 'your opponent' : 'you'} can trade a knight for $whose '
+            'bishop on ${square!.name} and keep both bishops. Two bishops '
+            'control many squares together.',
+      InsightKind.betterPlan =>
+        '${mine ? 'There was a more useful move.' : 'Your opponent had a more useful move.'} '
+            '${moveWithIdea(insight, byMe: mine)}',
+      InsightKind.lostPawnEnding =>
+        'After the coming trade only kings and pawns are left, and that '
+            'endgame is winning for ${mine ? 'your opponent' : 'you'}. It was '
+            'better to keep the pieces on the board.',
+      InsightKind.mateWasNear =>
+        'The mate threat was there before this move: it starts with '
+            '"${suggestMove(insight.at!, insight.move!)}". ${mine ? 'You' : 'Your opponent'} did not stop it.',
     };
   }
 
@@ -880,7 +948,8 @@ class EnCoachStrings extends CoachStrings {
         [owned(roles.first), ...roles.skip(1).map(_name)].join(' and ');
     return switch (idea.kind) {
       IdeaKind.fork =>
-        'Fork: attacks ${all(target, targets)} at once.$_hardToSave',
+        'Fork: attacks ${all(target, targets)} at once.'
+            '${idea.escapable ? '' : _hardToSave}',
       IdeaKind.promotion => 'The pawn becomes a ${_name(idea.piece!)}.',
       IdeaKind.winsPiece => 'Takes ${target(targets.first)} for free.',
       IdeaKind.goodTrade =>

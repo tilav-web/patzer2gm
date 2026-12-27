@@ -247,7 +247,8 @@ MoveCause? _cause(
           victim: victim,
           square: square,
           attacker: attacker,
-          defended: current.board.attacksTo(square, mover).isNotEmpty,
+          // Bog'langan himoyachi himoya emas.
+          defended: exchangeGain(current, square) < pieceValue(victim),
         );
       }
       MoveCause because(CauseKind kind) =>

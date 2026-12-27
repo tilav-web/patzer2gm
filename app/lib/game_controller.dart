@@ -298,7 +298,7 @@ class GameController extends ChangeNotifier {
   List<MoveIdea> get betterIdeas => switch (review?.bestMove) {
     // O'ynalgan yurish ham bergan foyda farqni tushuntirmaydi.
     final best? when review!.showsBetterMove => [
-      for (final idea in _ideasOf(_ply - 1, best))
+      for (final idea in _supported(_ply - 1, best))
         if (_ideasOf(_ply - 1, step.move!).every((i) => i.kind != idea.kind))
           idea,
     ],
@@ -318,7 +318,7 @@ class GameController extends ChangeNotifier {
       _ => false,
     };
     if (reply == null || !saysMore) return const [];
-    return _ideasOf(_ply, reply)
+    return _supported(_ply, reply)
         .where(
           (idea) => switch (idea.kind) {
             IdeaKind.recapture ||
@@ -356,6 +356,14 @@ class GameController extends ChangeNotifier {
             : idea,
     ];
   }
+
+  /// Dvijok varianti tasdiqlagan maqsadlar: keyin qaytarib beriladigan dona
+  /// "tekin" deyilmaydi.
+  List<MoveIdea> _supported(int base, Move move) => supportedIdeas(
+    _ideasOf(base, move),
+    steps[base].position,
+    _analysis?.lines[base]?.firstOrNull?.pv ?? const [],
+  );
 
   bool get hasIdeaArrows => ideas.any((i) => i.arrows.isNotEmpty);
 

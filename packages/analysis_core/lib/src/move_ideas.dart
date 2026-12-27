@@ -103,6 +103,7 @@ class MoveIdea {
     this.threat,
     this.squares,
     this.arrows = const [],
+    this.escapable = false,
   });
 
   final IdeaKind kind;
@@ -121,6 +122,9 @@ class MoveIdea {
 
   /// [IdeaKind.activity]: yurishdan oldin va keyin nazoratdagi kataklar soni.
   final (int, int)? squares;
+
+  /// [IdeaKind.fork]: bitta yurish hamma nishonni qutqaradi.
+  final bool escapable;
 
   /// Doskada g'oyani ko'rsatadigan chiziqlar.
   final List<(Square, Square)> arrows;
@@ -265,8 +269,28 @@ class _IdeaFinder {
         piece: board.roleAt(to),
         targets: [for (final s in shown) board.roleAt(s)!],
         arrows: [for (final s in shown) (to, s)],
+        escapable: fork && _allSaved(strong),
       ),
     ];
+  }
+
+  /// Raqibning bitta yurishi vilkadagi hamma donani qutqaradimi.
+  bool _allSaved(List<Square> targets) {
+    for (final MapEntry(key: from, value: squares)
+        in after.legalMoves.entries) {
+      for (final square in squares.squares) {
+        final reply = NormalMove(from: from, to: square);
+        final next = after.playUnchecked(reply);
+        final gained = materialGain(after, reply);
+        final left = [
+          for (final target in targets)
+            if (after.board.roleAt(target) != Role.king)
+              target == from ? square : target,
+        ];
+        if (left.every((s) => exchangeGain(next, s) <= gained)) return true;
+      }
+    }
+    return false;
   }
 
   /// Raqib yurgan donani teng almashib yuborsa, hujum hech narsa yutmaydi.
@@ -292,8 +316,23 @@ class _IdeaFinder {
         before.board.roleAt(to) ??
         (role == Role.pawn && move.from.file != to.file ? Role.pawn : null);
     if (victim == null || recaptures) return null;
-    final gain = pieceValue(victim) - exchangeGain(after, to);
+    var gain = pieceValue(victim) - exchangeGain(after, to);
     if (gain < 1) return null;
+    // Raqib javoban boshqa joyda ola olsa, bu tekin emas.
+    var lost = 0;
+    Role? taken;
+    for (final square in after.board.bySide(mover).squares) {
+      final value = square == to ? 0 : exchangeGain(after, square);
+      if (value <= lost) continue;
+      lost = value;
+      taken = after.board.roleAt(square);
+    }
+    if (lost >= gain) {
+      return taken != null && pieceValue(taken) == pieceValue(victim)
+          ? MoveIdea(IdeaKind.trade, piece: taken, targets: [victim])
+          : null;
+    }
+    if (lost > 1) gain -= lost;
     final free = gain == pieceValue(victim);
     return MoveIdea(
       free ? IdeaKind.winsPiece : IdeaKind.goodTrade,
@@ -673,6 +712,7 @@ class _IdeaFinder {
 
   /// Oxirgi qatorda o'z piyodalari orqasida qamalgan shohga yo'l ochildimi.
   bool _givesLuft(Board board) {
+    if (after.isCheck) return false;
     final king = board.kingOf(mover)!;
     if (_rankFor(mover, king) != 1 || king.file > 2 && king.file < 5) {
       return false;

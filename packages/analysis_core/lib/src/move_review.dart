@@ -2,9 +2,11 @@ import 'dart:math' as math;
 
 import 'package:dartchess/dartchess.dart';
 
+import 'chain.dart';
 import 'engine.dart';
 import 'evaluation.dart';
 import 'game_replay.dart';
+import 'insights.dart';
 import 'material.dart';
 
 /// Yurish bahosi.
@@ -79,6 +81,7 @@ class MoveReason {
     this.pieces = const [],
     this.square,
     this.available,
+    this.recaptured = false,
   });
 
   final ReasonKind kind;
@@ -97,6 +100,9 @@ class MoveReason {
   /// [ReasonKind.materialMissed]: eng yaxshi yurish beradigan material. O'yinda
   /// ham biror narsa yutilgan bo'lsa `null`, unda farq [material] da.
   final int? available;
+
+  /// [ReasonKind.pieceLost]: yurish dona olgan, raqib uni qaytarib oladi.
+  final bool recaptured;
 
   /// Dona himoyalangan edi, lekin almashuv baribir zarar.
   bool get isDefended => material < pieceValue(pieces.first);
@@ -318,7 +324,29 @@ MoveReason _explainError({
     mover,
   );
   if (real && playedOutcome <= -1 && playedOutcome < bestOutcome) {
-    return _threat(current, after.pv, mover, material: -playedOutcome);
+    // Yaqinda ketgan bitta piyoda katta yo'qotishni kam ko'rsatadi, variant
+    // oxiri esa ba'zan oshirib yuboradi: bahoga ham qaraladi.
+    final whole = gained + lineOutcome(current.position, after.pv, mover);
+    final gap = switch ((before.score.cp, after.score.cp)) {
+      (final a?, final b?) => ((a - b).abs() / 100).round(),
+      _ => null,
+    };
+    final shown = gap != null && gap > 3 && whole <= -3
+        ? math.max(-whole, -playedOutcome)
+        : -playedOutcome;
+    final reply = after.pv.isEmpty ? null : Move.parse(after.pv.first);
+    final now = reply == null
+        ? 0
+        : exchangeGain(current.position, reply.to) - gained;
+    return _threat(
+      current,
+      after.pv,
+      mover,
+      material: gap == null
+          ? shown
+          : math.max(now, math.min(shown, math.max(1, gap))),
+      recaptured: gained > 0 && reply?.to == played.to,
+    );
   }
   // "Bir piyoda yutsa bo'lardi" besh piyodalik yo'qotishni tushuntirmaydi.
   final missed = bestOutcome - playedOutcome;
@@ -326,7 +354,13 @@ MoveReason _explainError({
     (final a?, final b?) => missed > 1 || (a - b).abs() <= 350,
     _ => true,
   };
-  if (real && explains && bestOutcome >= 1 && missed > 0) {
+  // Yo'lini ko'rsatib bo'lmaydigan mayda foyda "imkoniyat" emas. O'ynalgan
+  // yurish shu donani olgan bo'lsa ham.
+  final route = findGain(followLine(position, before.pv), mover);
+  final shown = route == null || route.isLate
+      ? bestOutcome >= 3
+      : route.square != played.to || gained <= 0;
+  if (real && explains && shown && bestOutcome >= 1 && missed > 0) {
     return MoveReason(
       ReasonKind.materialMissed,
       material: missed,
@@ -421,6 +455,7 @@ MoveReason _threat(
   List<String> pv,
   Side mover, {
   required int material,
+  required bool recaptured,
 }) {
   final position = current.position;
   final reply = pv.isEmpty ? null : Move.parse(pv.first);
@@ -435,6 +470,7 @@ MoveReason _threat(
         material: material,
         pieces: [victim.role],
         square: reply.to,
+        recaptured: recaptured,
       );
     }
     final next = position.playUnchecked(reply);

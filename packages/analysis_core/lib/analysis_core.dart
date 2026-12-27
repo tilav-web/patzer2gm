@@ -1,4 +1,4 @@
-export 'src/chain.dart' hide findChain;
+export 'src/chain.dart' hide findChain, findGain;
 export 'src/chess_com_client.dart' show ChessComClient, parseChessComGame;
 export 'src/chess_game.dart';
 export 'src/chess_profile.dart';
@@ -10,7 +10,7 @@ export 'src/game_analyzer.dart';
 export 'src/game_filter.dart';
 export 'src/game_replay.dart';
 export 'src/game_summary.dart';
-export 'src/insights.dart' show Insight, InsightKind, StoryMove;
+export 'src/insights.dart' show Insight, InsightKind, StoryMove, supportedIdeas;
 export 'src/lichess_client.dart';
 export 'src/mistake_stats.dart';
 export 'src/move_ideas.dart';

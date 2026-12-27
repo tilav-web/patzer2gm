@@ -1586,6 +1586,35 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  // Sinovlar odatda Android sifatida ishlaydi: tegish barmoq bilan.
+  testWidgets("maydon tashqarisiga tegilsa, klaviatura yopiladi", (
+    tester,
+  ) async {
+    await _openGames(tester, _FakeLichess());
+    // Fokus olgan maydon ko'rinadigan joyga surilib bo'lsin.
+    Future<void> settle() async {
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    await tester.ensureVisible(find.byType(TextField));
+    await tester.tap(find.byType(TextField));
+    await settle();
+    expect(tester.testTextInput.isVisible, isTrue);
+
+    // Maydonning o'ziga qayta tegish yopmaydi.
+    await tester.tap(find.byType(TextField));
+    await settle();
+    expect(tester.testTextInput.isVisible, isTrue);
+
+    final field = tester.getRect(find.byType(TextField));
+    await tester.tapAt(field.bottomLeft + const Offset(4, 12));
+    await settle();
+    expect(tester.testTextInput.isVisible, isFalse);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets("pastga tortib yangi o'yinlar yuklanadi", (tester) async {
     final lichess = _FakeLichess(count: 1000);
     await _openGames(tester, lichess);

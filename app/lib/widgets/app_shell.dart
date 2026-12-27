@@ -62,7 +62,20 @@ class _AppShellState extends State<AppShell> {
             includeRepeats: false,
           ): _goBack,
         },
-        child: child!,
+        child: Actions(
+          actions: {
+            // Telefonda Flutter klaviaturani o'zi yopmaydi: matn maydonidan
+            // tashqariga tegilsa, biz yopamiz.
+            EditableTextTapOutsideIntent:
+                CallbackAction<EditableTextTapOutsideIntent>(
+                  onInvoke: (intent) {
+                    intent.focusNode.unfocus();
+                    return null;
+                  },
+                ),
+          },
+          child: child!,
+        ),
       ),
     ),
     theme: buildTheme(Brightness.light, board: settings.board),

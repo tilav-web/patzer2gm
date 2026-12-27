@@ -1,0 +1,52 @@
+# iPhone versiyasini yig'ib, TestFlight'ga yuklaydi. Faqat qo'lda ishga tushadi:
+# GitHub'da Actions → TestFlight → Run workflow.
+name: TestFlight
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: testflight
+
+env:
+  FLUTTER_VERSION: 3.50.4
+
+jobs:
+  upload:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+      - name: Yig'ish (imzosiz)
+        working-directory: app
+        # Build raqami har safar oshib boradi: App Store Connect takrorini
+        # qabul qilmaydi.
+        run: |
+          xcodebuild -version
+          flutter build ipa --release --no-codesign \
+            --build-name=1.0 --build-number=${{ github.run_number }}
+      - name: Imzolash va yuklash
+        working-directory: app
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        # Sertifikat Apple'da saqlanadi, xcodebuild uni API kaliti bilan ishlatadi.
+        run: |
+          key="$RUNNER_TEMP/AuthKey.p8"
+          trap 'rm -f "$key"' EXIT
+          (umask 077 && printf '%s\n' "$ASC_KEY_P8" > "$key")
+          xcodebuild -exportArchive \
+            -archivePath build/ios/archive/Runner.xcarchive \
+            -exportOptionsPlist ios/ExportOptions.plist \
+            -exportPath build/ios/export \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$key" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID"

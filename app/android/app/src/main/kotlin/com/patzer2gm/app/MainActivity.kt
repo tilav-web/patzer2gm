@@ -9,9 +9,28 @@ import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
+    private var background: BackgroundChannel? = null
+
+    override fun onStart() {
+        super.onStart()
+        background?.onVisible(true)
+    }
+
+    override fun onStop() {
+        super.onStop()
+        background?.onVisible(false)
+    }
+
+    override fun onDestroy() {
+        background?.close()
+        background = null
+        super.onDestroy()
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         VideoChannel(this, flutterEngine.dartExecutor.binaryMessenger)
+        background = BackgroundChannel(this, flutterEngine.dartExecutor.binaryMessenger)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "patzer2gm/device")
             .setMethodCallHandler { call, result ->
                 when (call.method) {

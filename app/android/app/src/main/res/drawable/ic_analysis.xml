@@ -1,0 +1,19 @@
+<!-- Bildirishnoma belgisi: logodagi piyoda va undov, bir rangda. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="400"
+    android:viewportHeight="400">
+    <group android:translateX="-56" android:translateY="-56">
+        <group android:translateX="181" android:translateY="424" android:scaleX="1.52" android:scaleY="1.52">
+            <path android:fillColor="#FFFFFF" android:pathData="M-42,-160a42,42 0,1 1,84 0a42,42 0,1 1,-84 0Z" />
+            <path android:fillColor="#FFFFFF" android:pathData="M-34.5,-124H34.5a9.5,9.5 0,0 1,0 19H-34.5a9.5,9.5 0,0 1,0 -19Z" />
+            <path android:fillColor="#FFFFFF" android:pathData="M-23,-108C-23,-70 -38,-52 -58,-30H58C38,-52 23,-70 23,-108Z" />
+            <path android:fillColor="#FFFFFF" android:pathData="M-62,-36H62a12,12 0,0 1,12 12V-12a12,12 0,0 1,-12 12H-62a12,12 0,0 1,-12 -12V-24a12,12 0,0 1,12 -12Z" />
+        </group>
+        <group android:translateX="41" android:translateY="-2">
+            <path android:fillColor="#FFFFFF" android:pathData="M298,104Q296,90 312,90H384Q400,90 398,104L376,282Q374,296 360,296H336Q322,296 320,282Z" />
+            <path android:fillColor="#FFFFFF" android:pathData="M294,372a54,54 0,1 1,108 0a54,54 0,1 1,-108 0Z" />
+        </group>
+    </group>
+</vector>

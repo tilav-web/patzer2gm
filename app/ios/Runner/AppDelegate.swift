@@ -8,6 +8,7 @@ import UIKit
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
     UIDevice.current.isBatteryMonitoringEnabled = true
+    BackgroundChannel.shared.register()
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
 
@@ -27,6 +28,7 @@ import UIKit
         result(FlutterMethodNotImplemented)
       }
     }
+    BackgroundChannel.shared.attach(engineBridge.applicationRegistrar.messenger())
   }
 
   private static func deviceStatus() -> [String: Any] {

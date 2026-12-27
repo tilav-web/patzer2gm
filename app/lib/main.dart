@@ -25,22 +25,20 @@ Future<void> main() async {
     deviceLanguage: AppLanguage.of(PlatformDispatcher.instance.locale),
   );
   await Future.wait([store.loadProfiles(), settings.load()]);
-  runApp(
-    Patzer2GmApp(
-      services: AppServices(
-        clients: [LichessClient(), ChessComClient()],
-        engineFactory: ({netPath, gentle = false}) => createEngine(
-          netPath: netPath,
-          gentle: gentle,
-          power: settings.enginePower,
-        ),
-        store: store,
-        strongNet: await StrongNet.open(),
-        readDevice: readDeviceStatus,
-        settings: settings,
-      ),
+  final services = AppServices(
+    clients: [LichessClient(), ChessComClient()],
+    engineFactory: ({netPath, gentle = false}) => createEngine(
+      netPath: netPath,
+      gentle: gentle,
+      power: settings.enginePower,
     ),
+    store: store,
+    strongNet: await StrongNet.open(),
+    readDevice: readDeviceStatus,
+    settings: settings,
   );
+  await services.background.load();
+  runApp(Patzer2GmApp(services: services));
 }
 
 class Patzer2GmApp extends StatelessWidget {

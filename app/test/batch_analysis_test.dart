@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:analysis_core/analysis_core.dart';
 import 'package:dartchess/dartchess.dart' show Side;
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -131,6 +132,38 @@ void main() {
     expect(log.calls, 16);
     batch.close();
     expect(batch.state, BatchState.idle);
+  });
+
+  test("bildirishnomadan to'xtatilsa, qolgani saqlanadi", () async {
+    const channel = MethodChannel('patzer2gm/background');
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    final calls = <MethodCall>[];
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      calls.add(call);
+      return call.method == 'load' ? true : null;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    final (batch, log) = await create();
+    await batch.services.background.load();
+    log.onCall = (call) async {
+      if (call != 3) return;
+      await messenger.handlePlatformMessage(
+        channel.name,
+        channel.codec.encodeMethodCall(const MethodCall('stop')),
+        (_) {},
+      );
+    };
+    await batch.start([_game(1), _game(2)]);
+    expect(batch.state, BatchState.paused);
+    expect(calls.last.method, 'end');
+    expect((calls.last.arguments as Map)['title'], isNull);
+
+    log.onCall = null;
+    await batch.resume();
+    expect(batch.state, BatchState.finished);
+    expect(calls.last.method, 'end');
+    expect((calls.last.arguments as Map)['done'], isTrue);
   });
 
   test('ekran dvijok ochsa, bo\'shatadi va keyin davom etadi', () async {

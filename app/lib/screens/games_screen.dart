@@ -260,7 +260,10 @@ class _GamesScreenState extends State<GamesScreen> {
       _open(FriendsScreen(services: widget.services, recent: [..._games]));
 
   Future<void> _startBatch() async {
-    final choice = await showBatchSheet(context);
+    final choice = await showBatchSheet(
+      context,
+      continuesInBackground: widget.services.background.continues,
+    );
     if (choice == null || !mounted) return;
     if (choice == BatchChoice.manual) {
       setState(() => _selected = {});

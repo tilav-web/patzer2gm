@@ -968,9 +968,27 @@ class RuStrings implements Strings {
   @override
   String chooseManuallyText(int count) => 'Отметьте в списке до $count партий.';
   @override
-  String get batchNote =>
-      'Готовые анализы не пересчитываются. Во время анализа не закрывайте '
-      'приложение.';
+  String batchNote({required bool continues}) => continues
+      ? 'Готовые анализы не пересчитываются. Анализ продолжится, даже если '
+            'выйти из приложения.'
+      : 'Готовые анализы не пересчитываются. Во время анализа не закрывайте '
+            'приложение.';
+  @override
+  String get workChannel => 'Ход анализа';
+  @override
+  String get workGame => 'Партия анализируется';
+  @override
+  String workBatch(int number, int total) => 'Анализ партий: $number / $total';
+  @override
+  String workLeft(Duration time) => 'Осталось ${aboutTime(time)}';
+  @override
+  String get workGameDone => 'Партия проанализирована';
+  @override
+  String get workGameDoneText => 'Нажмите, чтобы увидеть результат.';
+  @override
+  String get workPaused => 'Анализ остановлен';
+  @override
+  String get workPausedText => 'Откройте приложение, чтобы продолжить.';
   @override
   String get nothingToAnalyse => 'Подходящих партий без анализа нет.';
   @override

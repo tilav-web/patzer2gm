@@ -4,6 +4,7 @@ import 'package:analysis_core/analysis_core.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'app_services.dart';
+import 'background_work.dart';
 import 'device_status.dart';
 import 'formatting.dart';
 import 'game_analysis.dart';
@@ -47,6 +48,7 @@ class BatchAnalysis extends ChangeNotifier {
   Set<String>? _book;
   GameAnalyzer? _analyzer;
   ChessEngine? _engine;
+  BackgroundJob? _job;
 
   /// Dvijok bo'shatilganda tugaydi.
   Completer<void>? _holding;
@@ -152,6 +154,7 @@ class BatchAnalysis extends ChangeNotifier {
       result = BatchState.engineFailed;
     }
     await _closeEngine();
+    _endJob(_noteFor(result));
     services.engines.background = null;
     unawaited(keepScreenOn(false));
     _analyzer = null;
@@ -159,6 +162,52 @@ class BatchAnalysis extends ChangeNotifier {
     _state = result;
     running.complete();
     _notify();
+  }
+
+  String get _jobTitle => services.settings.language.strings.workBatch(
+    (done + 1).clamp(1, _total),
+    _total,
+  );
+
+  /// Ilovadan chiqilsa ham davom etadi.
+  void _beginJob() => _job ??= services.background.begin(
+    title: _jobTitle,
+    time: remainingTime,
+    onStop: stop,
+    asks: true,
+  );
+
+  void _endJob([BackgroundNote? note]) {
+    _job?.end(note);
+    _job = null;
+  }
+
+  /// Foydalanuvchi o'zi to'xtatgan bo'lsa, xabar kerak emas.
+  BackgroundNote? _noteFor(BatchState result) {
+    final strings = services.settings.language.strings;
+    return switch (result) {
+      BatchState.finished => (
+        title: strings.batchDone(_total),
+        text: strings.batchDoneText,
+        done: true,
+      ),
+      BatchState.lowBattery => (
+        title: strings.lowBatteryTitle(_device.battery ?? 0),
+        text: strings.lowBatteryText,
+        done: false,
+      ),
+      BatchState.lowStorage => (
+        title: strings.lowStorageTitle(_device.freeBytes ?? 0),
+        text: strings.lowStorageText,
+        done: false,
+      ),
+      BatchState.engineFailed => (
+        title: strings.batchFailed,
+        text: strings.batchFailedText(done, _total),
+        done: false,
+      ),
+      _ => null,
+    };
   }
 
   Future<BatchState?> _checkDevice(int battery) async {
@@ -187,12 +236,15 @@ class BatchAnalysis extends ChangeNotifier {
       if (_mustStop) return BatchState.paused;
       if (services.engines.isBusy) {
         await _closeEngine();
+        // Kutayotganda fonda qiladigan ish yo'q.
+        _endJob();
         _waiting = true;
         _notify();
         await services.engines.whenFree();
         _waiting = false;
         continue;
       }
+      _beginJob();
       final stopped = await _analyse(_queue.first);
       _analyzer = null;
       if (stopped != null) return stopped;
@@ -239,6 +291,11 @@ class BatchAnalysis extends ChangeNotifier {
         if (_mustYield) return null;
         await for (final _ in analyzer.run(engine, stage)) {
           unsaved = true;
+          _job?.update(
+            title: _jobTitle,
+            time: remainingTime,
+            progress: progress,
+          );
           _notify();
           if (_mustYield) return null;
           if (sinceSave.elapsed < analysisSaveInterval) continue;

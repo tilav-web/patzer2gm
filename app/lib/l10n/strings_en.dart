@@ -931,9 +931,28 @@ class EnStrings implements Strings {
   String chooseManuallyText(int count) =>
       'Pick up to $count games from the list.';
   @override
-  String get batchNote =>
-      'Analysed games are not calculated again. Keep the app open while the '
-      'analysis runs.';
+  String batchNote({required bool continues}) => continues
+      ? 'Analysed games are not calculated again. The analysis continues '
+            'even if you leave the app.'
+      : 'Analysed games are not calculated again. Keep the app open while '
+            'the analysis runs.';
+  @override
+  String get workChannel => 'Analysis progress';
+  @override
+  String get workGame => 'Analysing the game';
+  @override
+  String workBatch(int number, int total) =>
+      'Analysing games: $number / $total';
+  @override
+  String workLeft(Duration time) => '${aboutTime(time)} left';
+  @override
+  String get workGameDone => 'The game is analysed';
+  @override
+  String get workGameDoneText => 'Tap to see the result.';
+  @override
+  String get workPaused => 'The analysis stopped';
+  @override
+  String get workPausedText => 'Open the app to continue.';
   @override
   String get nothingToAnalyse => 'No matching games without analysis.';
   @override

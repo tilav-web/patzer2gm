@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'app_services.dart';
 import 'app_store.dart';
+import 'background_work.dart';
 import 'device_status.dart';
 import 'formatting.dart';
 import 'game_analysis.dart';
@@ -521,6 +522,15 @@ class GameController extends ChangeNotifier {
 
   Future<void> _run() async {
     final analyzer = _analyzer!;
+    final strings = services.settings.language.strings;
+    final job = services.background.begin(
+      title: strings.workGame,
+      time: remainingTime,
+      onStop: stop,
+      // Oddiy tahlil o'yin ochilganda o'zi boshlanadi.
+      asks: _deep,
+    );
+    BackgroundNote? note;
     try {
       final engine = await _openEngine(
         usesStrongEngine ? strongNet.path : null,
@@ -540,6 +550,7 @@ class GameController extends ChangeNotifier {
         await for (final analysis in part) {
           if (_disposed) return;
           _analysis = analysis;
+          job.update(time: remainingTime, progress: progress);
           notifyListeners();
           if (_stopping) break;
           if (sinceSave.elapsed >= analysisSaveInterval) {
@@ -549,6 +560,13 @@ class GameController extends ChangeNotifier {
           }
         }
         if (_stopping) break;
+      }
+      if (!_stopping) {
+        note = (
+          title: strings.workGameDone,
+          text: strings.workGameDoneText,
+          done: true,
+        );
       }
       _running = false;
       _stopping = false;
@@ -561,6 +579,8 @@ class GameController extends ChangeNotifier {
       notifyListeners();
     } on Exception {
       _fail();
+    } finally {
+      job.end(note);
     }
   }
 

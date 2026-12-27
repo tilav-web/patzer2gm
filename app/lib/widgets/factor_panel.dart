@@ -3,6 +3,7 @@ import 'package:dartchess/dartchess.dart' show Side;
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n/strings.dart';
+import 'sheet.dart';
 import 'territory.dart';
 
 IconData _icon(Factor factor) => switch (factor) {
@@ -216,13 +217,7 @@ class _Balance extends StatelessWidget {
 
 /// Shaxmatda ustunlik nimadan iborat ekanini tushuntiradi.
 Future<void> showAboutAdvantage(BuildContext context) =>
-    showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      isScrollControlled: true,
-      constraints: const BoxConstraints(maxWidth: 560),
-      builder: (context) => const _About(),
-    );
+    showSheet(context, (_) => const _About());
 
 class _About extends StatelessWidget {
   const _About();
@@ -250,34 +245,22 @@ class _About extends StatelessWidget {
         ],
       ),
     );
-    return SafeArea(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(strings.aboutAdvantage, style: text.titleLarge),
-            const SizedBox(height: 8),
-            Text(strings.advantageIntro, style: text.bodyLarge),
-            const SizedBox(height: 8),
-            row(Icons.align_vertical_bottom, strings.barTitle, strings.barText),
-            const Divider(),
-            for (final factor in Factor.values)
-              row(
-                _icon(factor),
-                strings.factor(factor),
-                strings.factorMeaning(factor),
-              ),
-            const Divider(),
-            row(
-              Icons.map_outlined,
-              strings.territoryMap,
-              strings.territoryMapText,
-            ),
-          ],
-        ),
-      ),
+    return SheetBody(
+      title: strings.aboutAdvantage,
+      children: [
+        Text(strings.advantageIntro, style: text.bodyLarge),
+        const SizedBox(height: 8),
+        row(Icons.align_vertical_bottom, strings.barTitle, strings.barText),
+        const Divider(),
+        for (final factor in Factor.values)
+          row(
+            _icon(factor),
+            strings.factor(factor),
+            strings.factorMeaning(factor),
+          ),
+        const Divider(),
+        row(Icons.map_outlined, strings.territoryMap, strings.territoryMapText),
+      ],
     );
   }
 }

@@ -1,5 +1,10 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Ilovadan chiqilganda ham tahlil davom etadi. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE"/>
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <uses-permission android:name="android.permission.WAKE_LOCK"/>
     <application
         android:label="Patzer2GM"
         android:name="${applicationName}"
@@ -26,6 +31,15 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+        <!-- Dvijokning uzoq hisobi boshqa xizmat turlariga to'g'ri kelmaydi. -->
+        <service
+            android:name=".AnalysisService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="On-device chess engine analysis started by the user. It runs for several minutes, shows its progress and can be stopped from the notification." />
+        </service>
         <!-- Yasalgan videoni boshqa ilovaga berish uchun. -->
         <provider
             android:name="androidx.core.content.FileProvider"

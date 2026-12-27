@@ -2,6 +2,7 @@ import 'package:analysis_core/analysis_core.dart';
 
 import 'app_settings.dart';
 import 'app_store.dart';
+import 'background_work.dart';
 import 'device_status.dart';
 import 'engine_factory.dart';
 import 'engine_host.dart';
@@ -27,6 +28,7 @@ class AppServices {
   final AppSettings settings;
   final StrongNet strongNet;
   final DeviceStatusReader readDevice;
+  late final background = BackgroundWork(() => settings.language.strings);
 
   /// Ekran yopilsa ham davom etadi, shuning uchun hamma joyga bitta.
   late final friends = FriendStudies(

@@ -658,9 +658,11 @@ class Strings {
   String get chooseManually => "O'zim tanlayman";
   String chooseManuallyText(int count) =>
       "Ro'yxatdan $count tagacha o'yin belgilaysiz.";
-  String get batchNote =>
-      "Tahlil qilingan o'yinlar qayta hisoblanmaydi. Tahlil paytida ilova "
-      'ochiq tursin.';
+  String batchNote({required bool continues}) => continues
+      ? "Tahlil qilingan o'yinlar qayta hisoblanmaydi. Ilovadan chiqsangiz "
+            'ham tahlil davom etadi.'
+      : "Tahlil qilingan o'yinlar qayta hisoblanmaydi. Tahlil paytida ilova "
+            'ochiq tursin.';
   String get nothingToAnalyse => "Tahlil qilinmagan mos o'yin topilmadi.";
   String selectionHint(int count) =>
       "Tahlil uchun $count tagacha o'yinni belgilang. Tahlil qilinganlari "
@@ -690,6 +692,19 @@ class Strings {
   String batchFailedText(int done, int total) =>
       "Stockfish javob bermadi. $total ta o'yindan $done tasi tayyor, "
       'qolganini davom ettirish mumkin.';
+
+  // Ilovadan chiqilgandagi bildirishnoma
+
+  /// Android sozlamalarida bildirishnoma turi nomi.
+  String get workChannel => 'Tahlilning borishi';
+  String get workGame => "O'yin tahlil qilinmoqda";
+  String workBatch(int number, int total) =>
+      "O'yinlar tahlil qilinmoqda: $number / $total";
+  String workLeft(Duration time) => '${aboutTime(time)} qoldi';
+  String get workGameDone => "O'yin tahlil qilindi";
+  String get workGameDoneText => "Natijani ko'rish uchun bosing.";
+  String get workPaused => "Tahlil to'xtadi";
+  String get workPausedText => 'Davom ettirish uchun ilovani oching.';
 
   // Xatolar statistikasi
 

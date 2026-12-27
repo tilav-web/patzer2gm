@@ -3,6 +3,7 @@ import 'package:dartchess/dartchess.dart' show Side;
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n/strings.dart';
+import 'sheet.dart';
 
 /// Qidiruv maydoni, filtr tugmasi va tanlangan shartlar.
 class FilterBar extends StatelessWidget {
@@ -148,14 +149,7 @@ Future<GameFilter?> showFilterSheet(
   BuildContext context, {
   required GameFilter filter,
   required ChessSite site,
-}) => showModalBottomSheet<GameFilter>(
-  context: context,
-  showDragHandle: true,
-  isScrollControlled: true,
-  useSafeArea: true,
-  constraints: const BoxConstraints(maxWidth: 560),
-  builder: (_) => _FilterSheet(filter: filter, site: site),
-);
+}) => showSheet(context, (_) => _FilterSheet(filter: filter, site: site));
 
 class _FilterSheet extends StatefulWidget {
   const _FilterSheet({required this.filter, required this.site});

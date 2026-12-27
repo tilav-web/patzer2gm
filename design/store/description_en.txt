@@ -6,12 +6,18 @@ GAME ANALYSIS
 • The Stockfish engine runs on your own device, free of charge
 • Every mistake is explained in simple language, not just numbers
 • Arrows show the idea of a move and the strongest reply
+• Play the opponent's best reply step by step and see why it works
 • Accuracy, winning chances and key moments of each game
 
 PRACTISE YOUR OWN MISTAKES
 • Serious mistakes become exercises: find the move you missed
 • Solved exercises come back later, so the lesson sticks
 • Work on one kind of mistake at a time
+
+LEARN HOW TO START A GAME
+• 6 simple rules that work in any opening
+• 14 famous openings, with the reason for every move
+• Then play the moves yourself on the board
 
 PLAY WITH A COACH
 • The computer warns you before it punishes a mistake

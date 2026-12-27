@@ -4,11 +4,13 @@ Last updated: 27 December 2026
 
 Patzer2GM is published by TILAV MCHJ (TILAV LLC). This policy explains what the app does with your data.
 
-## We do not collect your data
+## We do not receive your data
 
-The app has no accounts, no ads, no analytics and no server of its own. We do not receive your username, your games or any information about how you use the app.
+Patzer2GM has no accounts, no ads, no analytics and no server of its own. We do not receive your username, your games or any information about how you use the app.
 
 ## What the app sends over the internet
+
+The only personal data that leaves your device is the username you enter. It is used only to load games and is sent over an encrypted connection.
 
 - **Lichess and Chess.com.** When you enter a username, the app requests that player's public profile and public games directly from lichess.org or chess.com. If you prepare for a game with a friend, their public games are requested in the same way. These sites receive the username, your IP address and the app's name and version, and handle them under their own privacy policies. The app never asks for your password.
 - **Optional stronger engine.** If you choose to download it, the file comes from GitHub or stockfishchess.org. These sites receive your IP address.

@@ -323,6 +323,7 @@ class _Review extends StatelessWidget {
               step,
               mine: mine,
               cause: story.cause,
+              insight: c.mainInsight,
             ),
             style: text.bodyLarge,
           ),
@@ -342,11 +343,11 @@ class _Review extends StatelessWidget {
               c.page == ReviewPage.why ? ReviewPage.what : ReviewPage.why,
             ),
           ),
-        if (story.missed case final gap?)
+        for (final insight in c.whyInsights)
           _Fact(
-            icon: Icons.balance,
-            title: strings.differenceTitle,
-            text: strings.coach.missedFactor(gap, mine: mine),
+            icon: Icons.search,
+            title: strings.whyTitle,
+            text: strings.coach.insight(insight, mine: mine),
           ),
         if (story.alternative case final alternative?)
           _Fact(

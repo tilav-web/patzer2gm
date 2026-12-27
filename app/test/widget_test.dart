@@ -310,6 +310,13 @@ Future<void> _openGames(
   }
 }
 
+/// Test shrifti haqiqiysidan ikki baravar keng: usiz har bir gap slaydlarga
+/// bo'linib ketardi.
+void _useNarrowText(WidgetTester tester) {
+  tester.platformDispatcher.textScaleFactorTestValue = 0.6;
+  addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+}
+
 /// Haqiqiy oyna o'rnida: faqat ochilgan va yopilganini eslab qoladi.
 class _FakeWindows extends Fake implements WindowingOwner {
   _FakeWindows(this._view);
@@ -552,6 +559,65 @@ void main() {
     });
   }
 
+  testWidgets("sig'magan izoh nuqtali slaydlarga bo'linadi", (tester) async {
+    await _openGames(
+      tester,
+      _FakeLichess(moves: 'e4 Nf6 Na3'),
+      engine: _HangingPawnEngine(),
+      username: 'Raqib0',
+    );
+    await tester.tap(find.text('Tester (1510)').first);
+    await tester.pumpAndSettle();
+    tester.view.physicalSize = const Size(390, 763);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpAndSettle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.end);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Nega'));
+    await tester.pumpAndSettle();
+
+    final pager = find.byType(PageView).last;
+    String shown() => tester
+        .widgetList<Text>(
+          find.descendant(of: pager, matching: find.byType(Text)),
+        )
+        .map((t) => t.data)
+        .join(' ');
+    final count = int.parse(
+      tester
+          .widgetList<Semantics>(find.byType(Semantics))
+          .map((s) => s.properties.label ?? '')
+          .firstWhere(RegExp(r'^1/\d$').hasMatch)
+          .substring(2),
+    );
+    expect(count, greaterThan(1));
+    final read = [shown()];
+    for (var i = 1; i < count; i++) {
+      await tester.drag(pager, const Offset(-300, 0));
+      await tester.pumpAndSettle();
+      read.add(shown());
+      for (final page in tester.stateList<ScrollableState>(
+        find.descendant(of: pager, matching: find.byType(Scrollable)),
+      )) {
+        if (page.position.axis == Axis.vertical) {
+          expect(page.position.maxScrollExtent, 0);
+        }
+      }
+    }
+    expect(read.join(' '), contains('e4 dagi piyodangizga hujum qilgan edi'));
+    // Slaydlar bitta bo'limniki: doska o'zgarmaydi.
+    expect(
+      tester
+          .widget<StaticChessboard>(find.byType(StaticChessboard).last)
+          .shapes
+          .whereType<Circle>()
+          .single
+          .orig,
+      Square.e4,
+    );
+  });
+
   testWidgets("xatoning sababi doskada qizil bilan ko'rsatiladi", (
     tester,
   ) async {
@@ -563,6 +629,7 @@ void main() {
     );
     await tester.tap(find.text('Tester (1510)').first);
     await tester.pumpAndSettle();
+    _useNarrowText(tester);
     tester.view.physicalSize = const Size(390, 763);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -612,7 +679,7 @@ void main() {
 
     // Raqib yurishida avval o'z javobi, g'oya esa so'ralganda chiziladi.
     await next();
-    expect(find.text('Piyodangizga hujum qiladi.'), findsOneWidget);
+    expect(find.text("E4 dagi piyodangizga hujum qiladi."), findsOneWidget);
     expect(arrows(ideaColor), isEmpty);
     expect(arrows(replyMoveColor), isNotEmpty);
     final show = find.text("Doskada ko'rsat");

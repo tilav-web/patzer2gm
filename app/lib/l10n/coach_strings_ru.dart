@@ -29,6 +29,9 @@ class RuCoachStrings extends CoachStrings {
     Role.king => 'короля',
   };
 
+  @override
+  String quote(String text) => '«$text»';
+
   static bool _feminine(Role role) => role == Role.pawn || role == Role.rook;
 
   /// `вашего коня` yoki `коня соперника`.
@@ -168,6 +171,7 @@ class RuCoachStrings extends CoachStrings {
     GameStep step, {
     required bool mine,
     MoveCause? cause,
+    Insight? insight,
   }) {
     if (step.position.isCheckmate) {
       return mine
@@ -176,7 +180,17 @@ class RuCoachStrings extends CoachStrings {
     }
     final reason = review.reason;
     if (reason != null) {
-      final text = _reasonText(review, reason, step, mine: mine, cause: cause);
+      final text = _reasonText(
+        review,
+        reason,
+        step,
+        mine: mine,
+        cause: cause,
+        how: insight?.kind == InsightKind.missedIdea
+            ? ' ${moveWithIdea(insight!, byMe: mine)}'
+            : '',
+        reasonOf: insight == null ? null : this.insight(insight, mine: mine),
+      );
       return review.glyph == MoveGlyph.miss &&
               reason.kind != ReasonKind.mateMissed
           ? '${mine ? 'Соперник ошибся, но вы этим не воспользовались.' : 'Вы ошиблись, но соперник этим не воспользовался.'} $text'
@@ -209,6 +223,11 @@ class RuCoachStrings extends CoachStrings {
                 'Соперник сыграл точно: лучше ничего не было.',
                 'Это сильнейший ход соперника.',
               ]),
+      MoveGlyph.excellent || MoveGlyph.good when review.winPercent < 8 =>
+        'Положение было трудным и до этого хода.',
+      MoveGlyph.excellent || MoveGlyph.good when review.winPercent > 92 =>
+        '${mine ? 'Вы по-прежнему выигрываете' : 'Соперник по-прежнему выигрывает'}: '
+            'этот ход сохраняет победу.',
       MoveGlyph.excellent => _pick(step, const [
         'Очень хороший ход, почти не уступает сильнейшему.',
         'Положение не изменилось: ход почти равен сильнейшему.',
@@ -235,19 +254,37 @@ class RuCoachStrings extends CoachStrings {
     GameStep step, {
     required bool mine,
     required MoveCause? cause,
+    required String how,
+    required String? reasonOf,
   }) {
     final material = _materialText(reason.material);
     final change = _change(review, mine: mine);
     String withChange(String text) => change == null ? text : '$text $change';
+    final isQuiet = switch (reason.kind) {
+      ReasonKind.slowDevelopment ||
+      ReasonKind.badTrade ||
+      ReasonKind.positional => true,
+      _ => false,
+    };
+    if (isQuiet && reasonOf != null) return withChange(reasonOf);
+    final isBig =
+        review.glyph == MoveGlyph.mistake || review.glyph == MoveGlyph.blunder;
     String forked() => [
       for (final (i, role) in reason.pieces.indexed)
         i == 0 ? _name(role) : ' и ${_name(role)}',
     ].join();
     return switch (reason.kind) {
+      ReasonKind.mateAllowed
+          when reason.mateIn! > _nearMate && review.lostPercent < 3 =>
+        '${mine ? 'Соперник уже почти выиграл' : 'Вы уже почти выиграли'}: этот '
+            'ход только приближает мат.',
       ReasonKind.mateAllowed =>
         mine
             ? 'Осторожно: теперь соперник может поставить ${_mateIn(reason.mateIn!)}.'
             : 'Соперник ошибся: теперь вы можете поставить ${_mateIn(reason.mateIn!)}!',
+      ReasonKind.mateMissed when reason.mateIn! > _nearMate =>
+        '${mine ? 'Здесь можно было выиграть' : 'Соперник мог выиграть'}, '
+            'продолжая атаку: был долгий, но форсированный мат.',
       ReasonKind.mateMissed =>
         mine
             ? 'Здесь вы могли поставить ${_mateIn(reason.mateIn!)}.'
@@ -265,22 +302,26 @@ class RuCoachStrings extends CoachStrings {
                   'сразу нельзя.'
             : 'Соперник ошибся: теперь вы одним ходом можете напасть сразу на '
                   'несколько его фигур: ${forked()}. Это называется «вилка».',
-      ReasonKind.materialLost =>
+      ReasonKind.materialLost => withChange(
         mine
             ? _pick(step, [
-                'Через несколько ходов вы потеряете примерно $material.',
+                'Через несколько ходов вы потеряете примерно $material.'
+                    '${_fallen(reason, mine: mine)}',
                 'Ущерб виден не сразу: через несколько ходов вы потеряете '
-                    'примерно $material.',
+                    'примерно $material.${_fallen(reason, mine: mine)}',
               ])
             : 'Соперник ошибся: за несколько ходов вы можете выиграть '
-                  'примерно $material.',
-      ReasonKind.materialMissed =>
+                  'примерно $material.${_fallen(reason, mine: mine)}',
+      ),
+      ReasonKind.materialMissed => withChange(
         mine
             ? _pick(step, [
-                'Здесь можно было выиграть примерно $material.',
-                'Возможность упущена: можно было выиграть примерно $material.',
+                'Здесь можно было выиграть примерно $material.$how',
+                'Возможность упущена: можно было выиграть примерно '
+                    '$material.$how',
               ])
-            : 'Соперник мог выиграть примерно $material, но не заметил.',
+            : 'Соперник мог выиграть примерно $material, но не заметил.$how',
+      ),
       ReasonKind.slowDevelopment => withChange(
         mine
             ? _pick(step, const [
@@ -305,7 +346,11 @@ class RuCoachStrings extends CoachStrings {
       ),
       ReasonKind.positional =>
         change ??
-            (mine
+            (isBig
+                ? '${mine ? 'Вы ничего не потеряли, но ваше' : 'Соперник ничего не потерял, но его'} '
+                      'положение стало заметно хуже. Разница проявится через '
+                      'несколько ходов.'
+                : mine
                 ? _pick(step, const [
                     'Вы ничего не потеряли, но ваше положение стало чуть хуже.',
                     'Небольшая неточность: фигуры целы, но был ход сильнее.',
@@ -318,6 +363,156 @@ class RuCoachStrings extends CoachStrings {
                   ])),
     };
   }
+
+  static const _hardToSave = ' Спасти всё сразу трудно.';
+
+  /// Bundan uzoq matni boshlovchi ko'ra olmaydi.
+  static const _nearMate = 5;
+
+  /// ` Ваша пешка на d5 теряется.`
+  static String _fallen(MoveReason reason, {required bool mine}) =>
+      reason.square == null
+      ? ''
+      : ' ${_capitalize(_nameAt(reason.pieces.first, reason.square!, mine: mine))} '
+            'теряется.';
+
+  /// `ваша пешка на d5` yoki `пешка соперника на d5`.
+  static String _nameAt(Role role, Square square, {required bool mine}) =>
+      '${_ownedName(role, mine: mine)} на ${square.name}';
+
+  /// Nima bilan? `конём`, `пешкой`.
+  static String _with(Role role) => switch (role) {
+    Role.pawn => 'пешкой',
+    Role.king => 'королём',
+    _ => _become(role),
+  };
+
+  @override
+  String insight(Insight insight, {required bool mine}) {
+    final Insight(:kind, :piece, :square) = insight;
+    String play(StoryMove step) => '«${suggestMove(step.before, step.move)}»';
+    String later() {
+      final second = (before: insight.at!, move: insight.move!);
+      return 'сначала ${play(insight.first!)}, потом ${play(second)}. '
+          '${idea(insight.idea!, mine: kind == InsightKind.laterHit ? !mine : mine)}';
+    }
+
+    final ofKing = mine ? 'вашего короля' : 'короля соперника';
+    final ofOther = mine ? 'короля соперника' : 'вашего короля';
+    return switch (kind) {
+      InsightKind.threatIgnored =>
+        '${mine ? 'Угроза соперника была и раньше, но вы её не остановили.' : 'Ваша угроза была и раньше, но соперник её не остановил.'} '
+            '${moveWithIdea(insight, byMe: !mine)}${_loose(insight)}',
+      InsightKind.allowedHit =>
+        'Теперь у ${mine ? 'соперника' : 'вас'} есть сильный ответ. '
+            '${moveWithIdea(insight, byMe: !mine)}${_loose(insight)}',
+      InsightKind.pinnedHit =>
+        '«${suggestMove(insight.at!, insight.move!)}» нападает на '
+            '${_ownedObject(piece!, mine: mine)} на ${square!.name}. Эта '
+            'фигура связана: если она уйдёт, откроется '
+            '${_name(insight.behind!)} за ней.',
+      InsightKind.missedIdea =>
+        '${mine ? 'Был ход сильнее.' : 'У соперника был ход сильнее.'} '
+            '${moveWithIdea(insight, byMe: mine)}',
+      InsightKind.laterHit =>
+        'Теперь ${mine ? 'соперник может' : 'вы можете'} сыграть так: '
+            '${later()}',
+      InsightKind.laterChance =>
+        '${mine ? 'Был план' : 'У соперника был план'} сильнее: ${later()}',
+      InsightKind.wrongRecapture =>
+        'На ${square!.name} лучше было взять ${_with(piece!)}.',
+      InsightKind.doubledPawns when piece != null =>
+        'Надо было взять ${_with(piece)}. Теперь две пешки стоят на одной '
+            'вертикали и не могут защитить друг друга.',
+      InsightKind.doubledPawns =>
+        'После ближайшего размена две ${mine ? 'ваши пешки' : 'пешки соперника'} '
+            'встанут на одну вертикаль и не смогут защитить друг друга.',
+      InsightKind.shelterBroken =>
+        'При ближайшем размене пешки перед ${mine ? 'вашим королём' : 'королём соперника'} '
+            'разрушаются: атаковать его станет легче.',
+      InsightKind.missedShelter =>
+        'После «${suggestMove(insight.at!, insight.move!)}» пешки возле '
+            '$ofOther были бы разрушены, и атаковать его стало бы легче.',
+      InsightKind.kingDragged =>
+        'При ближайшем размене ${mine ? 'вашему королю' : 'королю соперника'} '
+            'придётся брать самому, и рокировка станет невозможной.',
+      InsightKind.kingDriven =>
+        '«${suggestMove(insight.at!, insight.move!)}» сгоняет короля с места, и '
+            '${mine ? 'вы больше не можете' : 'соперник больше не может'} '
+            'рокироваться.',
+      InsightKind.castleFirst =>
+        'Сначала нужна была рокировка: положение $ofKing ещё небезопасно.',
+      InsightKind.squareGivenUp =>
+        'Пешка больше не защищает ${square!.name}, и туда приходит '
+            '${_ownedName(piece!, mine: !mine)}.',
+      InsightKind.blocksPawn =>
+        '${_capitalize(_name(piece!))} закрывает дорогу своей пешке на '
+            '${square!.name}: фигурам за ней труднее выйти.',
+      InsightKind.helpsRecapture =>
+        'Этот размен помогает ${mine ? 'сопернику' : 'вам'}: '
+            '${_ownedName(piece!, mine: !mine)} берёт на ${square!.name} и '
+            'получает активное место.',
+      InsightKind.tradesWhenBehind =>
+        'У ${mine ? 'соперника' : 'вас'} больше фигур или пешек, поэтому '
+            '${mine ? 'вам' : 'сопернику'} невыгодно менять '
+            '${_object(piece!)}: чем меньше фигур, тем заметнее разница.',
+      InsightKind.movedAgain =>
+        '${_capitalize(_name(piece!))} уже в игре. Полезнее было вывести '
+            'коней и слонов, которые ещё стоят на месте.',
+      InsightKind.passerRuns =>
+        '${_capitalize(_nameAt(Role.pawn, square!, mine: !mine))} теперь '
+            'приближается к превращению в ферзя: её надо было остановить.',
+      InsightKind.passerClose =>
+        '${_capitalize(_nameAt(Role.pawn, square!, mine: !mine))} в одном '
+            'шаге от превращения в ферзя. '
+            '«${suggestMove(insight.at!, insight.move!)}» помогает её '
+            'остановить.',
+      InsightKind.leftToTrade =>
+        '${_capitalize(_nameAt(piece!, square!, mine: mine))} под ударом, '
+            'лучше было увести эту фигуру. Теперь '
+            '${mine ? 'соперник берёт её' : 'вы берёте её'} '
+            '${_with(insight.behind!)}, и она уходит в размен.',
+      InsightKind.givenBishop =>
+        '${mine ? 'Вы без нужды отдаёте' : 'Соперник без нужды отдаёт'} слона '
+            'за коня. У ${mine ? 'соперника' : 'вас'} остаются оба слона, '
+            'вместе они держат много полей.',
+      InsightKind.centreGiven =>
+        'Теперь ${mine ? 'пешка соперника' : 'ваша пешка'} может пойти на '
+            '${square!.name} и занять центр. '
+            '«${suggestMove(insight.at!, insight.move!)}» борется за это поле.',
+      InsightKind.missedCentre =>
+        '«${suggestMove(insight.at!, insight.move!)}» захватывает больше места '
+            'в центре, там фигурам свободнее.',
+      InsightKind.guardLeft =>
+        '${_capitalize(_name(piece!))} больше не охраняет ${square!.name}, и '
+            '${mine ? 'соперник может' : 'вы можете'} пойти туда: '
+            '«${suggestMove(insight.at!, insight.move!)}».',
+      InsightKind.lineOpened =>
+        '${_capitalize(_name(piece!))} больше не закрывает линию: после ухода '
+            'с ${square!.name} открыт путь для '
+            '«${suggestMove(insight.at!, insight.move!)}».',
+      InsightKind.perpetual =>
+        'Теперь ${mine ? 'соперник может' : 'вы можете'} давать шах за шахом, '
+            'и королю не спрятаться. Выигрыш превращается в ничью.',
+      InsightKind.emptyCheck =>
+        'Шах ничего не даёт: король просто уходит на ${square!.name}. Шах '
+            'полезен, только когда он что-то выигрывает.',
+      InsightKind.pawnGrab =>
+        'Пешка на ${square!.name} не стоит потерянного времени. '
+            '${mine ? 'Соперник использует' : 'Вы можете использовать'} его '
+            'так: «${suggestMove(insight.at!, insight.move!)}».',
+      InsightKind.bringOut =>
+        '${_capitalize(_name(piece!))} на ${square!.name} ещё стоит на месте. '
+            'Пора было ввести эту фигуру в игру: '
+            '«${suggestMove(insight.at!, insight.move!)}».',
+      InsightKind.kingForward =>
+        'Когда фигур мало, король становится сильной фигурой. Пора было вести '
+            'его вперёд: «${suggestMove(insight.at!, insight.move!)}».',
+    };
+  }
+
+  static String _loose(Insight insight) =>
+      insight.loose ? ' Защиты там нет.' : '';
 
   static String _pieceLost(
     MoveReason reason,
@@ -335,6 +530,9 @@ class RuCoachStrings extends CoachStrings {
         ? 'Вы пошли под удар: соперник может взять '
               '${_ownedObject(piece, mine: true)}. Вы теряете примерно '
               '$material.'
+        : reason.tradedDown
+        ? 'Вы оставили под ударом ${_selfObject(piece)}: соперник получает '
+              'эту фигуру за более дешёвую. Вы теряете примерно $material.'
         : 'Вы оставили без защиты ${_selfObject(piece)}, и соперник может '
               'этим воспользоваться. Вы теряете примерно $material.';
   }
@@ -382,26 +580,6 @@ class RuCoachStrings extends CoachStrings {
 
   static String _squares(num count) =>
       ruCount(count.round(), 'поле', 'поля', 'полей');
-
-  @override
-  String missedFactor(FactorGap gap, {required bool mine}) {
-    final FactorGap(:now, :other) = gap;
-    final who = mine ? 'вы' : 'соперник';
-    final control = mine ? 'контролировали' : 'контролировал';
-    return switch (gap.factor) {
-      Factor.center =>
-        'При лучшем ходе $who $control бы $other из четырёх центральных '
-            'полей, а сейчас только $now.',
-      Factor.kingDanger =>
-        'Возле ${mine ? 'вашего короля' : 'короля соперника'} под ударом '
-            '${_squares(now)}, а при лучшем ходе было бы $other.',
-      Factor.activity =>
-        'При лучшем ходе ${mine ? 'вашим фигурам' : 'фигурам соперника'} было '
-            'бы доступно ${_squares(other)}, а сейчас $now.',
-      _ =>
-        'При лучшем ходе $who $control бы ${_squares(other)}, а сейчас $now.',
-    };
-  }
 
   @override
   String gainedFactor(FactorGap gap, {required bool mine}) {
@@ -663,7 +841,7 @@ class RuCoachStrings extends CoachStrings {
         final names = byMe
             ? '${targets.map(_object).join(' и ')} соперника'
             : targets.map(target).join(' и ');
-        return 'Вилка: нападает сразу на $names. Спасти всё сразу трудно.';
+        return 'Вилка: нападает сразу на $names.$_hardToSave';
       }(),
       IdeaKind.promotion => 'Пешка превращается в ${_object(idea.piece!)}.',
       IdeaKind.winsPiece => 'Берёт даром ${target(targets.first)}.',
@@ -681,7 +859,14 @@ class RuCoachStrings extends CoachStrings {
         'Угроза: следующим ходом ${_name(idea.piece!)} идёт на '
             '${idea.threat!.to.name} с шахом и выигрывает '
             '${target(targets.first)}.',
-      IdeaKind.attack => 'Нападает на ${target(targets.first)}.',
+      // Bir xil donalar ikkita bo'lsa, qaysi biri ekani katagidan bilinadi.
+      IdeaKind.attack when idea.arrows.length > 1 =>
+        'Нападает сразу на ${target(targets.first)} на '
+            '${idea.arrows.first.$2.name} и на ${_object(targets[1])} на '
+            '${idea.arrows[1].$2.name}.',
+      IdeaKind.attack =>
+        'Нападает на ${target(targets.first)}'
+            '${idea.arrows.isEmpty ? '' : ' на ${idea.arrows.first.$2.name}'}.',
       IdeaKind.pin =>
         'Связывает ${target(targets.first)}: если эта фигура уйдёт, за ней '
             'откроется ${_name(targets.last)}.',

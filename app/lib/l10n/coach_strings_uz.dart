@@ -176,13 +176,24 @@ class UzCoachStrings extends CoachStrings {
     GameStep step, {
     required bool mine,
     MoveCause? cause,
+    Insight? insight,
   }) {
     if (step.position.isCheckmate) {
       return mine ? "Mat! Siz o'yinni yutdingiz." : "Mat. Raqib o'yinni yutdi.";
     }
     final reason = review.reason;
     if (reason != null) {
-      final text = _reasonText(review, reason, step, mine: mine, cause: cause);
+      final text = _reasonText(
+        review,
+        reason,
+        step,
+        mine: mine,
+        cause: cause,
+        how: insight?.kind == InsightKind.missedIdea
+            ? ' ${moveWithIdea(insight!, byMe: mine)}'
+            : '',
+        reasonOf: insight == null ? null : this.insight(insight, mine: mine),
+      );
       return review.glyph == MoveGlyph.miss &&
               reason.kind != ReasonKind.mateMissed
           ? '${mine ? 'Raqib xato qilgan edi, lekin siz bundan foydalanmadingiz.' : 'Siz xato qilgan edingiz, lekin raqib bundan foydalanmadi.'} $text'
@@ -216,6 +227,10 @@ class UzCoachStrings extends CoachStrings {
                 "Raqib aniq o'ynadi: bundan yaxshisi yo'q edi.",
                 "Bu raqibning eng kuchli yurishi.",
               ]),
+      MoveGlyph.excellent || MoveGlyph.good when review.winPercent < 8 =>
+        "Ahvol bu yurishdan oldin ham og'ir edi.",
+      MoveGlyph.excellent || MoveGlyph.good when review.winPercent > 92 =>
+        "${mine ? 'Siz' : 'Raqib'} baribir yutyap${mine ? 'siz' : 'ti'}: bu yurish yutuqni saqlaydi.",
       MoveGlyph.excellent => _pick(step, const [
         'Juda yaxshi yurish, eng kuchlisidan deyarli qolishmaydi.',
         "Ahvol o'zgarmadi: bu yurish eng kuchlisi bilan deyarli teng.",
@@ -242,15 +257,34 @@ class UzCoachStrings extends CoachStrings {
     GameStep step, {
     required bool mine,
     required MoveCause? cause,
+    required String how,
+    required String? reasonOf,
   }) {
     final material = _materialText(reason.material);
     final change = _change(review, mine: mine);
     String withChange(String text) => change == null ? text : '$text $change';
+    final isQuiet = switch (reason.kind) {
+      ReasonKind.slowDevelopment ||
+      ReasonKind.badTrade ||
+      ReasonKind.positional => true,
+      _ => false,
+    };
+    if (isQuiet && reasonOf != null) return withChange(reasonOf);
+    final isBig =
+        review.glyph == MoveGlyph.mistake || review.glyph == MoveGlyph.blunder;
     return switch (reason.kind) {
+      ReasonKind.mateAllowed
+          when reason.mateIn! > _nearMate && review.lostPercent < 3 =>
+        '${mine ? 'Raqib' : 'Siz'} allaqachon deyarli yutgan '
+            '${mine ? 'edi' : 'edingiz'}: bu yurish matni faqat '
+            'yaqinlashtiradi.',
       ReasonKind.mateAllowed =>
         mine
             ? 'Ehtiyot bo\'ling: endi raqib ${reason.mateIn} yurishda mat qila oladi.'
             : 'Raqib xato qildi: endi siz ${reason.mateIn} yurishda mat qila olasiz!',
+      ReasonKind.mateMissed when reason.mateIn! > _nearMate =>
+        '${mine ? "Bu yerda hujumni davom ettirib yutsa bo'lardi" : "Raqib hujumni davom ettirib yuta olardi"}: '
+            'uzoq, lekin majburiy mat bor edi.',
       ReasonKind.mateMissed =>
         mine
             ? "Bu yerda ${reason.mateIn} yurishda mat qilishingiz mumkin edi."
@@ -270,22 +304,25 @@ class UzCoachStrings extends CoachStrings {
                   'donasiga hujum qila olasiz: '
                   '${reason.pieces.map(_pieceName).join(' va ')}. Bu "vilka" '
                   'deyiladi.',
-      ReasonKind.materialLost =>
+      ReasonKind.materialLost => withChange(
         mine
             ? _pick(step, [
-                'Bir necha yurishdan keyin siz taxminan $material yo\'qotasiz.',
+                'Bir necha yurishdan keyin siz taxminan $material '
+                    "yo'qotasiz.${_fallen(reason, mine: mine)}",
                 "Zarar darhol ko'rinmaydi: bir necha yurishdan keyin taxminan "
-                    "$material ketadi.",
+                    '$material ketadi.${_fallen(reason, mine: mine)}',
               ])
             : 'Raqib xato qildi: bir necha yurishda taxminan $material '
-                  'yutishingiz mumkin.',
-      ReasonKind.materialMissed =>
+                  'yutishingiz mumkin.${_fallen(reason, mine: mine)}',
+      ),
+      ReasonKind.materialMissed => withChange(
         mine
             ? _pick(step, [
-                'Bu yerda taxminan $material yutish imkoni bor edi.',
-                'Imkoniyat o\'tib ketdi: taxminan $material yutsa bo\'lardi.',
+                'Bu yerda taxminan $material yutish imkoni bor edi.$how',
+                'Imkoniyat o\'tib ketdi: taxminan $material yutsa bo\'lardi.$how',
               ])
-            : 'Raqib taxminan $material yuta olardi, lekin ko\'rmadi.',
+            : 'Raqib taxminan $material yuta olardi, lekin ko\'rmadi.$how',
+      ),
       ReasonKind.slowDevelopment => withChange(
         mine
             ? _pick(step, const [
@@ -310,7 +347,9 @@ class UzCoachStrings extends CoachStrings {
       ),
       ReasonKind.positional =>
         change ??
-            (mine
+            (isBig
+                ? "${mine ? "Dona yo'qotmadingiz, lekin ahvolingiz" : "Raqib dona yo'qotmadi, lekin ahvoli"} ancha yomonlashdi. Farqi bir necha yurishdan keyin bilinadi."
+                : mine
                 ? _pick(step, const [
                     "Dona yo'qotmadingiz, lekin ahvolingiz biroz yomonlashdi.",
                     'Kichik noaniqlik: dona ketmadi, lekin kuchliroq yurish '
@@ -323,6 +362,166 @@ class UzCoachStrings extends CoachStrings {
                   ])),
     };
   }
+
+  static const _hardToSave = ' Hammasini birdan qutqarish qiyin.';
+
+  /// Bundan uzoq matni boshlovchi ko'ra olmaydi.
+  static const _nearMate = 5;
+
+  /// ` d5 dagi piyodangiz ketadi.`
+  static String _fallen(MoveReason reason, {required bool mine}) =>
+      reason.square == null
+      ? ''
+      : ' ${_capitalize(_at(reason.pieces.first, reason.square!, mine: mine))} '
+            'ketadi.';
+
+  /// `d5 dagi piyodangiz` yoki `raqibning d5 dagi piyodasi`.
+  static String _at(
+    Role role,
+    Square square, {
+    required bool mine,
+    String suffix = '',
+  }) {
+    final text = _whose(role, mine: mine, suffix: suffix);
+    return mine
+        ? '${square.name} dagi $text'
+        : text.replaceFirst(' ', ' ${square.name} dagi ');
+  }
+
+  @override
+  String insight(Insight insight, {required bool mine}) {
+    final Insight(:kind, :piece, :square) = insight;
+    String play(StoryMove step) => '"${suggestMove(step.before, step.move)}"';
+    String later() {
+      final second = (before: insight.at!, move: insight.move!);
+      return 'avval ${play(insight.first!)}, keyin ${play(second)}. '
+          '${idea(insight.idea!, mine: kind == InsightKind.laterHit ? !mine : mine)}';
+    }
+
+    final king = mine ? 'shohingiz' : 'raqib shohi';
+    return switch (kind) {
+      InsightKind.threatIgnored =>
+        '${mine ? "Raqibning tahdidi oldin ham bor edi, siz uni to'xtatmadingiz." : "Tahdidingiz oldin ham bor edi, raqib uni to'xtatmadi."} '
+            '${moveWithIdea(insight, byMe: !mine)}${_loose(insight)}',
+      InsightKind.allowedHit =>
+        'Endi ${mine ? 'raqibda' : 'sizda'} kuchli javob bor. '
+            '${moveWithIdea(insight, byMe: !mine)}${_loose(insight)}',
+      InsightKind.pinnedHit =>
+        '"${suggestMove(insight.at!, insight.move!)}" '
+            "${_at(piece!, square!, mine: mine, suffix: 'ga')} hujum qiladi. "
+            "U bog'langan: qochsa, orqasidagi ${_pieceName(insight.behind!)} "
+            'ochilib qoladi.',
+      InsightKind.missedIdea =>
+        '${mine ? 'Kuchliroq yurish bor edi.' : 'Raqibda kuchliroq yurish bor edi.'} '
+            '${moveWithIdea(insight, byMe: mine)}',
+      InsightKind.laterHit =>
+        '${mine ? 'Raqib endi' : 'Endi siz'} shunday '
+            "${mine ? "o'ynay oladi" : "o'ynay olasiz"}: ${later()}",
+      InsightKind.laterChance =>
+        '${mine ? 'Kuchliroq reja' : 'Raqibda kuchliroq reja'} bor edi: '
+            '${later()}',
+      InsightKind.wrongRecapture =>
+        '${_capitalize(_pieceName(piece!))} bilan olish yaxshiroq edi '
+            '(${square!.name} da).',
+      InsightKind.doubledPawns when piece != null =>
+        '${_capitalize(_pieceName(piece))} bilan olish kerak edi. Endi ikki '
+            "piyoda bir ustunda qoldi: ular bir-birini himoya qila olmaydi.",
+      InsightKind.doubledPawns =>
+        'Keyingi almashuvda ${mine ? 'ikki piyodangiz' : 'raqibning ikki piyodasi'} '
+            'bir ustunda qoladi: ular bir-birini himoya qila olmaydi.',
+      InsightKind.shelterBroken =>
+        '${_capitalize(king)} oldidagi piyodalar keyingi almashuvda buziladi: '
+            'shohga hujum qilish osonlashadi.',
+      InsightKind.missedShelter =>
+        '"${suggestMove(insight.at!, insight.move!)}" '
+            '${mine ? 'raqib shohi' : 'shohingiz'} oldidagi piyodalarni '
+            'buzardi: unga hujum qilish osonlashardi.',
+      InsightKind.kingDragged =>
+        'Keyingi almashuvda ${mine ? 'shohingizning' : 'raqib shohining'} '
+            "o'zi olishga majbur bo'ladi, shundan keyin rokirovka qilib "
+            "bo'lmaydi.",
+      InsightKind.kingDriven =>
+        '"${suggestMove(insight.at!, insight.move!)}" shohni joyidan '
+            "qo'zg'atadi, endi ${mine ? 'siz' : 'raqib'} rokirovka "
+            "${mine ? 'qila olmaysiz' : 'qila olmaydi'}.",
+      InsightKind.castleFirst =>
+        'Avval rokirovka qilish kerak edi: $king hali xavfsiz joyda emas.',
+      InsightKind.squareGivenUp =>
+        'Piyoda ketgach, ${square!.name} himoyasiz qoldi: endi '
+            '${_whose(piece!, mine: !mine)} shu yerga chiqadi.',
+      InsightKind.blocksPawn =>
+        '${_capitalize(_pieceName(piece!))} ${square!.name} dagi '
+            "${mine ? "o'z piyodangizning" : "o'z piyodasining"} yo'lini "
+            "to'sdi: orqadagi donalarning chiqishi qiyinlashadi.",
+      InsightKind.helpsRecapture =>
+        'Bu almashuv ${mine ? 'raqibga' : 'sizga'} yordam beradi: '
+            '${_whose(piece!, mine: !mine)} ${square!.name} da olib, faol '
+            'joyga chiqadi.',
+      InsightKind.tradesWhenBehind =>
+        "${mine ? 'Raqibda' : 'Sizda'} kuch ko'proq, shuning uchun "
+            '${mine ? 'sizga' : 'raqibga'} ${_pieceName(piece!)} almashtirish '
+            "foydasiz: donalar kamaygan sari farq ko'proq seziladi.",
+      InsightKind.movedAgain =>
+        "Bu ${_pieceName(piece!)} allaqachon o'yinda edi. Avval hali joyida "
+            'turgan ot va fillarni chiqarish foydaliroq.',
+      InsightKind.passerRuns =>
+        "${mine ? 'Raqibning' : 'Sizning'} ${square!.name} dagi "
+            '${mine ? 'piyodasi' : 'piyodangiz'} endi farzinga aylanishga '
+            "yaqinlashadi: uni to'xtatish kerak edi.",
+      InsightKind.passerClose =>
+        '${_capitalize(_at(Role.pawn, square!, mine: !mine))} farzinga '
+            'aylanishiga bir qadam qoldi. '
+            '"${suggestMove(insight.at!, insight.move!)}" uni to\'xtatishga '
+            'yordam berardi.',
+      InsightKind.leftToTrade =>
+        '${_capitalize(_at(piece!, square!, mine: mine))} hujum ostida edi, '
+            "uni olib qochish yaxshiroq edi. Endi "
+            "${_whose(insight.behind!, mine: !mine)} uni olib, almashib "
+            'yuboradi.',
+      InsightKind.givenBishop =>
+        "${mine ? 'Siz filni otga bekorga almashtirdingiz' : 'Raqib filni otga bekorga almashtirdi'}. "
+            "${mine ? 'Raqibda' : 'Sizda'} ikkala fil qoldi, ular birga "
+            "ko'p katakni nazorat qiladi.",
+      InsightKind.centreGiven =>
+        'Endi ${mine ? 'raqib piyodasi' : 'sizning piyodangiz'} '
+            '${square!.name} ga chiqib, markazni egallay oladi. '
+            '"${suggestMove(insight.at!, insight.move!)}" shu katak uchun '
+            'kurashardi.',
+      InsightKind.missedCentre =>
+        '"${suggestMove(insight.at!, insight.move!)}" markazdan '
+            "ko'proq joy olardi, u yerda donalar erkinroq yuradi.",
+      InsightKind.guardLeft =>
+        "Ketgan ${_pieceName(piece!)} ${square!.name} ni qo'riqlab turgan "
+            'edi. Endi ${mine ? "raqib u yerga bora oladi" : "siz u yerga bora olasiz"}: '
+            '"${suggestMove(insight.at!, insight.move!)}".',
+      InsightKind.lineOpened =>
+        "${_capitalize(_pieceName(piece!))} yo'lni to'sib turgan edi. U "
+            "${square!.name} dan ketgach, "
+            '"${suggestMove(insight.at!, insight.move!)}" uchun yo\'l ochildi.',
+      InsightKind.perpetual =>
+        'Endi ${mine ? 'raqib' : 'siz'} ketma-ket kisht '
+            "${mine ? 'bera oladi' : 'bera olasiz'}, shoh yashirina olmaydi. "
+            'Yutuq durangga aylanadi.',
+      InsightKind.emptyCheck =>
+        'Kisht hech narsa bermadi: shoh shunchaki ${square!.name} ga '
+            "o'tadi. Kisht faqat biror narsa yutsa foydali.",
+      InsightKind.pawnGrab =>
+        '${_capitalize(square!.name)} dagi piyoda ketgan vaqtga arzimasdi. '
+            "${mine ? 'Raqib bu vaqtdan foydalanadi' : 'Siz bu vaqtdan foydalanishingiz mumkin'}: "
+            '"${suggestMove(insight.at!, insight.move!)}".',
+      InsightKind.bringOut =>
+        '${_capitalize(square!.name)} dagi ${_pieceName(piece!)} hali '
+            "joyida turibdi. Uni o'yinga chiqarish vaqti edi: "
+            '"${suggestMove(insight.at!, insight.move!)}".',
+      InsightKind.kingForward =>
+        'Dona kam qolganda shoh kuchli donaga aylanadi. Uni oldinga '
+            'yurgizish kerak edi: '
+            '"${suggestMove(insight.at!, insight.move!)}".',
+    };
+  }
+
+  static String _loose(Insight insight) =>
+      insight.loose ? ' Uni hech narsa himoya qilmayapti.' : '';
 
   static String _pieceLost(
     MoveReason reason,
@@ -339,6 +538,10 @@ class UzCoachStrings extends CoachStrings {
     return moved
         ? 'Donani zarba ostiga qo\'ydingiz: raqib $piece olishi mumkin. Siz '
               'taxminan $material yo\'qotasiz.'
+        : reason.tradedDown
+        ? '${_capitalize(piece)} hujum ostida qoldirdingiz: raqib uni arzonroq '
+              'donaga almashtirib oladi. Siz taxminan $material '
+              "yo'qotasiz."
         : '${_capitalize(piece)} himoyasiz qoldirdingiz: endi raqib uni olishi '
               'mumkin. Siz taxminan $material yo\'qotasiz.';
   }
@@ -385,26 +588,6 @@ class UzCoachStrings extends CoachStrings {
       CauseKind.steppedIntoAttack =>
         '${_capitalize(attacker)} ${cause.square!.name} katagini nazorat '
             'qiladi. ${cause.defended ? "Himoya bor, lekin yetarli emas: almashuvda baribir ${mine ? 'raqib yutadi' : 'siz yutasiz'}." : "U yerdagi ${_whose(cause.victim!, mine: mine, suffix: 'ni')} esa hech narsa himoya qilmaydi."}',
-    };
-  }
-
-  @override
-  String missedFactor(FactorGap gap, {required bool mine}) {
-    final FactorGap(:now, :other) = gap;
-    final who = mine ? 'siz' : 'raqib';
-    return switch (gap.factor) {
-      Factor.center =>
-        "Yaxshiroq yurishda $who markazdagi to'rt katakdan $other tasini "
-            'nazorat qilar${mine ? 'dingiz' : 'di'}, hozir esa $now tasini.',
-      Factor.kingDanger =>
-        "${mine ? 'Shohingiz' : 'Raqib shohi'} atrofida hujum ostidagi "
-            "kataklar $now ta bo'ldi, yaxshiroq yurishda $other ta bo'lardi.",
-      Factor.activity =>
-        "Yaxshiroq yurishda ${mine ? 'donalaringiz' : 'raqib donalari'} "
-            '$other ta xavfsiz katakka yura olardi, hozir esa $now ta.',
-      _ =>
-        'Yaxshiroq yurishda $who $other ta katakni nazorat '
-            'qilar${mine ? 'dingiz' : 'di'}, hozir esa $now ta.',
     };
   }
 
@@ -664,10 +847,7 @@ class UzCoachStrings extends CoachStrings {
     String own(Role role) => mine == true
         ? _pieceObject(role, mine: true)
         : _pieceObject(role, mine: false).replaceFirst('raqibning', "o'z");
-    String toward(Role role) {
-      final object = target(role);
-      return '${object.substring(0, object.length - 2)}ga';
-    }
+    String toward(Role role) => _whose(role, mine: !byMe, suffix: 'ga');
 
     String move() => '${_pieceName(idea.piece!)} ${idea.threat!.to.name}';
     final targets = idea.targets;
@@ -679,8 +859,7 @@ class UzCoachStrings extends CoachStrings {
           for (final role in targets.skip(1))
             toward(role).replaceFirst('raqibning ', ''),
         ].join(' va ');
-        return "Vilka: birdaniga $names hujum qiladi. Hammasini birdan "
-            'qutqarish qiyin.';
+        return "Vilka: birdaniga $names hujum qiladi.$_hardToSave";
       }(),
       IdeaKind.promotion => 'Piyoda ${_pieceName(idea.piece!)}ga aylanadi.',
       IdeaKind.winsPiece => _capitalize(
@@ -705,7 +884,15 @@ class UzCoachStrings extends CoachStrings {
       IdeaKind.threat =>
         "Tahdid: keyingi yurishda ${move()} ga o'tib kisht beradi va "
             '${target(targets.first)} yutadi.',
-      IdeaKind.attack => _capitalize('${toward(targets.first)} hujum qiladi.'),
+      // Bir xil donalar ikkita bo'lsa, qaysi biri ekani katagidan bilinadi.
+      IdeaKind.attack when idea.arrows.length > 1 => _capitalize(
+        '${_at(targets.first, idea.arrows.first.$2, mine: !byMe, suffix: 'ga')} '
+        'va ${idea.arrows[1].$2.name} dagi ${_pieceName(targets[1])}ga '
+        'birdan hujum qiladi.',
+      ),
+      IdeaKind.attack => _capitalize(
+        '${idea.arrows.isEmpty ? toward(targets.first) : _at(targets.first, idea.arrows.first.$2, mine: !byMe, suffix: 'ga')} hujum qiladi.',
+      ),
       IdeaKind.pin =>
         "${_capitalize(target(targets.first))} bog'laydi: u yursa, orqasidagi "
             '${_pieceName(targets.last)} ochilib qoladi.',

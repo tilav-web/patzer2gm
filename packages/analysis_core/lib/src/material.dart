@@ -70,9 +70,13 @@ int lineOutcome(Position start, List<String> pv, Side side, {int plies = 10}) {
   final base = materialBalance(start, side);
   var position = start;
   var balance = base, outcome = 0;
-  for (final uci in pv.take(plies)) {
+  Square? last;
+  for (final (i, uci) in pv.indexed) {
     final move = Move.parse(uci);
     if (move == null || !position.isLegal(move)) break;
+    // Chegara almashuv o'rtasiga to'g'ri kelsa, u oxirigacha sanaladi.
+    if (i >= plies && move.to != last) return balance - base;
+    last = move.to;
     position = position.playUnchecked(move);
     final next = materialBalance(position, side);
     if (next == balance) outcome = balance - base;

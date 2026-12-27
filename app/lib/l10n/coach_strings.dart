@@ -115,18 +115,20 @@ abstract class CoachStrings {
   /// Oddiy izoh: nima bo'lgani.
   ///
   /// [cause] alohida aytiladigan bo'lsa, izoh sababni o'zicha taxmin qilmaydi.
+  /// Material o'zgarmagan xatoda umumiy gap o'rniga [insight] aytiladi.
   String explanation(
     MoveReview review,
     GameStep step, {
     required bool mine,
     MoveCause? cause,
+    Insight? insight,
   });
+
+  /// Xatoning odam ustoz aytadigan sababi.
+  String insight(Insight insight, {required bool mine});
 
   /// Xato nega mumkin bo'ldi. [mine] xatoni foydalanuvchi qilganini bildiradi.
   String cause(MoveCause cause, {required bool mine});
-
-  /// Yaxshiroq yurish nimani yaxshilardi: aniq sonlar bilan.
-  String missedFactor(FactorGap gap, {required bool mine});
 
   /// Yaxshi yurish nimani yaxshiladi.
   String gainedFactor(FactorGap gap, {required bool mine});
@@ -148,6 +150,18 @@ abstract class CoachStrings {
   /// Xato davomining oxiri: nima boy berildi. Material yo'qolmagan bo'lsa,
   /// [loss] eng ko'p yomonlashgan ko'rsatkich.
   String punishmentResult(Punishment punishment, Factor? loss);
+
+  String quote(String text) => '"$text"';
+
+  /// `"Ot d5 ga": otingizga hujum qiladi.` O'z ichida ikki nuqtasi bor g'oya
+  /// alohida gap bo'ladi.
+  String moveWithIdea(Insight insight, {required bool byMe}) {
+    final move = quote(suggestMove(insight.at!, insight.move!));
+    final text = idea(insight.idea!, mine: byMe);
+    return text.contains(':')
+        ? '$move. $text'
+        : '$move: ${text[0].toLowerCase()}${text.substring(1)}';
+  }
 
   String describeMove(Position before, Move played) =>
       move(MoveFacts.of(before, played));

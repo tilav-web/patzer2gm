@@ -125,7 +125,7 @@ void main() {
       [line(Score.cp(50), 'f7f6 g5d2')],
       line(const Score.cp(575), 'h3d7 e5d7 g5e7 g7e5 e7f8 g8f8 a4c3 f8e7'),
     );
-    expect(review.reason!.kind, ReasonKind.pieceLost);
+    expect(review.reason!.kind, ReasonKind.materialLost);
     expect(story.cause, isNull);
   });
 

@@ -147,8 +147,27 @@ void main() {
                 ),
                 mine: mine,
               ),
+          for (final kind in InsightKind.values)
+            for (final role in Role.values)
+              coach.insight(
+                Insight(
+                  kind,
+                  at: Chess.initial,
+                  move: move,
+                  first: (before: Chess.initial, move: move),
+                  idea: MoveIdea(
+                    role == Role.rook ? IdeaKind.fork : IdeaKind.attack,
+                    piece: Role.knight,
+                    targets: [role, Role.queen],
+                  ),
+                  piece: role,
+                  behind: Role.king,
+                  square: Square.e4,
+                  loose: role == Role.bishop,
+                ),
+                mine: mine,
+              ),
           for (final factor in Factor.values.skip(1)) ...[
-            coach.missedFactor((factor: factor, now: 1, other: 5), mine: mine),
             coach.gainedFactor((factor: factor, now: 5, other: 1), mine: mine),
           ],
           coach.alternative(Alternative(move, mateIn: 2), facts, mine: mine),
@@ -158,7 +177,8 @@ void main() {
           expect(text, isNot(contains('null')));
           expect(text, isNot(contains('  ')));
           expect(text, endsWith('.'));
-          expect(text[0], text[0].toUpperCase());
+          expect(text[0], text[0].toUpperCase(), reason: '$language $text');
+          expect(text, isNot(contains('..')));
         }
       }
     }

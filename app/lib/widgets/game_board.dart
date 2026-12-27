@@ -151,6 +151,7 @@ class GameBoard extends StatelessWidget {
     final before = controller.steps[controller.ply - 1].position;
     switch (controller.page) {
       case ReviewPage.what:
+        return _insightShapes([?controller.mainInsight]);
       case ReviewPage.tip:
         return const {};
       case ReviewPage.why:
@@ -170,7 +171,11 @@ class GameBoard extends StatelessWidget {
               ?moveArrow(before, step.move, playedMoveColor),
           };
         }
-        final factor = (story.missed ?? story.gained)?.factor;
+        if (controller.whyInsights case final insights
+            when insights.isNotEmpty) {
+          return _insightShapes(insights);
+        }
+        final factor = story.gained?.factor;
         final mover = step.mover!;
         return {
           if (factor == Factor.center)
@@ -202,6 +207,30 @@ class GameBoard extends StatelessWidget {
         };
     }
   }
+
+  /// Xato sababi: raqib zarbasi qizil, boy berilgan yurish yashil.
+  Set<Shape> _insightShapes(List<Insight> insights) => {
+    for (final insight in insights) ...[
+      for (final (from, to) in insight.arrows)
+        Arrow(
+          color: switch (insight.kind) {
+            InsightKind.missedIdea ||
+            InsightKind.laterChance ||
+            InsightKind.missedShelter ||
+            InsightKind.missedCentre ||
+            InsightKind.bringOut ||
+            InsightKind.kingForward ||
+            InsightKind.wrongRecapture ||
+            InsightKind.doubledPawns => betterMoveColor,
+            _ => dangerColor,
+          },
+          orig: from,
+          dest: to,
+        ),
+      for (final square in insight.squares)
+        Circle(color: dangerColor.withValues(alpha: 0.9), orig: square),
+    ],
+  };
 
   /// Yurish belgisi, eng yaxshi javob (ko'k), kuchliroq variant (yashil) va
   /// foydalanuvchi aslida qilgan yurish (to'q sariq).

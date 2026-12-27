@@ -9,6 +9,7 @@ export 'src/game_analyzer.dart';
 export 'src/game_filter.dart';
 export 'src/game_replay.dart';
 export 'src/game_summary.dart';
+export 'src/insights.dart' show Insight, InsightKind, StoryMove;
 export 'src/lichess_client.dart';
 export 'src/mistake_stats.dart';
 export 'src/move_ideas.dart';

@@ -1,8 +1,11 @@
+import 'dart:math' as math;
+
 import 'package:dartchess/dartchess.dart';
 
 import 'engine.dart';
 import 'evaluation.dart';
 import 'game_replay.dart';
+import 'insights.dart';
 import 'material.dart';
 import 'move_ideas.dart';
 import 'move_review.dart';
@@ -54,9 +57,6 @@ class MoveCause {
   final bool defended;
 }
 
-/// Variantdagi bitta yurish. [before] shu yurishdan oldingi pozitsiya.
-typedef StoryMove = ({Position before, Move move});
-
 /// Ko'rsatkich farqi: haqiqatda nechta, solishtirilayotgan holatda nechta.
 typedef FactorGap = ({Factor factor, int now, int other});
 
@@ -82,23 +82,23 @@ class Alternative {
 class MoveStory {
   const MoveStory({
     this.cause,
+    this.insights = const [],
     this.consequence = const [],
     this.chance = const [],
-    this.missed,
     this.gained,
     this.alternative,
   });
 
   final MoveCause? cause;
 
+  /// Xatoning odam aytadigan sabablari, muhimi birinchi.
+  final List<Insight> insights;
+
   /// Xatodan keyin raqib foydani qanday oladi: natija ko'ringuncha.
   final List<StoryMove> consequence;
 
   /// Boy berilgan imkoniyat: eng yaxshi yurish foydani qanday berardi.
   final List<StoryMove> chance;
-
-  /// Material o'zgarmagan xatoda: eng yaxshi yurish nimani yaxshilardi.
-  final FactorGap? missed;
 
   /// Yaxshi yurish nimani yaxshiladi. [FactorGap.other] yurishdan oldingisi.
   final FactorGap? gained;
@@ -140,8 +140,17 @@ MoveStory tellMove({
     final missedChance =
         reason.kind == ReasonKind.materialMissed ||
         reason.kind == ReasonKind.mateMissed;
+    final cause = _cause(steps, ply, played, reason, review.replyMove);
     return MoveStory(
-      cause: _cause(steps, ply, played, reason, review.replyMove),
+      cause: cause,
+      insights: findInsights(
+        steps: steps,
+        ply: ply,
+        review: review,
+        hasCause: cause != null,
+        before: before.first,
+        after: after.first,
+      ),
       consequence: switch (reason.kind) {
         ReasonKind.mateAllowed ||
         ReasonKind.pieceLost ||
@@ -156,11 +165,6 @@ MoveStory tellMove({
       chance: missedChance
           ? _untilSettled(previous, before.first, mover)
           : const [],
-      missed:
-          reason.kind == ReasonKind.positional ||
-              reason.kind == ReasonKind.badTrade
-          ? _missedFactor(previous, current, review.bestMove, mover)
-          : null,
     );
   }
   // Qaytarib olmasa yutqazishini aytib o'tirish shart emas.
@@ -177,11 +181,6 @@ MoveStory tellMove({
   );
 }
 
-/// Navbat raqibda bo'lsa, nima qila olardi. Kishtda buni so'rab bo'lmaydi.
-Position? _opponentToMove(Position position) => position.isCheck
-    ? null
-    : position.copyWith(turn: position.turn.opposite, epSquare: null);
-
 MoveCause? _cause(
   List<GameStep> steps,
   int ply,
@@ -195,7 +194,7 @@ MoveCause? _cause(
   if (reply is! NormalMove || played is! NormalMove) return null;
   final attacker = current.board.roleAt(reply.from);
   // Kishtga majburiy javob "e'tiborsiz qoldirish" emas.
-  final threatened = _opponentToMove(previous);
+  final threatened = opponentToMove(previous);
 
   switch (reason.kind) {
     case ReasonKind.mateAllowed:
@@ -239,7 +238,9 @@ MoveCause? _cause(
       }
       MoveCause because(CauseKind kind) =>
           MoveCause(kind, victim: victim, square: square, attacker: attacker);
-      if (threatened != null && exchangeGain(threatened, square) > 0) {
+      if (threatened != null &&
+          exchangeGain(threatened, square) > 0 &&
+          threatened.board.attacksTo(square, threatened.turn).has(reply.from)) {
         // Raqibning oxirgi yurishidan oldin ham olsa bo'larmidi?
         final earlier = ply >= 2 ? steps[ply - 2].position : null;
         final isNew =
@@ -292,26 +293,6 @@ List<StoryMove> _untilSettled(Position start, EngineLine line, Side side) {
   return const [];
 }
 
-FactorGap? _missedFactor(
-  Position previous,
-  Position current,
-  Move? best,
-  Side side,
-) => best == null
-    ? null
-    : switch (_gap(
-        PositionFactors.of(previous.playUnchecked(best)),
-        PositionFactors.of(current),
-        side,
-      )) {
-        (:final factor, :final now, :final other) => (
-          factor: factor,
-          now: other,
-          other: now,
-        ),
-        null => null,
-      };
-
 /// [better] da [side] uchun [worse] dagidan eng ko'p yaxshilangan ko'rsatkich.
 /// Uning o'zida o'zgarmagan (faqat raqibniki o'zgargan) ko'rsatkich aytilmaydi.
 FactorGap? _gap(PositionFactors better, PositionFactors worse, Side side) {
@@ -357,7 +338,9 @@ Alternative? _alternative(
   final (best, other) = (before.first.score.cp, second.score.cp);
   if (lost < 2 || best == null || other == null) return null;
   final sign = mover == Side.white ? 1 : -1;
-  return (best - other) * sign >= 120
-      ? Alternative(move, material: lost)
+  final gap = (best - other) * sign;
+  // Baho farqidan katta yo'qotish aytilmaydi.
+  return gap >= 120
+      ? Alternative(move, material: math.min(lost, (gap / 100).round()))
       : null;
 }

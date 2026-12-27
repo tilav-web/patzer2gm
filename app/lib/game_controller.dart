@@ -225,6 +225,32 @@ class GameController extends ChangeNotifier {
   }
 
   /// Joriy yurishda aytadigan gapi bor qismlar.
+  /// Birinchi sahifadagi asosiy sabab. Material yo'qolgan xatoda uni
+  /// izohning o'zi aytadi.
+  Insight? get mainInsight => switch (review?.reason?.kind) {
+    ReasonKind.positional ||
+    ReasonKind.badTrade ||
+    ReasonKind.slowDevelopment => story.insights.firstOrNull,
+    ReasonKind.materialMissed =>
+      story.insights.where((i) => i.kind == InsightKind.missedIdea).firstOrNull,
+    _ => null,
+  };
+
+  /// Qolgan sabablar.
+  List<Insight> get whyInsights {
+    final story = this.story;
+    if (mainInsight case final main?) {
+      return [
+        for (final insight in story.insights)
+          if (!identical(insight, main)) insight,
+      ];
+    }
+    // Aniq sabab topilgan bo'lsa, taxminiy ikkinchisi ortiqcha.
+    return story.cause == null ? story.insights.take(1).toList() : const [];
+  }
+
+  static const _aheadPercent = 60.0;
+
   List<ReviewPage> get pages {
     final review = this.review;
     if (review == null) return const [ReviewPage.what];
@@ -232,7 +258,7 @@ class GameController extends ChangeNotifier {
     return [
       ReviewPage.what,
       if (story.cause != null ||
-          story.missed != null ||
+          whyInsights.isNotEmpty ||
           story.gained != null ||
           story.alternative != null ||
           ideas.length > 1)
@@ -273,7 +299,12 @@ class GameController extends ChangeNotifier {
 
   /// Xato o'rniga tavsiya qilingan yurish nega yaxshi.
   List<MoveIdea> get betterIdeas => switch (review?.bestMove) {
-    final best? when review!.showsBetterMove => _ideasOf(_ply - 1, best),
+    // O'ynalgan yurish ham bergan foyda farqni tushuntirmaydi.
+    final best? when review!.showsBetterMove => [
+      for (final idea in _ideasOf(_ply - 1, best))
+        if (_ideasOf(_ply - 1, step.move!).every((i) => i.kind != idea.kind))
+          idea,
+    ],
     _ => const [],
   };
 
@@ -310,14 +341,23 @@ class GameController extends ChangeNotifier {
   /// [base] pozitsiyasidan qilinadigan [move] maqsadlari.
   List<MoveIdea> _ideasOf(int base, Move move) {
     final from = steps[base];
-    return findIdeas(
-      from.position,
-      move,
-      recaptures:
-          base > 0 &&
-          from.move!.to == from.position.normalizeMove(move).to &&
-          from.isCaptureAfter(steps[base - 1]),
-    );
+    final score = _analysis?.scoreAt(base);
+    // Donasi ko'p, lekin ahvoli yaxshi bo'lmagan tomon "oldinda" emas.
+    final ahead =
+        score == null || winPercent(score, from.position.turn) >= _aheadPercent;
+    return [
+      for (final idea in findIdeas(
+        from.position,
+        move,
+        recaptures:
+            base > 0 &&
+            from.move!.to == from.position.normalizeMove(move).to &&
+            from.isCaptureAfter(steps[base - 1]),
+      ))
+        idea.kind == IdeaKind.trade && !ahead
+            ? MoveIdea(IdeaKind.trade, piece: idea.piece, targets: idea.targets)
+            : idea,
+    ];
   }
 
   bool get hasIdeaArrows => ideas.any((i) => i.arrows.isNotEmpty);

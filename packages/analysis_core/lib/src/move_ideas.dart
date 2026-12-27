@@ -196,7 +196,12 @@ class _IdeaFinder {
       if (threatened != null) ?_preventsMate(threatened),
       if (threatened != null && !recaptures) ?_removeAttacker(threatened),
       ...discovered,
-      if (next != null) ?_threat(next),
+      // Hujum qilingan donaning o'zi uchun kishtli tahdidni aytish chalg'itadi.
+      if (next != null)
+        if (_threat(next) case final threat?
+            when threat.kind == IdeaKind.mateThreat ||
+                !attack.any((a) => a.arrows.first.$2 == threat.arrows.last.$2))
+          threat,
       ...attack.where((i) => i.targets.first != Role.pawn),
       if (safe) ?_pin(),
       if (recaptures && before.board.pieceAt(to) != null)
@@ -241,11 +246,18 @@ class _IdeaFinder {
           square,
     ]..sort((a, b) => _rank(board, b).compareTo(_rank(board, a)));
     final pieces = targets.where((s) => board.roleAt(s) != Role.king);
-    if (pieces.isEmpty) return const [];
+    if (pieces.isEmpty || _canBeTraded()) return const [];
+    // Shoh qochib, donani himoya qilib qolsa, bu vilka emas.
+    if (after.isCheck && _wonAfterCheck(after) == null) return const [];
     // Ikki piyodaga hujum vilka deyilmaydi.
     final strong = targets.where((s) => board.roleAt(s) != Role.pawn).toList();
     final fork = strong.length >= 2;
-    final shown = fork ? strong : [pieces.first];
+    // Vilka bo'lmasa ham, ikkinchi nishon aytiladi: `rux va e5 dagi piyoda`.
+    final shown = fork
+        ? strong
+        : after.isCheck
+        ? [pieces.first]
+        : pieces.take(2).toList();
     return [
       MoveIdea(
         fork ? IdeaKind.fork : IdeaKind.attack,
@@ -255,6 +267,19 @@ class _IdeaFinder {
       ),
     ];
   }
+
+  /// Raqib yurgan donani teng almashib yuborsa, hujum hech narsa yutmaydi.
+  bool _canBeTraded() =>
+      after.board.roleAt(to) != Role.pawn &&
+      after.board
+          .attacksTo(to, opponent)
+          .squares
+          .any(
+            (from) =>
+                pieceValue(after.board.roleAt(from)!) ==
+                    pieceValue(after.board.roleAt(to)!) &&
+                after.isLegal(NormalMove(from: from, to: to)),
+          );
 
   static int _rank(Board board, Square square) {
     final role = board.roleAt(square)!;
@@ -283,6 +308,8 @@ class _IdeaFinder {
     if (victim == null || pieceValue(victim) != exchangeGain(after, to)) {
       return null;
     }
+    // Farzin almashuvi avvalo almashuv.
+    if (victim == Role.queen && role == Role.queen) return null;
     final saved = [
       for (final square in _attacksFrom(
         before.board,

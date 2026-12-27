@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:dartchess/dartchess.dart';
 
 import 'engine.dart';
@@ -88,12 +90,16 @@ class MoveReason {
   /// Olinadigan yoki vilkaga tushadigan donalar.
   final List<Role> pieces;
 
-  /// [ReasonKind.pieceLost]: olinadigan dona turgan katak.
+  /// [ReasonKind.pieceLost] va [ReasonKind.materialLost]: olinadigan dona
+  /// turgan katak.
   final Square? square;
 
   /// [ReasonKind.materialMissed]: eng yaxshi yurish beradigan material. O'yinda
   /// ham biror narsa yutilgan bo'lsa `null`, unda farq [material] da.
   final int? available;
+
+  /// Dona himoyalangan edi, lekin arzonroq dona uni olib ketadi.
+  bool get tradedDown => material < pieceValue(pieces.first);
 }
 
 class MoveReview {
@@ -296,19 +302,51 @@ MoveReason _explainError({
     return MoveReason(ReasonKind.mateMissed, mateIn: before.score.mate!.abs());
   }
 
-  final playedOutcome = gained + lineOutcome(current.position, after.pv, mover);
-  final bestOutcome = lineOutcome(position, before.pv, mover);
-  if (playedOutcome <= -1 && playedOutcome < bestOutcome) {
+  final playedOutcome =
+      gained +
+      lineOutcome(current.position, after.pv, mover, plies: _nearPlies);
+  final bestOutcome = lineOutcome(
+    position,
+    before.pv,
+    mover,
+    plies: _nearPlies,
+  );
+  final real = _confirmedByScore(
+    bestOutcome - playedOutcome,
+    before.score,
+    after.score,
+    mover,
+  );
+  if (real && playedOutcome <= -1 && playedOutcome < bestOutcome) {
     return _threat(current, after.pv, mover, material: -playedOutcome);
   }
-  if (bestOutcome >= 1 && bestOutcome > playedOutcome) {
+  // "Bir piyoda yutsa bo'lardi" besh piyodalik yo'qotishni tushuntirmaydi.
+  final missed = bestOutcome - playedOutcome;
+  final explains = switch ((before.score.cp, after.score.cp)) {
+    (final a?, final b?) => missed > 1 || (a - b).abs() <= 350,
+    _ => true,
+  };
+  if (real && explains && bestOutcome >= 1 && missed > 0) {
     return MoveReason(
       ReasonKind.materialMissed,
-      material: bestOutcome - playedOutcome,
+      material: missed,
       available: playedOutcome > 0 || gained > 0 ? null : bestOutcome,
     );
   }
   return MoveReason(_quietError(position, current, played, bestMove, after));
+}
+
+/// Variantning uzoq oxirida tasodifan ketgan piyoda xato sababi emas: material
+/// shuncha yurish ichida o'zgarsa, aytiladi.
+const _nearPlies = 6;
+
+/// Sanalgan material farqini baho ham ko'rsatyaptimi. Yutilgan narsa evaziga
+/// boshqa narsa berilgan bo'lishi mumkin.
+bool _confirmedByScore(int material, Score best, Score played, Side mover) {
+  final (a, b) = (best.cp, played.cp);
+  if (a == null || b == null) return true;
+  final gap = (a - b) * (mover == Side.white ? 1 : -1);
+  return gap >= 50 * math.min(material, 3);
 }
 
 /// Material o'zgarmagan xatoning doskadan ko'rinadigan sababi.
@@ -388,7 +426,10 @@ MoveReason _threat(
   final reply = pv.isEmpty ? null : Move.parse(pv.first);
   if (reply is NormalMove && position.isLegal(reply)) {
     final victim = position.board.pieceAt(reply.to);
-    if (victim != null && victim.color == mover) {
+    // Teng almashuv bilan boshlansa, zarar undan keyin keladi.
+    if (victim != null &&
+        victim.color == mover &&
+        exchangeGain(position, reply.to) > 0) {
       return MoveReason(
         ReasonKind.pieceLost,
         material: material,
@@ -416,5 +457,32 @@ MoveReason _threat(
       }
     }
   }
-  return MoveReason(ReasonKind.materialLost, material: material);
+  final fallen = _fallen(position, pv, mover);
+  return MoveReason(
+    ReasonKind.materialLost,
+    material: material,
+    pieces: [?fallen?.role],
+    square: fallen?.square,
+  );
+}
+
+/// Variantda raqib foyda bilan oladigan birinchi dona, hozir turgan joyida.
+({Role role, Square square})? _fallen(
+  Position start,
+  List<String> pv,
+  Side side,
+) {
+  var position = start;
+  for (final uci in pv.take(_nearPlies)) {
+    final move = Move.parse(uci);
+    if (move is! NormalMove || !position.isLegal(move)) return null;
+    final victim = position.board.pieceAt(move.to);
+    if (victim?.color == side &&
+        exchangeGain(position, move.to) > 0 &&
+        start.board.pieceAt(move.to) == victim) {
+      return (role: victim!.role, square: move.to);
+    }
+    position = position.playUnchecked(move);
+  }
+  return null;
 }

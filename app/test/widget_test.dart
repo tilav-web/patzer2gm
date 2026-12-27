@@ -22,6 +22,7 @@ import 'package:patzer2gm/screens/training_screen.dart';
 import 'package:patzer2gm/theme.dart';
 import 'package:patzer2gm/widgets/coach_avatar.dart';
 import 'package:patzer2gm/widgets/coach_card.dart';
+import 'package:patzer2gm/widgets/coach_pager.dart';
 import 'package:patzer2gm/widgets/eval_chart.dart';
 import 'package:patzer2gm/widgets/game_card.dart';
 import 'package:patzer2gm/widgets/game_window.dart';
@@ -234,6 +235,33 @@ class _CalmEngine extends _FakeEngine {
   ];
 }
 
+/// Na3 yurishidan keyin f6 dagi ot e4 dagi himoyasiz piyodani oladi.
+class _HangingPawnEngine extends _FakeEngine {
+  @override
+  Future<List<EngineLine>> analyse({
+    required String initialFen,
+    required List<String> moves,
+    required Side turn,
+    required Duration moveTime,
+    int multiPv = 2,
+  }) async => [
+    if (moves.length < 3)
+      EngineLine(
+        score: const Score.cp(30),
+        depth: 20,
+        pv: [
+          ['e2e4', 'g8f6', 'e4e5'][moves.length],
+        ],
+      )
+    else
+      const EngineLine(
+        score: Score.cp(-150),
+        depth: 20,
+        pv: ['f6e4', 'd2d3', 'e4f6', 'g1f3', 'g7g6'],
+      ),
+  ];
+}
+
 Future<Widget> _app(
   _FakeLichess lichess, {
   ChessEngine? engine,
@@ -427,7 +455,29 @@ void main() {
       await tester.tap(find.text('Muhim lahzalar (1)'));
       await tester.pumpAndSettle();
       expect(find.text("Qo'pol xato"), findsOneWidget);
-      expect(find.text('Siz: Piyoda g4 ga yurdi'), findsOneWidget);
+      // Tik telefonda izoh sahifalarga bo'lingan va ekranga to'liq sig'adi.
+      final paged = size.height > size.width;
+      Future<void> openPage(String name) async {
+        if (!paged) return;
+        await tester.tap(find.text(name));
+        await tester.pumpAndSettle();
+      }
+
+      if (size.height > 700 || !paged) {
+        expect(find.text('Siz: Piyoda g4 ga yurdi'), findsOneWidget);
+      }
+      if (paged) {
+        for (final page in tester.stateList<ScrollableState>(
+          find.descendant(
+            of: find.byType(CoachPager),
+            matching: find.byType(Scrollable),
+          ),
+        )) {
+          if (page.position.axis == Axis.vertical) {
+            expect(page.position.maxScrollExtent, 0);
+          }
+        }
+      }
       expect(
         find.text("Ehtiyot bo'ling: endi raqib 1 yurishda mat qila oladi."),
         findsOneWidget,
@@ -439,15 +489,32 @@ void main() {
         },
         {'e2e4', 'd8h4', 'g2g4'},
       );
+      await openPage('Yaxshisi');
       expect(find.text('Siz uchun yaxshiroq yurish'), findsOneWidget);
       expect(find.text('Piyoda e4 ga'), findsOneWidget);
       // O'z yurishi faqat bir marta, tepada yoziladi.
-      expect(find.textContaining('Piyoda g4 ga'), findsOneWidget);
+      expect(
+        find.textContaining('Piyoda g4 ga'),
+        paged ? findsNothing : findsOneWidget,
+      );
+      if (paged) {
+        // Doskada faqat ochiq sahifaning chiziqlari.
+        final arrows = {
+          for (final a in board().shapes.whereType<Arrow>())
+            '${a.orig.name}${a.dest.name}',
+        };
+        expect(arrows, contains('e2e4'));
+        expect(arrows, isNot(contains('d8h4')));
+      }
+      await openPage('Javob');
       expect(board().settings.enableCoordinates, isTrue);
 
       // Raqib javobi doskada o'ynab ko'rsatiladi va o'yinga qaytiladi.
       final atMistake = board().fen;
-      final reply = find.text('Raqibning eng kuchli javobi');
+      expect(find.text('Raqibning eng kuchli javobi'), findsOneWidget);
+      final reply = paged
+          ? find.byTooltip("Doskada o'ynab ko'rsatish")
+          : find.text('Raqibning eng kuchli javobi');
       await tester.ensureVisible(reply);
       await tester.pumpAndSettle();
       await tester.tap(reply);
@@ -460,6 +527,8 @@ void main() {
       await tester.tap(back);
       await tester.pumpAndSettle();
       expect(board().fen, atMistake);
+      // Qaytganda o'sha sahifa ochiq.
+      expect(find.text('Raqibning eng kuchli javobi'), findsOneWidget);
 
       // Bir yurish oldin: tavsiya ham, aslida qilingan yurish ham ko'rinadi.
       await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
@@ -482,6 +551,37 @@ void main() {
       expect(engine.disposed, isTrue);
     });
   }
+
+  testWidgets("xatoning sababi doskada qizil bilan ko'rsatiladi", (
+    tester,
+  ) async {
+    await _openGames(
+      tester,
+      _FakeLichess(moves: 'e4 Nf6 Na3'),
+      engine: _HangingPawnEngine(),
+      username: 'Raqib0',
+    );
+    await tester.tap(find.text('Tester (1510)').first);
+    await tester.pumpAndSettle();
+    tester.view.physicalSize = const Size(390, 763);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpAndSettle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.end);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Nega'));
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining('e4 dagi piyodangizga hujum qilgan edi'),
+      findsOneWidget,
+    );
+    final shapes = tester
+        .widget<StaticChessboard>(find.byType(StaticChessboard).last)
+        .shapes;
+    expect(shapes.whereType<Circle>().single.orig, Square.e4);
+    final arrow = shapes.whereType<Arrow>().single;
+    expect((arrow.orig, arrow.dest), (Square.f6, Square.e4));
+  });
 
   testWidgets("yurish g'oyasi izohda va doskada", (tester) async {
     await _openGames(

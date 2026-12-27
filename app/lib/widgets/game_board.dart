@@ -61,7 +61,8 @@ class GameBoard extends StatelessWidget {
     required this.maxHeight,
   });
 
-  static const playerHeight = 36.0;
+  /// Telefonda pastroq: joy izohga kerak.
+  static double playerHeight({required bool compact}) => compact ? 28 : 36;
   static const _gap = 8.0;
 
   final GameController controller;
@@ -76,7 +77,10 @@ class GameBoard extends StatelessWidget {
     final barWidth = compact ? 10.0 : 18.0;
     final size = math.max(
       0.0,
-      math.min(maxWidth - barWidth - _gap, maxHeight - 2 * playerHeight),
+      math.min(
+        maxWidth - barWidth - _gap,
+        maxHeight - 2 * playerHeight(compact: compact),
+      ),
     );
     final preview = controller.preview;
     final shown = preview?.steps[preview.index];
@@ -98,7 +102,11 @@ class GameBoard extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              _Player(controller: controller, side: orientation.opposite),
+              _Player(
+                controller: controller,
+                side: orientation.opposite,
+                height: playerHeight(compact: compact),
+              ),
               GestureDetector(
                 onHorizontalDragEnd: (details) {
                   final velocity = details.primaryVelocity ?? 0;
@@ -125,12 +133,74 @@ class GameBoard extends StatelessWidget {
                   ),
                 ),
               ),
-              _Player(controller: controller, side: orientation),
+              _Player(
+                controller: controller,
+                side: orientation,
+                height: playerHeight(compact: compact),
+              ),
             ],
           ),
         ),
       ],
     );
+  }
+
+  /// Izohning ochiq qismiga tegishli chiziqlar: ortiqchasi chalg'itadi.
+  /// Bo'sh bo'lsa, umumiy manzara chiziladi.
+  Set<Shape> _pageShapes(MoveReview review, GameStep step) {
+    final before = controller.steps[controller.ply - 1].position;
+    switch (controller.page) {
+      case ReviewPage.what:
+      case ReviewPage.tip:
+        return const {};
+      case ReviewPage.why:
+        final story = controller.story;
+        if (story.cause case final cause?) {
+          final square = cause.kind == CauseKind.ignoredMate
+              ? null
+              : cause.square;
+          return {
+            // Hujumchidan nishonga.
+            ?moveArrow(step.position, review.replyMove, dangerColor),
+            if (square != null)
+              Circle(color: dangerColor.withValues(alpha: 0.9), orig: square),
+            // Ketgan himoyachi yoki to'siq qayerdan ketgani.
+            if (cause.kind == CauseKind.leftDefence ||
+                cause.kind == CauseKind.openedLine)
+              ?moveArrow(before, step.move, playedMoveColor),
+          };
+        }
+        final factor = (story.missed ?? story.gained)?.factor;
+        final mover = step.mover!;
+        return {
+          if (factor == Factor.center)
+            for (final square in const [
+              Square.d4,
+              Square.e4,
+              Square.d5,
+              Square.e5,
+            ])
+              Circle(color: ideaColor.withValues(alpha: 0.9), orig: square),
+          if (factor == Factor.kingDanger)
+            if (step.position.board.kingOf(mover) case final king?)
+              Circle(color: dangerColor.withValues(alpha: 0.9), orig: king),
+          ...ideaArrows(controller.ideas),
+        };
+      case ReviewPage.better:
+        return {
+          ?moveArrow(before, review.bestMove, betterMoveColor),
+          ...ideaArrows(controller.betterIdeas),
+        };
+      case ReviewPage.reply:
+        return {
+          ?moveArrow(step.position, review.replyMove, replyMoveColor),
+          ...ideaArrows([
+            for (final idea in findIdeas(step.position, review.replyMove!))
+              if (idea.kind == IdeaKind.fork) idea,
+            ...controller.replyIdeas,
+          ]),
+        };
+    }
   }
 
   /// Yurish belgisi, eng yaxshi javob (ko'k), kuchliroq variant (yashil) va
@@ -143,6 +213,8 @@ class GameBoard extends StatelessWidget {
       shownTarget(controller.steps[controller.ply - 1].position, step.move!),
       review.glyph,
     );
+    final focused = _pageShapes(review, step);
+    if (focused.isNotEmpty) return {...focused, badge};
     if (controller.showsIdeas) {
       return {...ideaArrows(controller.ideas), badge};
     }
@@ -178,10 +250,15 @@ class GameBoard extends StatelessWidget {
 }
 
 class _Player extends StatelessWidget {
-  const _Player({required this.controller, required this.side});
+  const _Player({
+    required this.controller,
+    required this.side,
+    required this.height,
+  });
 
   final GameController controller;
   final Side side;
+  final double height;
 
   @override
   Widget build(BuildContext context) {
@@ -194,7 +271,7 @@ class _Player extends StatelessWidget {
       if (controller.steps[i].mover == side) clock = controller.steps[i].clock;
     }
     return SizedBox(
-      height: GameBoard.playerHeight,
+      height: height,
       child: Row(
         children: [
           Container(

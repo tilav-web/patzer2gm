@@ -19,6 +19,9 @@ enum GameNotice { unfinished, unsupportedVariant, engineMissing, engineFailed }
 /// Tahlildan oldin foydalanuvchidan so'raladigan narsa.
 enum AnalysisPrompt { strongOffer, lowBattery, lowStorage }
 
+/// Yurish izohining qismlari. Telefonda har biri alohida sahifa.
+enum ReviewPage { what, why, better, reply, tip }
+
 /// Doskada o'ynab ko'rsatilayotgan variant.
 class LinePreview {
   LinePreview({required this.steps, required this.isBetterMove});
@@ -97,6 +100,7 @@ class GameController extends ChangeNotifier {
   List<StoredText> _oldAnalyses = const [];
   Set<String> _book = const {};
   LinePreview? _preview;
+  ReviewPage _page = ReviewPage.what;
   bool _ideasToggled = false;
   Timer? _previewTimer;
   ChessEngine? _engine;
@@ -210,6 +214,44 @@ class GameController extends ChangeNotifier {
     _story = (review: review, story: story);
     return story;
   }
+
+  /// Izohning ochiq qismi: doskada shunga tegishli chiziqlar turadi.
+  ReviewPage get page => _page;
+
+  void showPage(ReviewPage page) {
+    if (page == _page) return;
+    _page = page;
+    notifyListeners();
+  }
+
+  /// Joriy yurishda aytadigan gapi bor qismlar.
+  List<ReviewPage> get pages {
+    final review = this.review;
+    if (review == null) return const [ReviewPage.what];
+    final story = this.story;
+    return [
+      ReviewPage.what,
+      if (story.cause != null ||
+          story.missed != null ||
+          story.gained != null ||
+          story.alternative != null ||
+          ideas.length > 1)
+        ReviewPage.why,
+      if (showsBetterMove) ReviewPage.better,
+      if (review.replyMove != null) ReviewPage.reply,
+      if (isMine(_ply) &&
+          review.glyph.isError &&
+          (review.reason?.kind != ReasonKind.positional || _needsPlan))
+        ReviewPage.tip,
+    ];
+  }
+
+  /// "Aniq reja topilmasa" degan maslahat o'rinlimi: mayda noaniqlikda u
+  /// zeriktiradi, aniq hujum yoki tahdid bo'lgan joyda esa noto'g'ri.
+  bool get _needsPlan =>
+      review!.glyph != MoveGlyph.inaccuracy &&
+      replyIdeas.isEmpty &&
+      betterIdeas.every((idea) => idea.kind.isQuiet);
 
   /// O'yin taqdirini eng ko'p o'zgartirgan yurish. Teng kechgan o'yinda `null`.
   int? get turningPly {
@@ -345,6 +387,7 @@ class GameController extends ChangeNotifier {
     if (target == _ply && _preview == null) return;
     _closePreview();
     _ideasToggled = false;
+    _page = ReviewPage.what;
     _ply = target;
     notifyListeners();
   }

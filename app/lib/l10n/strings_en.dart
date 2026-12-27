@@ -12,6 +12,7 @@ import 'package:dartchess/dartchess.dart' show Side;
 import 'package:material_ui/material_ui.dart';
 
 import '../engine_factory.dart' show EnginePower;
+import '../game_controller.dart' show ReviewPage;
 import '../formatting.dart';
 import '../game_analysis.dart' show AnalysisLevel;
 import '../theme.dart' show BoardTheme;
@@ -723,6 +724,14 @@ class EnStrings implements Strings {
   String bestReply({required bool mine}) =>
       mine ? 'Your strongest reply' : "Opponent's strongest reply";
   @override
+  String reviewPage(ReviewPage page) => switch (page) {
+    ReviewPage.what => 'What',
+    ReviewPage.why => 'Why',
+    ReviewPage.better => 'Better',
+    ReviewPage.reply => 'Reply',
+    ReviewPage.tip => 'Tip',
+  };
+  @override
   String get whyTitle => 'Why did this happen?';
   @override
   String get differenceTitle => 'What is the difference?';
@@ -772,6 +781,11 @@ class EnStrings implements Strings {
   String get blueLineText =>
       "The strongest reply: your opponent's after your move, yours after "
       'theirs';
+  @override
+  String get redLine => 'Red arrow and circle';
+  @override
+  String get redLineText =>
+      'The cause of the mistake: which piece is in danger and what attacks it';
   @override
   String get orangeLine => 'Orange arrow';
   @override

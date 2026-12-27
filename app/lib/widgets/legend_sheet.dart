@@ -59,6 +59,11 @@ class _Legend extends StatelessWidget {
           strings.orangeLine,
           strings.orangeLineText,
         ),
+        row(
+          const Icon(Icons.arrow_forward, color: dangerColor, size: 30),
+          strings.redLine,
+          strings.redLineText,
+        ),
         // Telefonda sichqoncha yo'q.
         if (defaultTargetPlatform == TargetPlatform.windows)
           row(

@@ -12,6 +12,7 @@ class IdeaTexts extends StatelessWidget {
     super.key,
     required this.mine,
     this.color = ideaColor,
+    this.style,
   });
 
   final List<MoveIdea> ideas;
@@ -19,22 +20,27 @@ class IdeaTexts extends StatelessWidget {
   /// Yurishni foydalanuvchi qilganmi.
   final bool mine;
   final Color color;
+  final TextStyle? style;
 
   @override
   Widget build(BuildContext context) => Column(
     children: [
       for (final idea in ideas)
         Padding(
-          padding: const EdgeInsets.only(top: 8),
+          padding: EdgeInsets.only(top: style == null ? 8 : 4),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(Icons.lightbulb, size: 22, color: color),
+              Icon(
+                Icons.lightbulb,
+                size: style == null ? 22 : 18,
+                color: color,
+              ),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   context.strings.coach.idea(idea, mine: mine),
-                  style: Theme.of(context).textTheme.bodyLarge,
+                  style: style ?? Theme.of(context).textTheme.bodyLarge,
                 ),
               ),
             ],

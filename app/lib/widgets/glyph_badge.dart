@@ -22,6 +22,9 @@ const betterMoveColor = Color(0xFF2E7D32);
 const replyMoveColor = Color(0xFF1565C0);
 const playedMoveColor = Color(0xFFE65100);
 
+/// Xatoning sababi: raqib nimaga hujum qilgani.
+const dangerColor = Color(0xFFD32F2F);
+
 /// Yurish g'oyasi: hujum, himoya yoki tahdid.
 const ideaColor = Color(0xFFF0A000);
 

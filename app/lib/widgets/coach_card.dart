@@ -54,7 +54,7 @@ class CoachCard extends StatelessWidget {
             child: Text(
               controller.isRunning
                   ? context.strings.moveComputing
-                  : _describe(context, controller, controller.ply),
+                  : describePly(context, controller, controller.ply),
             ),
           ),
         ],
@@ -70,7 +70,7 @@ class CoachCard extends StatelessWidget {
 }
 
 /// [ply] yurishi so'z bilan.
-String _describe(BuildContext context, GameController c, int ply) => context
+String describePly(BuildContext context, GameController c, int ply) => context
     .strings
     .coach
     .describeMove(c.steps[ply - 1].position, c.steps[ply].move!);
@@ -199,7 +199,7 @@ class _TurningPoint extends StatelessWidget {
                       Text(strings.turningPoint, style: text.titleSmall),
                       Text(
                         '${strings.moveNumber(number)} · '
-                        '${strings.movedBy(_describe(context, c, ply), mine: c.isMine(ply))}',
+                        '${strings.movedBy(describePly(context, c, ply), mine: c.isMine(ply))}',
                         style: text.bodySmall,
                       ),
                     ],
@@ -265,13 +265,6 @@ class _Review extends StatelessWidget {
   final VoidCallback? onVideo;
   final VoidCallback? onPlay;
 
-  /// "Aniq reja topilmasa" degan maslahat o'rinlimi: mayda noaniqlikda u
-  /// zeriktiradi, aniq hujum yoki tahdid bo'lgan joyda esa noto'g'ri.
-  bool get _needsPlan =>
-      review.glyph != MoveGlyph.inaccuracy &&
-      controller.replyIdeas.isEmpty &&
-      controller.betterIdeas.every((idea) => idea.kind.isQuiet);
-
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
@@ -284,7 +277,6 @@ class _Review extends StatelessWidget {
     final after = c.analysis?.scoreAt(ply);
 
     final story = c.story;
-    final kind = review.reason?.kind;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -314,7 +306,7 @@ class _Review extends StatelessWidget {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    strings.movedBy(_describe(context, c, ply), mine: mine),
+                    strings.movedBy(describePly(context, c, ply), mine: mine),
                     style: text.bodyMedium,
                   ),
                 ],
@@ -336,15 +328,19 @@ class _Review extends StatelessWidget {
           ),
         ),
         if (after != null)
-          _WinChance(
-            before: before == null ? null : _chance(before, c.userSide),
-            after: _chance(after, c.userSide),
+          WinChance(
+            before: before == null ? null : winChance(before, c.userSide),
+            after: winChance(after, c.userSide),
           ),
         if (story.cause case final cause?)
           _Fact(
             icon: Icons.search,
             title: strings.whyTitle,
             text: strings.coach.cause(cause, mine: mine),
+            shown: c.page == ReviewPage.why,
+            onShow: () => c.showPage(
+              c.page == ReviewPage.why ? ReviewPage.what : ReviewPage.why,
+            ),
           ),
         if (story.missed case final gap?)
           _Fact(
@@ -399,13 +395,13 @@ class _Review extends StatelessWidget {
               review.bestMove!,
             ),
             line: review.bestLine,
-            steps: _steps(context, story.chance, mine: mine),
+            steps: lineSteps(context, story.chance, mine: mine),
             color: betterMoveColor,
             onPressed: () => c.showLine(betterMove: true),
             ideas: IdeaTexts(
               c.betterIdeas,
               mine: mine,
-              color: _onSurface(context, betterMoveColor),
+              color: onSurface(context, betterMoveColor),
             ),
           ),
         if (review.replyMove case final reply?)
@@ -413,25 +409,22 @@ class _Review extends StatelessWidget {
             label: strings.bestReply(mine: !mine),
             move: strings.coach.suggestMove(step.position, reply),
             line: review.replyLine,
-            steps: _steps(context, story.consequence, mine: !mine),
+            steps: lineSteps(context, story.consequence, mine: !mine),
             color: replyMoveColor,
             note: c.playedBestReply ? strings.playedBest : null,
             onPressed: () => c.showLine(betterMove: false),
             ideas: IdeaTexts(
               c.replyIdeas,
               mine: !mine,
-              color: _onSurface(context, replyMoveColor),
+              color: onSurface(context, replyMoveColor),
             ),
           ),
         // O'z yurishi kartaning tepasida yozilgan, tavsiya bilan bir xili esa
         // tavsiyaning o'zida: takrorlanmaydi.
         if (c.playedPly case final played? when !mine && !c.playedBestReply)
-          _PlayedText(strings.youPlayed(_describe(context, c, played))),
-        if (kind != null &&
-            mine &&
-            review.glyph.isError &&
-            (kind != ReasonKind.positional || _needsPlan))
-          _Tip(strings.coach.mistakeAdvice(kind)),
+          _PlayedText(strings.youPlayed(describePly(context, c, played))),
+        if (c.pages.contains(ReviewPage.tip))
+          _Tip(strings.coach.mistakeAdvice(review.reason!.kind)),
         if (onPlay != null && mine && review.glyph.isError) ...[
           const SizedBox(height: 10),
           OutlinedButton.icon(
@@ -457,7 +450,7 @@ class _Review extends StatelessWidget {
 
 /// Variantning birinchi yurishdan keyingi qismi so'z bilan: birinchisi
 /// sarlavhada yozilgan. [mine] variantni foydalanuvchi boshlashini bildiradi.
-List<String> _steps(
+List<String> lineSteps(
   BuildContext context,
   List<StoryMove> line, {
   required bool mine,
@@ -470,18 +463,26 @@ List<String> _steps(
 ];
 
 /// Majburiy mat ehtimol emas, aniq natija.
-double _chance(Score score, Side side) => score.isMateFor(side)
+double winChance(Score score, Side side) => score.isMateFor(side)
     ? 100
     : score.isMateFor(side.opposite)
     ? 0
     : winPercent(score, side);
 
 /// Yurishdan oldingi va keyingi yutish ehtimoli, foydalanuvchi uchun.
-class _WinChance extends StatelessWidget {
-  const _WinChance({required this.before, required this.after});
+class WinChance extends StatelessWidget {
+  const WinChance({
+    super.key,
+    required this.before,
+    required this.after,
+    this.compact = false,
+  });
 
   final double? before;
   final double after;
+
+  /// Bir qatorda, yozuvsiz: joy kam bo'lganda.
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
@@ -495,6 +496,33 @@ class _WinChance extends StatelessWidget {
         : change >= 5
         ? (dark ? const Color(0xFF8FD6A8) : const Color(0xFF2E7D32))
         : theme.colorScheme.onSurfaceVariant;
+    final value = was == null || was == now ? '$now%' : '$was% → $now%';
+    final bar = SizedBox(
+      height: 8,
+      width: double.infinity,
+      child: CustomPaint(
+        painter: _ChancePainter(
+          before: (before ?? after) / 100,
+          after: after / 100,
+          track: theme.colorScheme.surfaceContainerHighest,
+          fill: theme.colorScheme.primary,
+          change: color,
+        ),
+      ),
+    );
+    final number = Text(value, style: text.titleSmall?.copyWith(color: color));
+    if (compact) {
+      return Tooltip(
+        message: context.strings.winChance,
+        child: Row(
+          children: [
+            Expanded(child: bar),
+            const SizedBox(width: 10),
+            number,
+          ],
+        ),
+      );
+    }
     return Padding(
       padding: const EdgeInsets.only(top: 12),
       child: Column(
@@ -505,28 +533,11 @@ class _WinChance extends StatelessWidget {
                 child: Text(context.strings.winChance, style: text.labelLarge),
               ),
               const SizedBox(width: 8),
-              Text(
-                was == null || was == now ? '$now%' : '$was% → $now%',
-                style: text.titleSmall?.copyWith(color: color),
-              ),
+              number,
             ],
           ),
           const SizedBox(height: 6),
-          ExcludeSemantics(
-            child: SizedBox(
-              height: 8,
-              width: double.infinity,
-              child: CustomPaint(
-                painter: _ChancePainter(
-                  before: (before ?? after) / 100,
-                  after: after / 100,
-                  track: theme.colorScheme.surfaceContainerHighest,
-                  fill: theme.colorScheme.primary,
-                  change: color,
-                ),
-              ),
-            ),
-          ),
+          bar,
         ],
       ),
     );
@@ -575,11 +586,21 @@ class _ChancePainter extends CustomPainter {
 
 /// Bitta dalil: savol va unga doskadan topilgan javob.
 class _Fact extends StatelessWidget {
-  const _Fact({required this.icon, required this.title, required this.text});
+  const _Fact({
+    required this.icon,
+    required this.title,
+    required this.text,
+    this.shown = false,
+    this.onShow,
+  });
 
   final IconData icon;
   final String title;
   final String text;
+
+  /// Dalil hozir doskada chizilganmi.
+  final bool shown;
+  final VoidCallback? onShow;
 
   @override
   Widget build(BuildContext context) {
@@ -601,6 +622,14 @@ class _Fact extends StatelessWidget {
               ],
             ),
           ),
+          if (onShow != null)
+            IconButton(
+              tooltip: shown
+                  ? context.strings.hide
+                  : context.strings.showOnBoard,
+              onPressed: onShow,
+              icon: Icon(shown ? Icons.visibility_off : Icons.visibility),
+            ),
         ],
       ),
     );
@@ -657,7 +686,7 @@ class _Tip extends StatelessWidget {
 }
 
 /// Chiziq rangi karta ustida ham o'qiladigan qilib, qorong'ida ochroq.
-Color _onSurface(BuildContext context, Color color) =>
+Color onSurface(BuildContext context, Color color) =>
     Theme.of(context).brightness == Brightness.dark
     ? Color.lerp(color, Colors.white, 0.45)!
     : color;
@@ -692,7 +721,7 @@ class _LineTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final accent = _onSurface(context, color);
+    final accent = onSurface(context, color);
     return Padding(
       padding: const EdgeInsets.only(top: 10),
       child: Tooltip(

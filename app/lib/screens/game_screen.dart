@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:analysis_core/analysis_core.dart';
 import 'package:dartchess/dartchess.dart' show Side;
 import 'package:flutter/services.dart';
@@ -9,6 +11,7 @@ import '../app_services.dart';
 import '../game_controller.dart';
 import '../theme.dart';
 import '../widgets/coach_card.dart';
+import '../widgets/coach_pager.dart';
 import '../widgets/confirm_dialog.dart';
 import '../widgets/deep_result_card.dart';
 import '../widgets/eval_chart.dart';
@@ -263,9 +266,32 @@ class _GameScreenState extends State<GameScreen> {
     );
   }
 
+  /// Yurishlar tasmasi va pastdagi tugmalar.
+  static const _narrowControls = 104.0;
+
+  /// Izoh sahifasi bir qarashda ko'rinadigan balandlik.
+  static const _pagerHeight = 206.0;
+
   Widget _buildNarrow(BoxConstraints box) {
     final c = _controller;
     const padding = 12.0;
+    // Boshlanish holatida doskada ko'radigan narsa yo'q: joy xulosaniki.
+    final overview =
+        c.ply == 0 && c.analysis?.summary != null && box.maxHeight < 850;
+    final boardHeight = overview
+        ? box.maxHeight * 0.42
+        : math.max(
+            box.maxHeight * 0.48,
+            box.maxHeight - _narrowControls - _pagerHeight,
+          );
+    // Savol yoki natija kartasi chiqqanda sahifalar o'rniga oddiy ustun.
+    final paged =
+        c.review != null &&
+        c.preview == null &&
+        c.notice == null &&
+        c.prompt == null &&
+        !c.canStart &&
+        c.deepResult == null;
     return Column(
       children: [
         Padding(
@@ -276,17 +302,39 @@ class _GameScreenState extends State<GameScreen> {
               orientation: _orientation,
               maxWidth: box.maxWidth - 2 * padding,
               // Izohga doim joy qoladi.
-              maxHeight: box.maxHeight * (box.maxHeight < 620 ? 0.55 : 0.6),
+              maxHeight: math.min(boardHeight, box.maxHeight * 0.62),
             ),
           ),
         ),
         _buildStrip(),
-        Expanded(
-          child: _buildDetails(
-            _buildChart(),
-            padding: const EdgeInsets.all(padding),
+        if (paged) ...[
+          if (c.isDeep)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: padding),
+              child: Column(children: _buildStatus()),
+            )
+          else if (c.isRunning)
+            LinearProgressIndicator(value: c.progress, minHeight: 3),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(padding, 6, padding, 4),
+              child: CoachPager(
+                key: ValueKey(c.ply),
+                controller: c,
+                onVideo: _canMakeVideo ? _openVideo : null,
+                onPlay: _canPlayWithCoach && !c.isRunning
+                    ? () => _playWithCoach(c.ply - 1)
+                    : null,
+              ),
+            ),
           ),
-        ),
+        ] else
+          Expanded(
+            child: _buildDetails(
+              _buildChart(),
+              padding: const EdgeInsets.all(padding),
+            ),
+          ),
         Padding(
           padding: const EdgeInsets.fromLTRB(padding, 4, padding, 8),
           child: _Controls(controller: c),

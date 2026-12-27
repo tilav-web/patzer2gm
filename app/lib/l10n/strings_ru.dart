@@ -12,6 +12,7 @@ import 'package:dartchess/dartchess.dart' show Side;
 import 'package:material_ui/material_ui.dart';
 
 import '../engine_factory.dart' show EnginePower;
+import '../game_controller.dart' show ReviewPage;
 import '../formatting.dart';
 import '../game_analysis.dart' show AnalysisLevel;
 import '../theme.dart' show BoardTheme;
@@ -756,6 +757,14 @@ class RuStrings implements Strings {
   String bestReply({required bool mine}) =>
       mine ? 'Ваш сильнейший ответ' : 'Сильнейший ответ соперника';
   @override
+  String reviewPage(ReviewPage page) => switch (page) {
+    ReviewPage.what => 'Итог',
+    ReviewPage.why => 'Почему',
+    ReviewPage.better => 'Лучше',
+    ReviewPage.reply => 'Ответ',
+    ReviewPage.tip => 'Совет',
+  };
+  @override
   String get whyTitle => 'Почему так вышло?';
   @override
   String get differenceTitle => 'В чём разница?';
@@ -805,6 +814,11 @@ class RuStrings implements Strings {
   String get blueLineText =>
       'Сильнейший ответ: после вашего хода ответ соперника, после хода '
       'соперника ваш';
+  @override
+  String get redLine => 'Красная стрелка и круг';
+  @override
+  String get redLineText =>
+      'Причина ошибки: какая фигура под угрозой и кто на неё нападает';
   @override
   String get orangeLine => 'Оранжевая стрелка';
   @override

@@ -12,6 +12,7 @@ import 'package:dartchess/dartchess.dart' show Side;
 import 'package:material_ui/material_ui.dart';
 
 import '../engine_factory.dart' show EnginePower;
+import '../game_controller.dart' show ReviewPage;
 import '../formatting.dart';
 import '../game_analysis.dart' show AnalysisLevel;
 import '../theme.dart' show BoardTheme;
@@ -534,6 +535,15 @@ class Strings {
       mine ? 'Siz uchun yaxshiroq yurish' : 'Raqib uchun yaxshiroq yurish';
   String bestReply({required bool mine}) =>
       mine ? 'Sizning eng kuchli javobingiz' : 'Raqibning eng kuchli javobi';
+
+  /// Telefondagi izoh sahifalarining qisqa nomi.
+  String reviewPage(ReviewPage page) => switch (page) {
+    ReviewPage.what => 'Izoh',
+    ReviewPage.why => 'Nega',
+    ReviewPage.better => 'Yaxshisi',
+    ReviewPage.reply => 'Javob',
+    ReviewPage.tip => 'Maslahat',
+  };
   String get whyTitle => "Nega bunday bo'ldi?";
   String get differenceTitle => 'Farqi nimada?';
   String get benefitTitle => 'Nimasi yaxshi?';
@@ -564,6 +574,9 @@ class Strings {
   String get blueLineText =>
       "Eng kuchli javob: siz yurgan bo'lsangiz raqibniki, raqib yurgan "
       "bo'lsa sizniki";
+  String get redLine => 'Qizil chiziq va doira';
+  String get redLineText =>
+      'Xatoning sababi: qaysi dona xavf ostida va unga kim hujum qiladi';
   String get orangeLine => "To'q sariq chiziq";
   String get orangeLineText => "O'yinda siz aslida qilgan yurish";
 

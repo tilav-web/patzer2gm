@@ -63,7 +63,7 @@ Kodni o'qish tartibi: `main.rs` (manzillar), `config.rs`, `devices.rs`, `posts.r
 
 ## Sayt va Windows o'rnatuvchisi
 
-Saytni ko'rish: `python -m http.server 8080 -d site`. O'zbekcha matnlar `index.html` da, ruscha va inglizchasi `texts.js` da. Yuklab olish havolalari `app.js` boshidagi `LINKS` da, bo'sh havola o'rnida "Tez orada" chiqadi. Shaxmat donalari: Colin M.L. Burnett (cburnett).
+Saytni ko'rish: `python -m http.server 8080 -d site`. O'zbekcha matnlar `index.html` da, ruscha va inglizchasi `texts.js` da. Yuklab olish havolalari `app.js` boshidagi `LINKS` da, bo'sh havola o'rnida "Tez orada" chiqadi. Boshqotirmalar `puzzles.js` da (Lichess ochiq bazasi, CC0), doska `puzzle.js` da, raqibning javobi `opponent.js` da, qoidalar `lib/chess.js` da (chess.js, BSD). Shaxmat donalari: Colin M.L. Burnett (cburnett).
 
 O'rnatuvchi (`app/windows/installer/`) GitHub'da yig'iladi: Actions → Windows → Run workflow. Natija Releases'da qoralama bo'lib chiqadi.
 

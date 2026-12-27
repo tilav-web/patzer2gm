@@ -17,10 +17,11 @@
 <link rel="alternate" hreflang="ru" href="https://patzer2gm.uz/?lang=ru">
 <link rel="alternate" hreflang="en" href="https://patzer2gm.uz/?lang=en">
 <link rel="icon" href="favicon.svg">
+<link rel="modulepreload" href="lib/chess.js">
 <link rel="preload" href="fonts/figtree.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 <script src="texts.js" defer></script>
-<script src="app.js" defer></script>
+<script src="app.js" type="module"></script>
 </head>
 <body>
 
@@ -49,16 +50,17 @@
     <section class="puzzle" aria-labelledby="say-title">
       <div class="board" id="board"></div>
       <div class="say" aria-live="polite">
-        <img src="pieces/wN.webp" alt="" width="52" height="52">
+        <img id="say-side" src="pieces/wK.webp" alt="" width="52" height="52">
         <div>
-          <h2 id="say-title" data-t="puzzleTitle">Yaxshiroq yurishni toping</h2>
-          <p id="say-text" data-t="puzzleText">Oqlar o'yinda ot bilan d6 dagi piyodani oldi va otni boy berdi. Siz nima qilardingiz?</p>
+          <h2 id="say-title"></h2>
+          <p id="say-text"></p>
         </div>
       </div>
       <div class="actions">
-        <button type="button" class="button line" id="answer" data-t="answer">Javobni ko'rsat</button>
-        <button type="button" class="button cream" id="hint" data-t="hint">Maslahat</button>
+        <button type="button" class="button line" id="first"></button>
+        <button type="button" class="button cream" id="second"></button>
       </div>
+      <div class="steps" id="steps"></div>
     </section>
   </main>
 </div>

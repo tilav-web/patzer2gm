@@ -55,6 +55,7 @@ class TrainingHubScreen extends StatelessWidget {
     final schedule = _buildSchedule(context, all);
     final topics = _buildTopics(context, all);
     final phases = _buildPhases(context, all);
+    final time = _buildTimeTrouble(context, all);
     final restore = store.hiddenExercises == 0
         ? null
         : TextButton(
@@ -77,10 +78,10 @@ class TrainingHubScreen extends StatelessWidget {
                   spacing: 12,
                   children: [
                     Expanded(child: column([today, ?schedule, ?restore])),
-                    Expanded(child: column([topics, phases])),
+                    Expanded(child: column([topics, phases, ?time])),
                   ],
                 )
-              : column([today, topics, phases, ?schedule, ?restore]),
+              : column([today, topics, phases, ?time, ?schedule, ?restore]),
         ),
       ),
     );
@@ -201,7 +202,6 @@ class TrainingHubScreen extends StatelessWidget {
       title: strings.topicsTitle,
       hint: strings.topicsHint,
       topics: [
-        (strings.timeTrouble, (e) => e.lowOnTime),
         for (final kind in kinds)
           (
             strings.coach.mistakeKind(kind),
@@ -210,6 +210,16 @@ class TrainingHubScreen extends StatelessWidget {
       ],
     );
   }
+
+  /// Vaqti oz qolganda qilinganlari. Bunday xato bo'lmasa, ko'rinmaydi.
+  Widget? _buildTimeTrouble(BuildContext context, List<Exercise> all) =>
+      !all.any((e) => e.lowOnTime)
+      ? null
+      : _topics(
+          context,
+          title: context.strings.byTime,
+          topics: [(context.strings.timeTrouble, (e) => e.lowOnTime)],
+        );
 
   Widget _buildPhases(BuildContext context, List<Exercise> all) {
     final strings = context.strings;

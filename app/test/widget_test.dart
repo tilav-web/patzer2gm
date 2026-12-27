@@ -1671,6 +1671,49 @@ void main() {
     await tester.tap(find.byTooltip('Keyingi xato'));
     await tester.pumpAndSettle();
     expect(find.text('3 / 3'), findsOneWidget);
+
+    // Ishlangani takrorlash kunigacha slayddan chiqadi.
+    Future<void> solve() async {
+      final now = DateTime.now();
+      final e = store.exercises.lastWhere((e) => e.isDue(now));
+      await store.saveExercise(e.solved(clean: true, now: now));
+      await tester.pumpAndSettle();
+    }
+
+    await solve();
+    expect(find.text('2 / 2'), findsOneWidget);
+    await solve();
+    await solve();
+    expect(find.textContaining('hammasini ishladingiz'), findsOneWidget);
+    expect(store.exercises, hasLength(3));
+
+    // Yuzta xatoda ham faqat ko'rinib turgan slaydlar quriladi.
+    for (var i = 0; i <= 100; i++) {
+      // Bu pozitsiya yuqorida ishlab bo'lingan.
+      if (i == 63) continue;
+      // a, b va c piyodalar turli qatorda: hammasi boshqa pozitsiya.
+      final rows = [
+        for (final row in ['1111p111', '11111111', '11111P11', '111PP1PP'])
+          row.split(''),
+      ];
+      for (final (column, row) in [i % 4, i ~/ 4 % 4, i ~/ 16 % 4].indexed) {
+        rows[row][column] = 'P';
+      }
+      final black = i < 64 ? 'pppp1ppp/8' : '1ppp1ppp/p7';
+      await store.saveExercises('many$i', [
+        mistake(
+          i,
+          'rnbqkbnr/$black/${rows.map((r) => r.join()).join('/')}/RNBQKBNR w '
+          'KQkq - 0 2',
+        ),
+      ]);
+    }
+    await tester.pumpAndSettle();
+    expect(find.textContaining(' / 100'), findsOneWidget);
+    expect(
+      find.byType(StaticChessboard, skipOffstage: false).evaluate().length,
+      lessThan(6),
+    );
     expect(tester.takeException(), isNull);
   });
 

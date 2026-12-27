@@ -13,7 +13,8 @@ import '../theme.dart';
 import 'game_board.dart';
 import 'glyph_badge.dart';
 
-/// Foydalanuvchining barcha xatolari, yangisidan eskisiga: doskada xato
+/// Hali ishlanmagan yoki takrorlash vaqti kelgan xatolar, yangisidan
+/// eskisiga. Ishlangani takrorlash kunigacha chiqmaydi. Doskada xato
 /// yurishning o'zi, yonida kimga qarshi va qanday xato qilingani.
 ///
 /// Slaydlar o'zi almashib turadi, foydalanuvchi qo'l tekkizsa to'xtaydi.
@@ -36,9 +37,17 @@ class _MistakeSliderState extends State<MistakeSlider> {
 
   PageController? _pages;
   late final _timer = Timer.periodic(MistakeSlider.interval, (_) => _advance());
-  late List<Exercise> _mistakes = widget.services.store.exercises;
+  late List<Exercise> _mistakes = _load();
   int _index = 0;
   bool _touched = false;
+
+  List<Exercise> _load() {
+    final now = DateTime.now();
+    return [
+      for (final e in widget.services.store.exercises)
+        if (e.isDue(now)) e,
+    ];
+  }
 
   @override
   void initState() {
@@ -58,7 +67,7 @@ class _MistakeSliderState extends State<MistakeSlider> {
   /// Yangi xatolar boshiga qo'shilsa ham, ko'rilayotgan slayd joyida qoladi.
   void _onStoreChanged() {
     final current = _mistakes.elementAtOrNull(_index)?.id;
-    final mistakes = widget.services.store.exercises;
+    final mistakes = _load();
     final found = mistakes.indexWhere((e) => e.id == current);
     final index = found >= 0
         ? found
@@ -67,6 +76,12 @@ class _MistakeSliderState extends State<MistakeSlider> {
     setState(() {
       _mistakes = mistakes;
       _index = index;
+      if (mistakes.isEmpty) {
+        // Keyingi slaydlar boshidan boshlansin.
+        final old = _pages;
+        _pages = null;
+        WidgetsBinding.instance.addPostFrameCallback((_) => old?.dispose());
+      }
     });
     if (!moved) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -112,7 +127,9 @@ class _MistakeSliderState extends State<MistakeSlider> {
   @override
   Widget build(BuildContext context) {
     final strings = context.strings;
-    if (_mistakes.isEmpty) return const _Empty();
+    if (_mistakes.isEmpty) {
+      return _Empty(done: widget.services.store.exercises.isNotEmpty);
+    }
     final theme = Theme.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -337,9 +354,11 @@ class _Slide extends StatelessWidget {
   }
 }
 
-/// Hali birorta xato topilmagan.
+/// Hali birorta xato topilmagan yoki hammasi ishlab bo'lingan.
 class _Empty extends StatelessWidget {
-  const _Empty();
+  const _Empty({required this.done});
+
+  final bool done;
 
   @override
   Widget build(BuildContext context) => Material(
@@ -349,7 +368,11 @@ class _Empty extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       child: Row(
         children: [
-          const Icon(Icons.track_changes_rounded, color: gold, size: 40),
+          Icon(
+            done ? Icons.check_circle_rounded : Icons.track_changes_rounded,
+            color: gold,
+            size: 40,
+          ),
           const SizedBox(width: 14),
           Expanded(
             child: Column(
@@ -365,7 +388,9 @@ class _Empty extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  context.strings.trainingCardEmpty,
+                  done
+                      ? context.strings.allMistakesDone
+                      : context.strings.trainingCardEmpty,
                   style: const TextStyle(color: creamMuted, fontSize: 15),
                 ),
               ],

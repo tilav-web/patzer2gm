@@ -626,8 +626,12 @@ class Strings {
       ? 'Ertaga'
       : '${date.day}-${_months[date.month - 1].toLowerCase()}';
   String get laterDays => 'Undan keyin';
-  String get topicsTitle => 'Mavzu tanlash';
-  String get topicsHint => 'Faqat bitta turdagi xatolar ustida ishlang.';
+  String get topicsTitle => "Xato turi bo'yicha";
+  String get topicsHint =>
+      "Bitta xato faqat bitta turga kiradi. Pastdagi bo'limlarda ham shu xatolarning o'zi, faqat boshqacha saralangan.";
+  String get byTime => "Vaqt bo'yicha";
+  String get allMistakesDone =>
+      'Hozircha hammasini ishladingiz. Takrorlash vaqti kelgani yoki yangi xato shu yerda chiqadi.';
   String get timeTrouble => 'Vaqt tanqisligidagi xatolar';
   String get noExercisesTitle => "Hali mashq yo'q";
   String get noExercisesText =>

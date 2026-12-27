@@ -893,9 +893,15 @@ class RuStrings implements Strings {
   @override
   String get laterDays => 'Позже';
   @override
-  String get topicsTitle => 'Выбрать тему';
+  String get topicsTitle => 'По виду ошибки';
   @override
-  String get topicsHint => 'Работайте над ошибками одного вида.';
+  String get topicsHint =>
+      'Каждая ошибка относится только к одному виду. В разделах ниже те же ошибки, просто отсортированы иначе.';
+  @override
+  String get byTime => 'По времени';
+  @override
+  String get allMistakesDone =>
+      'Пока всё решено. Здесь появятся новые ошибки и те, которые пора повторить.';
   @override
   String get timeTrouble => 'Ошибки в цейтноте';
   @override

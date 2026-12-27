@@ -858,9 +858,15 @@ class EnStrings implements Strings {
   @override
   String get laterDays => 'Later';
   @override
-  String get topicsTitle => 'Choose a topic';
+  String get topicsTitle => 'By kind of mistake';
   @override
-  String get topicsHint => 'Work on just one kind of mistake.';
+  String get topicsHint =>
+      'Each mistake belongs to one kind only. The sections below list the same mistakes, sorted another way.';
+  @override
+  String get byTime => 'By time';
+  @override
+  String get allMistakesDone =>
+      'All done for now. New mistakes and those due for review will appear here.';
   @override
   String get timeTrouble => 'Mistakes in time trouble';
   @override

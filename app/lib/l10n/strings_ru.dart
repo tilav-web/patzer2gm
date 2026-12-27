@@ -18,8 +18,11 @@ import '../engine_factory.dart' show EnginePower;
 import '../game_controller.dart' show ReviewPage;
 import '../formatting.dart';
 import '../game_analysis.dart' show AnalysisLevel;
+import '../openings/opening_lessons.dart';
+import '../openings/opening_text.dart';
 import '../theme.dart' show BoardTheme;
 import 'coach_strings.dart';
+import 'opening_texts_ru.dart';
 import 'coach_strings_ru.dart';
 import 'strings.dart';
 
@@ -1549,4 +1552,63 @@ class RuStrings implements Strings {
   String get newsFailed => 'Новости не загрузились';
   @override
   String get newsFailedText => 'Проверьте интернет и попробуйте ещё раз.';
+
+  // O'yinni boshlash
+
+  @override
+  Map<OpeningRule, RuleText> get openingRules => openingRulesRu;
+  @override
+  Map<OpeningLesson, OpeningText> get openingTexts => openingTextsRu;
+  @override
+  String get startOfGame => 'Начало партии';
+  @override
+  String get startOfGameHint =>
+      'Главные правила и известные дебюты: зачем делается каждый ход.';
+  @override
+  String startOfGameProgress(int learned, int total) =>
+      'Изучено: $learned из $total';
+  @override
+  String get openingRulesTitle => 'Главные правила';
+  @override
+  String get openingRulesHint =>
+      'Они работают в любом дебюте, даже если не заучивать ходы.';
+  @override
+  String get openingRulesOpen => 'Смотреть правила';
+  @override
+  String get withWhite => 'Белыми';
+  @override
+  String get withBlack => 'Чёрными';
+  @override
+  String get openingLearned => 'Изучено';
+  @override
+  String get whyThisWay => 'Почему так начинают?';
+  @override
+  String get openingPlan => 'Что делать дальше';
+  @override
+  String get openingCareful => 'Будьте осторожны';
+  @override
+  String get startLesson => 'Начать урок';
+  @override
+  String get previous => 'Назад';
+  @override
+  String get tryYourself => 'Сыграть самому';
+  @override
+  String get backToLesson => 'К уроку';
+  @override
+  String get yourLessonMove => 'Ваш ход';
+  @override
+  String get opponentReplies => 'Соперник отвечает';
+  @override
+  String get repeatLesson =>
+      'Повторите ходы урока. За соперника ходит приложение.';
+  @override
+  String get notLessonMove => 'В уроке другой ход';
+  @override
+  String get notLessonMoveText =>
+      'Возможно, он тоже неплох, но сейчас мы учим этот дебют. Попробуйте ещё раз или возьмите подсказку.';
+  @override
+  String get openingDone => 'Дебют изучен!';
+  @override
+  String get openingDoneText =>
+      'Вы нашли все ходы до конца. Если соперник сыграет иначе, опирайтесь на главные правила.';
 }

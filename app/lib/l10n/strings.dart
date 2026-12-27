@@ -18,8 +18,11 @@ import '../engine_factory.dart' show EnginePower;
 import '../game_controller.dart' show ReviewPage;
 import '../formatting.dart';
 import '../game_analysis.dart' show AnalysisLevel;
+import '../openings/opening_lessons.dart';
+import '../openings/opening_text.dart';
 import '../theme.dart' show BoardTheme;
 import 'coach_strings.dart';
+import 'opening_texts_uz.dart';
 import 'coach_strings_uz.dart';
 
 extension StringsContext on BuildContext {
@@ -1061,4 +1064,38 @@ class Strings {
   String get noNewsText => 'Yangi imkoniyatlar chiqqanda shu yerda yozamiz.';
   String get newsFailed => 'Yangiliklar yuklanmadi';
   String get newsFailedText => "Internetni tekshirib, qayta urinib ko'ring.";
+
+  // O'yinni boshlash
+
+  Map<OpeningRule, RuleText> get openingRules => openingRulesUz;
+  Map<OpeningLesson, OpeningText> get openingTexts => openingTextsUz;
+  String get startOfGame => "O'yinni boshlash";
+  String get startOfGameHint =>
+      "Asosiy qoidalar va mashhur debyutlar: har yurish nega qilinishi bilan.";
+  String startOfGameProgress(int learned, int total) =>
+      "$total tadan $learned tasi o'rganildi";
+  String get openingRulesTitle => 'Asosiy qoidalar';
+  String get openingRulesHint =>
+      "Ular har qanday debyutda ishlaydi, yurishlarni yodlamasangiz ham.";
+  String get openingRulesOpen => "Qoidalarni ko'rish";
+  String get withWhite => 'Oqlar bilan';
+  String get withBlack => 'Qoralar bilan';
+  String get openingLearned => "O'rganildi";
+  String get whyThisWay => 'Nega shunday boshlanadi?';
+  String get openingPlan => 'Keyingi reja';
+  String get openingCareful => "Ehtiyot bo'ling";
+  String get startLesson => 'Darsni boshlash';
+  String get previous => 'Oldingi';
+  String get tryYourself => "O'zingiz o'ynang";
+  String get backToLesson => 'Darsga qaytish';
+  String get yourLessonMove => 'Sizning yurishingiz';
+  String get opponentReplies => 'Raqib javob beradi';
+  String get repeatLesson =>
+      'Darsdagi yurishlarni takrorlang, raqib uchun ilova yuradi.';
+  String get notLessonMove => 'Bu darsdagi yurish emas';
+  String get notLessonMoveText =>
+      "U ham yomon bo'lmasligi mumkin, lekin hozir shu debyutni o'rganyapmiz. Qayta urinib ko'ring yoki maslahat oling.";
+  String get openingDone => 'Debyut tayyor!';
+  String get openingDoneText =>
+      "Yurishlarni oxirigacha to'g'ri topdingiz. Raqib boshqacha yursa, asosiy qoidalarga tayaning.";
 }

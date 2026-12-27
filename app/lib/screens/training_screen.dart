@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:analysis_core/analysis_core.dart';
 import 'package:chessground/chessground.dart';
 import 'package:dartchess/dartchess.dart';
@@ -11,6 +9,7 @@ import '../app_services.dart';
 import '../formatting.dart';
 import '../theme.dart';
 import '../training_controller.dart';
+import '../widgets/board_layout.dart';
 import '../widgets/drawing_board.dart';
 import '../widgets/game_board.dart';
 import '../widgets/glyph_badge.dart';
@@ -278,75 +277,26 @@ class _SessionState extends State<_Session> {
   }
 
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, box) {
-      const padding = 12.0;
-      final wide =
-          box.maxWidth >= wideBreakpoint || box.maxWidth > box.maxHeight * 1.2;
-      final panelWidth = (box.maxWidth * 0.38).clamp(280.0, 460.0);
-      final size = wide
-          ? math.min(
-              box.maxWidth - panelWidth - 4 * padding,
-              box.maxHeight - 2 * padding,
-            )
-          : math.min(box.maxWidth - 2 * padding, box.maxHeight * 0.58);
-      final board = DrawingBoard(
+  Widget build(BuildContext context) => BoardLayout(
+    top: _Progress(controller: _c),
+    board: (size) => DrawingBoard(
+      orientation: _c.exercise.side,
+      position: _c.board.position.fen,
+      builder: (drawn) => Chessboard(
+        size: size,
+        controller: _board,
         orientation: _c.exercise.side,
-        position: _c.board.position.fen,
-        builder: (drawn) => Chessboard(
-          size: size,
-          controller: _board,
-          orientation: _c.exercise.side,
-          onMove: (move, {viaDragAndDrop}) => _c.play(move),
-          shapes: {..._shapes(), ...drawn},
-          settings: ChessboardSettings(
-            colorScheme: context.boardTheme.colors,
-            enablePremoves: false,
-            borderRadius: const BorderRadius.all(Radius.circular(8)),
-          ),
+        onMove: (move, {viaDragAndDrop}) => _c.play(move),
+        shapes: {..._shapes(), ...drawn},
+        settings: ChessboardSettings(
+          colorScheme: context.boardTheme.colors,
+          enablePremoves: false,
+          borderRadius: const BorderRadius.all(Radius.circular(8)),
         ),
-      );
-      final info = SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(vertical: 10),
-        child: _InfoCard(controller: _c),
-      );
-      final actions = _Actions(controller: _c);
-      if (wide) {
-        return Padding(
-          padding: const EdgeInsets.all(padding),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              board,
-              const SizedBox(width: 2 * padding),
-              SizedBox(
-                width: panelWidth,
-                child: Column(
-                  children: [
-                    _Progress(controller: _c),
-                    Expanded(child: info),
-                    actions,
-                  ],
-                ),
-              ),
-            ],
-          ),
-        );
-      }
-      return Padding(
-        padding: const EdgeInsets.fromLTRB(padding, padding, padding, 8),
-        child: Column(
-          children: [
-            _Progress(controller: _c),
-            const SizedBox(height: 10),
-            board,
-            Expanded(child: info),
-            actions,
-          ],
-        ),
-      );
-    },
+      ),
+    ),
+    info: _InfoCard(controller: _c),
+    actions: _Actions(controller: _c),
   );
 }
 

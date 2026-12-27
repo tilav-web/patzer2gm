@@ -18,8 +18,11 @@ import '../engine_factory.dart' show EnginePower;
 import '../game_controller.dart' show ReviewPage;
 import '../formatting.dart';
 import '../game_analysis.dart' show AnalysisLevel;
+import '../openings/opening_lessons.dart';
+import '../openings/opening_text.dart';
 import '../theme.dart' show BoardTheme;
 import 'coach_strings.dart';
+import 'opening_texts_en.dart';
 import 'coach_strings_en.dart';
 import 'strings.dart';
 
@@ -1511,4 +1514,63 @@ class EnStrings implements Strings {
   String get newsFailed => 'The news did not load';
   @override
   String get newsFailedText => 'Check your internet connection and try again.';
+
+  // O'yinni boshlash
+
+  @override
+  Map<OpeningRule, RuleText> get openingRules => openingRulesEn;
+  @override
+  Map<OpeningLesson, OpeningText> get openingTexts => openingTextsEn;
+  @override
+  String get startOfGame => 'Starting the game';
+  @override
+  String get startOfGameHint =>
+      'The main rules and famous openings, with the reason for every move.';
+  @override
+  String startOfGameProgress(int learned, int total) =>
+      '$learned of $total learned';
+  @override
+  String get openingRulesTitle => 'The main rules';
+  @override
+  String get openingRulesHint =>
+      'They work in any opening, even if you do not memorise moves.';
+  @override
+  String get openingRulesOpen => 'See the rules';
+  @override
+  String get withWhite => 'With White';
+  @override
+  String get withBlack => 'With Black';
+  @override
+  String get openingLearned => 'Learned';
+  @override
+  String get whyThisWay => 'Why start like this?';
+  @override
+  String get openingPlan => 'The plan from here';
+  @override
+  String get openingCareful => 'Watch out';
+  @override
+  String get startLesson => 'Start the lesson';
+  @override
+  String get previous => 'Previous';
+  @override
+  String get tryYourself => 'Try it yourself';
+  @override
+  String get backToLesson => 'Back to the lesson';
+  @override
+  String get yourLessonMove => 'Your move';
+  @override
+  String get opponentReplies => 'The opponent replies';
+  @override
+  String get repeatLesson =>
+      'Repeat the moves of the lesson. The app plays for the opponent.';
+  @override
+  String get notLessonMove => 'Not the lesson move';
+  @override
+  String get notLessonMoveText =>
+      'It may not be a bad move, but we are learning this opening now. Try again or take a hint.';
+  @override
+  String get openingDone => 'Opening learned!';
+  @override
+  String get openingDoneText =>
+      'You found every move to the end. If an opponent plays differently, rely on the main rules.';
 }

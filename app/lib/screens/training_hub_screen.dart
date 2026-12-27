@@ -5,8 +5,10 @@ import '../app_services.dart';
 import '../formatting.dart';
 import '../l10n/strings.dart';
 import '../theme.dart';
+import '../openings/opening_lessons.dart';
 import '../widgets/empty_page.dart';
 import '../widgets/mistake_charts.dart';
+import 'openings_screen.dart';
 import 'training_screen.dart';
 
 /// Mashqlar bosh sahifasi: bugungi ish, keyingi kunlar va mavzu tanlash.
@@ -43,15 +45,29 @@ class TrainingHubScreen extends StatelessWidget {
     final store = services.store;
     final all = store.exercises;
     if (all.isEmpty && store.hiddenExercises == 0) {
-      return EmptyPage(
-        icon: Icons.track_changes_rounded,
-        title: context.strings.noExercisesTitle,
-        text: context.strings.noExercisesText,
-        action: context.strings.chooseGames,
-        onAction: onChooseGames,
+      return Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 640),
+              child: _buildOpenings(context),
+            ),
+          ),
+          Expanded(
+            child: EmptyPage(
+              icon: Icons.track_changes_rounded,
+              title: context.strings.noExercisesTitle,
+              text: context.strings.noExercisesText,
+              action: context.strings.chooseGames,
+              onAction: onChooseGames,
+            ),
+          ),
+        ],
       );
     }
     final today = _buildToday(context, all);
+    final openings = _buildOpenings(context);
     final schedule = _buildSchedule(context, all);
     final topics = _buildTopics(context, all);
     final phases = _buildPhases(context, all);
@@ -77,11 +93,79 @@ class TrainingHubScreen extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   spacing: 12,
                   children: [
-                    Expanded(child: column([today, ?schedule, ?restore])),
+                    Expanded(
+                      child: column([today, openings, ?schedule, ?restore]),
+                    ),
                     Expanded(child: column([topics, phases, ?time])),
                   ],
                 )
-              : column([today, topics, phases, ?time, ?schedule, ?restore]),
+              : column([
+                  today,
+                  openings,
+                  topics,
+                  phases,
+                  ?time,
+                  ?schedule,
+                  ?restore,
+                ]),
+        ),
+      ),
+    );
+  }
+
+  /// O'yinni boshlash darslariga kirish.
+  Widget _buildOpenings(BuildContext context) {
+    final strings = context.strings;
+    final theme = Theme.of(context);
+    final muted = theme.textTheme.bodySmall?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => OpeningsScreen(settings: services.settings),
+          ),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Row(
+            children: [
+              Icon(
+                Icons.school_outlined,
+                size: 32,
+                color: theme.colorScheme.primary,
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: ListenableBuilder(
+                  listenable: services.settings,
+                  builder: (context, _) => Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: 2,
+                    children: [
+                      Text(
+                        strings.startOfGame,
+                        style: theme.textTheme.titleMedium,
+                      ),
+                      Text(strings.startOfGameHint, style: muted),
+                      if (services.settings.learnedOpenings.length
+                          case final learned when learned > 0)
+                        Text(
+                          strings.startOfGameProgress(
+                            learned,
+                            OpeningLesson.values.length,
+                          ),
+                          style: muted,
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+              const Icon(Icons.chevron_right),
+            ],
+          ),
         ),
       ),
     );

@@ -7,6 +7,7 @@ import 'app_store.dart';
 import 'engine_factory.dart';
 import 'game_analysis.dart';
 import 'l10n/language.dart';
+import 'openings/opening_lessons.dart';
 import 'theme.dart';
 
 /// Foydalanuvchi tanlovlari, barcha profillar uchun bitta.
@@ -71,6 +72,23 @@ class AppSettings extends ChangeNotifier {
   /// Kuchli dvijok taklifiga "kerak emas" deyilgan.
   bool get strongOfferDeclined => _values['strongOfferDeclined'] == true;
   void declineStrongOffer() => _set('strongOfferDeclined', true);
+
+  /// Mashqi oxirigacha bajarilgan debyutlar.
+  Set<OpeningLesson> get learnedOpenings {
+    final names = _values['learnedOpenings'];
+    return {
+      for (final lesson in OpeningLesson.values)
+        if (names is List && names.contains(lesson.name)) lesson,
+    };
+  }
+
+  void addLearnedOpening(OpeningLesson lesson) {
+    if (learnedOpenings.contains(lesson)) return;
+    _set('learnedOpenings', [
+      if (_values['learnedOpenings'] case final List<Object?> names) ...names,
+      lesson.name,
+    ]);
+  }
 
   /// Oxirgi o'yin oynasining joyi. Ko'rinishga ta'siri yo'q, shuning uchun
   /// hech kimga xabar berilmaydi.

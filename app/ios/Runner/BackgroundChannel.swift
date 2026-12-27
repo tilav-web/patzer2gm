@@ -96,11 +96,15 @@ final class BackgroundChannel {
   private var isInBackground: Bool { UIApplication.shared.applicationState == .background }
 
   private func show(_ work: Work) {
+    let old = self.work
     self.work = work
     guard #available(iOS 26.0, *) else { return }
     if let task = task as? BGContinuedProcessingTask {
       task.progress.completedUnitCount = work.progress
-      task.updateTitle(work.title, subtitle: work.text)
+      // Bir xil matn qayta yuborilsa, tizim oynani katta ushlab turishi mumkin.
+      if work.title != old?.title || work.text != old?.text {
+        task.updateTitle(work.title, subtitle: work.text)
+      }
       return
     }
     // Tizim buni faqat ilova ochiqligida qabul qiladi.
@@ -126,6 +130,10 @@ final class BackgroundChannel {
     self.task = task
     continued.progress.totalUnitCount = 1000
     continued.progress.completedUnitCount = work.progress
+    // So'rov yuborilgandan beri matn o'zgargan bo'lishi mumkin.
+    if continued.title != work.title || continued.subtitle != work.text {
+      continued.updateTitle(work.title, subtitle: work.text)
+    }
     task.expirationHandler = {
       DispatchQueue.main.async { self.onExpired(task) }
     }

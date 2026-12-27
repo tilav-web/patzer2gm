@@ -55,7 +55,7 @@ class _OpeningLessonScreenState extends State<OpeningLessonScreen> {
     final (position, move) = _c.board;
     return GameData(
       fen: position.fen,
-      lastMove: move,
+      lastMove: shownLastMove(position, move),
       playerSide: !_c.isMyTurn
           ? PlayerSide.none
           : position.turn == Side.white

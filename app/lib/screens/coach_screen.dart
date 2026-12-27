@@ -358,7 +358,7 @@ class _GameState extends State<_Game> {
     final mine = _c.phase == CoachPhase.thinking && !_c.isLineOpen;
     return GameData(
       fen: position.fen,
-      lastMove: move,
+      lastMove: shownLastMove(position, move),
       playerSide: !mine
           ? PlayerSide.none
           : position.turn == Side.white

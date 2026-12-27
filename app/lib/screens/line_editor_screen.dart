@@ -11,6 +11,7 @@ import '../theme.dart';
 import '../video/video_moves.dart';
 import '../video/video_script.dart';
 import '../widgets/drawing_board.dart';
+import '../widgets/game_board.dart';
 
 /// Video uchun o'z variantini tuzish: o'yinning istalgan joyidan boshlab
 /// ikkala tomon uchun yuriladi. Tayyor bo'lsa, `List<VideoMove>` qaytaradi.
@@ -60,9 +61,12 @@ class _LineEditorScreenState extends State<LineEditorScreen> {
     final position = _position;
     return GameData(
       fen: position.fen,
-      lastMove: _line.isEmpty
-          ? widget.controller.steps[_startPly].move
-          : _line.last.move,
+      lastMove: shownLastMove(
+        position,
+        _line.isEmpty
+            ? widget.controller.steps[_startPly].move
+            : _line.last.move,
+      ),
       playerSide: PlayerSide.both,
       sideToMove: position.turn,
       validMoves: makeLegalMoves(position),

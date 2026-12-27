@@ -822,6 +822,13 @@ class _InsightFinder {
       if (near == null || near <= was || now <= was || kept >= now || !torn) {
         return null;
       }
+      // "Bu yurish qalqonni buzardi" deyish uchun buzilish shu yurish va unga
+      // javobdan kelib chiqishi kerak, keyingi yurishlardan emas.
+      if (side != mover &&
+          _doubled(_end(bestLine, previous, 2), side, files) <=
+              _doubled(previous, side, files)) {
+        return null;
+      }
       final line = side == mover ? replies : bestLine;
       return Insight(
         side == mover ? InsightKind.shelterBroken : InsightKind.missedShelter,

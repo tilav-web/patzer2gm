@@ -22,6 +22,14 @@ Square shownTarget(Position before, Move move) {
   return Square.fromCoords(to > move.from ? File.g : File.c, to.rank);
 }
 
+/// Taxtada bo'yab ko'rsatiladigan oxirgi yurish. [after] yurishdan keyingi holat.
+/// Rokirovkada ruxning eski katagi emas, shoh turgan katak bo'yaladi.
+Move? shownLastMove(Position after, Move? move) {
+  if (move is! NormalMove || after.board.pieceAt(move.to) != null) return move;
+  final king = after.board.kingOf(after.turn.opposite);
+  return king == null ? move : NormalMove(from: move.from, to: king);
+}
+
 /// Yurish chizig'i. Yurish bo'lmasa `null`.
 Arrow? moveArrow(Position position, Move? move, Color color) {
   if (move is! NormalMove) return null;
@@ -121,7 +129,7 @@ class GameBoard extends StatelessWidget {
                     size: size,
                     orientation: orientation,
                     fen: fen,
-                    lastMove: shown.move,
+                    lastMove: shownLastMove(shown.position, shown.move),
                     shapes: {
                       if (preview == null)
                         ..._shapes()

@@ -219,7 +219,7 @@ class _SessionState extends State<_Session> {
     final solving = _c.phase == TrainingPhase.solving;
     return GameData(
       fen: position.fen,
-      lastMove: move,
+      lastMove: shownLastMove(position, move),
       playerSide: !solving
           ? PlayerSide.none
           : position.turn == Side.white

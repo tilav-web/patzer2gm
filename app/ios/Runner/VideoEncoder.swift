@@ -27,7 +27,8 @@ final class VideoEncoder {
     self.fps = fps
     // Fayl bor bo'lsa, AVAssetWriter yozishni boshlamaydi.
     try? FileManager.default.removeItem(at: url)
-    writer = try AVAssetWriter(outputURL: url, fileType: .mp4)
+    let writer = try AVAssetWriter(outputURL: url, fileType: .mp4)
+    self.writer = writer
     writer.shouldOptimizeForNetworkUse = true
 
     let settings: [String: Any] = [

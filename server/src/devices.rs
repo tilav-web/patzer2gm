@@ -5,7 +5,6 @@ use serde::{Deserialize, Serialize};
 
 use crate::{
     App,
-    auth::Admin,
     error::{AppError, Result},
     language::Language,
 };
@@ -67,7 +66,7 @@ pub struct Stats {
 }
 
 /// `GET /api/admin/stats`
-pub async fn stats(_: Admin, State(app): State<App>) -> Result<Json<Stats>> {
+pub async fn stats(State(app): State<App>) -> Result<Json<Stats>> {
     let rows: Vec<(Platform, i64)> =
         sqlx::query_as("SELECT platform, COUNT(*) FROM devices GROUP BY platform")
             .fetch_all(&app.db)

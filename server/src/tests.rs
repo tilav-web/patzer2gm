@@ -175,25 +175,56 @@ impl Server {
             .status()
     }
 
-    async fn publish(&self, cookie: &str, texts: Value, image: Option<&[u8]>) -> reqwest::Response {
-        // reqwest'ning multipart qismi faqat shu yer uchun kerak bo'lardi.
-        let mut body = b"--X\r\nContent-Disposition: form-data; name=\"texts\"\r\n\r\n".to_vec();
-        body.extend(texts.to_string().as_bytes());
-        if let Some(image) = image {
-            body.extend(
-                b"\r\n--X\r\nContent-Disposition: form-data; name=\"image\"; filename=\"a\"\r\n\r\n",
-            );
-            body.extend(image);
-        }
-        body.extend(b"\r\n--X--\r\n");
+    async fn upload(&self, cookie: &str, image: &'static [u8]) -> reqwest::Response {
         self.http
-            .post(format!("{}/api/admin/posts", self.url))
+            .post(format!("{}/api/admin/media", self.url))
             .header("cookie", cookie)
-            .header("content-type", "multipart/form-data; boundary=X")
-            .body(body)
+            .body(image)
             .send()
             .await
             .unwrap()
+    }
+
+    async fn publish(
+        &self,
+        cookie: &str,
+        texts: Value,
+        image: Option<&'static [u8]>,
+    ) -> reqwest::Response {
+        let mut name = None;
+        if let Some(image) = image {
+            let response = self.upload(cookie, image).await;
+            assert_eq!(response.status(), 201);
+            name = Some(response.json::<Value>().await.unwrap()["name"].clone());
+        }
+        self.http
+            .post(format!("{}/api/admin/posts", self.url))
+            .header("cookie", cookie)
+            .json(&json!({ "texts": texts, "image": name }))
+            .send()
+            .await
+            .unwrap()
+    }
+
+    async fn delete(&self, path: &str, cookie: &str) -> StatusCode {
+        self.http
+            .delete(format!("{}{path}", self.url))
+            .header("cookie", cookie)
+            .send()
+            .await
+            .unwrap()
+            .status()
+    }
+
+    async fn change_password(&self, cookie: &str, current: &str, new: &str) -> StatusCode {
+        self.http
+            .put(format!("{}/api/admin/password", self.url))
+            .header("cookie", cookie)
+            .json(&json!({ "current": current, "new": new }))
+            .send()
+            .await
+            .unwrap()
+            .status()
     }
 
     async fn get(&self, path: &str, cookie: &str) -> Value {
@@ -307,17 +338,61 @@ async fn ilova_postlarni_oqiydi(db: PgPool) {
     let image = format!("{}/images/{name}", server.url);
     let response = server.http.get(&image).send().await.unwrap();
     assert_eq!(response.bytes().await.unwrap(), PNG);
-    let remove = |cookie: String| {
-        server
-            .http
-            .delete(format!("{}/api/admin/posts/2", server.url))
-            .header("cookie", cookie)
-            .send()
-    };
-    assert_eq!(remove(String::new()).await.unwrap().status(), 401);
-    assert_eq!(remove(cookie.clone()).await.unwrap().status(), 204);
-    assert_eq!(remove(cookie).await.unwrap().status(), 404);
+    assert_eq!(server.delete("/api/admin/posts/2", "").await, 401);
+    // Ishlatilayotgan rasm o'chmaydi.
+    let media = server.get("/api/admin/media", &cookie).await;
+    assert_eq!(media[0]["used"], 1);
+    let media = format!("/api/admin/media/{}", media[0]["id"]);
+    assert_eq!(server.delete(&media, &cookie).await, 400);
+    assert_eq!(server.delete("/api/admin/posts/2", &cookie).await, 204);
+    assert_eq!(server.delete("/api/admin/posts/2", &cookie).await, 404);
+    // Rasm kutubxonada qoladi, endi uni o'chirsa bo'ladi.
+    assert_eq!(server.http.get(&image).send().await.unwrap().status(), 200);
+    assert_eq!(server.delete(&media, &cookie).await, 204);
     assert_eq!(server.http.get(&image).send().await.unwrap().status(), 404);
+
+    let journal = server.get("/api/admin/audit", &cookie).await;
+    let actions: Vec<_> = journal
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|entry| entry["action"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        actions,
+        [
+            "media_deleted",
+            "post_deleted",
+            "post_created",
+            "post_created",
+            "login"
+        ]
+    );
+    assert_eq!(journal[1]["details"]["title"], "Post 2");
+}
+
+#[sqlx::test]
+async fn parol_almashsa_boshqa_joylardan_chiqadi(db: PgPool) {
+    const NEW: &str = "yangi-uzun-parol";
+    let server = start(db).await;
+    let (here, there) = (server.cookie().await, server.cookie().await);
+    assert_eq!(server.change_password(&here, "notogri", NEW).await, 400);
+    assert_eq!(server.change_password(&here, PASSWORD, "qisqa").await, 400);
+    assert_eq!(server.get("/api/admin/me", &there).await["login"], "admin");
+
+    assert_eq!(server.change_password(&here, PASSWORD, NEW).await, 204);
+    assert_eq!(server.delete("/api/admin/sessions/0", &there).await, 401);
+    assert_eq!(server.login(PASSWORD).await.status(), 400);
+    assert_eq!(server.login(NEW).await.status(), 200);
+
+    // Hozirgisi birinchi turadi, boshqasini yopsa bo'ladi.
+    let sessions = server.get("/api/admin/sessions", &here).await;
+    assert_eq!(sessions.as_array().unwrap().len(), 2);
+    assert_eq!(sessions[0]["current"], true);
+    let other = format!("/api/admin/sessions/{}", sessions[1]["id"]);
+    assert_eq!(server.delete(&other, &here).await, 204);
+    let sessions = server.get("/api/admin/sessions", &here).await;
+    assert_eq!(sessions.as_array().unwrap().len(), 1);
 }
 
 #[sqlx::test]
@@ -327,7 +402,8 @@ async fn kirmagan_odam_hech_narsa_qila_olmaydi(db: PgPool) {
     let texts = json!({ "uz": { "title": "A", "text": "B" } });
     let soxta = "patzer2gm_admin=soxta";
     assert_eq!(server.publish(soxta, texts, None).await.status(), 401);
-    for path in ["me", "stats", "posts"] {
+    assert_eq!(server.upload(soxta, PNG).await.status(), 401);
+    for path in ["me", "stats", "posts", "media", "audit", "sessions"] {
         let url = format!("{}/api/admin/{path}", server.url);
         assert_eq!(server.http.get(url).send().await.unwrap().status(), 401);
     }
@@ -363,17 +439,23 @@ async fn notogri_malumot_qabul_qilinmaydi(db: PgPool) {
 
     let cookie = server.cookie().await;
     let full = json!({ "title": "A", "text": "B" });
-    for (texts, image) in [
-        (json!({ "ru": full }), None),
-        (json!({ "uz": { "title": "A", "text": "" } }), None),
-        (
-            json!({ "uz": { "title": "A".repeat(101), "text": "B" } }),
-            None,
-        ),
-        (json!({ "uz": full }), Some(&b"<svg>"[..])),
+    for texts in [
+        json!({ "ru": full }),
+        json!({ "uz": { "title": "A", "text": "" } }),
+        json!({ "uz": { "title": "A".repeat(101), "text": "B" } }),
     ] {
-        assert_eq!(server.publish(&cookie, texts, image).await.status(), 400);
+        assert_eq!(server.publish(&cookie, texts, None).await.status(), 400);
     }
+    assert_eq!(server.upload(&cookie, b"<svg>").await.status(), 400);
+    let response = server
+        .http
+        .post(format!("{}/api/admin/posts", server.url))
+        .header("cookie", &cookie)
+        .json(&json!({ "texts": { "uz": full }, "image": "../../yoq.png" }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), 400);
     let posts = server.get("/api/admin/posts", &cookie).await;
     assert_eq!(posts, json!([]));
 }

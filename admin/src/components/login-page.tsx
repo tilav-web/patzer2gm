@@ -6,10 +6,9 @@ import { Card, CardContent } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { type ApiError, api } from "@/lib/api"
+import { queryClient, sessionQuery } from "@/lib/query"
 
-type Props = { onLogin: (session: { login: string }) => void }
-
-export function LoginPage({ onLogin }: Props) {
+export function LoginPage() {
   const [error, setError] = useState("")
   const [busy, setBusy] = useState(false)
 
@@ -17,7 +16,8 @@ export function LoginPage({ onLogin }: Props) {
     setBusy(true)
     setError("")
     try {
-      onLogin(
+      queryClient.setQueryData(
+        sessionQuery.queryKey,
         await api.login(
           String(form.get("login")).trim(),
           String(form.get("password"))

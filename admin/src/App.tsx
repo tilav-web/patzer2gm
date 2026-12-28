@@ -1,35 +1,44 @@
-import { useEffect, useState } from "react"
+import { useQuery } from "@tanstack/react-query"
+import { Navigate, RouterProvider, createBrowserRouter } from "react-router"
 
-import { Dashboard } from "@/components/dashboard"
+import { Layout } from "@/components/layout"
 import { LoginPage } from "@/components/login-page"
 import { Button } from "@/components/ui/button"
-import { ApiError, api } from "@/lib/api"
+import { sessionQuery } from "@/lib/query"
+import { JournalPage } from "@/pages/journal"
+import { MediaPage } from "@/pages/media"
+import { NewsPage } from "@/pages/news"
+import { OverviewPage } from "@/pages/overview"
+import { SettingsPage } from "@/pages/settings"
 
-type Session = "loading" | "out" | "failed" | { login: string }
+const router = createBrowserRouter([
+  {
+    Component: Root,
+    children: [
+      { index: true, Component: OverviewPage },
+      { path: "news", Component: NewsPage },
+      { path: "media", Component: MediaPage },
+      { path: "journal", Component: JournalPage },
+      { path: "settings", Component: SettingsPage },
+      { path: "*", element: <Navigate to="/" replace /> },
+    ],
+  },
+])
 
 export default function App() {
-  const [session, setSession] = useState<Session>("loading")
-  const [attempt, setAttempt] = useState(0)
+  return <RouterProvider router={router} />
+}
 
-  useEffect(() => {
-    api
-      .me()
-      .then(setSession, (error: ApiError) =>
-        setSession(error.status === 401 ? "out" : "failed")
-      )
-  }, [attempt])
-
-  if (session === "loading") return null
-  if (session === "failed") {
-    return (
-      <main className="grid min-h-svh place-content-center justify-items-center gap-4 p-6">
-        <p>Serverga ulanib bo'lmadi.</p>
-        <Button onClick={() => setAttempt(attempt + 1)}>Qayta urinish</Button>
-      </main>
-    )
-  }
-  if (session === "out") return <LoginPage onLogin={setSession} />
+/** Kirmagan odamga har qanday manzilda kirish sahifasi ko'rinadi. */
+function Root() {
+  const session = useQuery(sessionQuery)
+  if (session.data) return <Layout login={session.data.login} />
+  if (session.data === null) return <LoginPage />
+  if (session.isPending) return null
   return (
-    <Dashboard login={session.login} onSignedOut={() => setSession("out")} />
+    <main className="grid min-h-svh place-content-center justify-items-center gap-4 p-6">
+      <p>{session.error?.message}</p>
+      <Button onClick={() => void session.refetch()}>Qayta urinish</Button>
+    </main>
   )
 }

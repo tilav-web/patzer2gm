@@ -23,6 +23,33 @@ export type Post = {
   finished: boolean
 }
 
+/** Kutubxonadagi rasm. */
+export type Media = {
+  id: number
+  name: string
+  size: number | null
+  created_at: number
+  /** Nechta postda turibdi. */
+  used: number
+}
+
+export type AuditEntry = {
+  id: number
+  at: number
+  login: string
+  action: string
+  details: { title?: string; browser?: string }
+}
+
+export type Session = {
+  id: number
+  created_at: number
+  seen_at: number
+  browser: string
+  /** Shu brauzerniki. */
+  current: boolean
+}
+
 export type Stats = {
   ios: number
   android: number
@@ -54,27 +81,41 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
   return body
 }
 
+function send<T>(method: string, path: string, body: unknown) {
+  return request<T>(path, {
+    method,
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  })
+}
+
+const remove = (path: string) => request<null>(path, { method: "DELETE" })
+/** Ro'yxatning keyingi sahifasi shu raqamdan oldingilaridan boshlanadi. */
+const before = (id: number | null) => (id ? `?before=${id}` : "")
+
 export const api = {
   me: () => request<{ login: string }>("/me"),
   login: (login: string, password: string) =>
-    request<{ login: string }>("/login", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ login, password }),
-    }),
+    send<{ login: string }>("POST", "/login", { login, password }),
   logout: () => request<null>("/logout", { method: "POST" }),
+  changePassword: (current: string, next: string) =>
+    send<null>("PUT", "/password", { current, new: next }),
+  sessions: () => request<Session[]>("/sessions"),
+  closeSession: (id: number) => remove(`/sessions/${id}`),
+
   stats: () => request<Stats>("/stats"),
-  posts: (before?: number) =>
-    request<Post[]>(before ? `/posts?before=${before}` : "/posts"),
-  createPost: (texts: Record<Language, PostText>, image: Blob | null) => {
-    const form = new FormData()
-    form.set("texts", JSON.stringify(texts))
-    if (image) form.set("image", image)
-    return request<{ id: number }>("/posts", { method: "POST", body: form })
-  },
-  deletePost: (id: number) =>
-    request<null>(`/posts/${id}`, { method: "DELETE" }),
+  posts: (last: number | null) => request<Post[]>(`/posts${before(last)}`),
+  createPost: (texts: PostTexts, image: string | null) =>
+    send<{ id: number }>("POST", "/posts", { texts, image }),
+  deletePost: (id: number) => remove(`/posts/${id}`),
+
+  media: (last: number | null) => request<Media[]>(`/media${before(last)}`),
+  uploadMedia: (image: Blob) =>
+    request<{ name: string }>("/media", { method: "POST", body: image }),
+  deleteMedia: (id: number) => remove(`/media/${id}`),
+
+  audit: (last: number | null) =>
+    request<AuditEntry[]>(`/audit${before(last)}`),
 }
 
-/** Bir sahifada nechta post keladi (serverdagi FEED_SIZE bilan bir xil). */
-export const pageSize = 30
+export const imageUrl = (name: string) => `/images/${name}`

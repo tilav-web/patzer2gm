@@ -1,0 +1,22 @@
+import type { AuditEntry } from "@/lib/api"
+import { browserName } from "@/lib/format"
+
+/** Jurnal yozuvi odam tilida. Turlari: server/src/audit.rs */
+export function describe({ action, details }: AuditEntry): string {
+  switch (action) {
+    case "login":
+      return `Panelga kirdi: ${browserName(details.browser ?? "")}`
+    case "password_changed":
+      return "Parolni almashtirdi"
+    case "session_closed":
+      return `Sessiyani yopdi: ${browserName(details.browser ?? "")}`
+    case "post_created":
+      return `Post chiqardi: «${details.title}»`
+    case "post_deleted":
+      return `Postni o'chirdi: «${details.title}»`
+    case "media_deleted":
+      return "Rasmni o'chirdi"
+    default:
+      return action
+  }
+}

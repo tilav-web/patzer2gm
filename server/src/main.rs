@@ -3,11 +3,13 @@
 //!
 //! O'qishni shu fayldan boshlang, keyin: config -> devices -> posts -> push.
 
+mod audit;
 mod auth;
 mod config;
 mod devices;
 mod error;
 mod language;
+mod media;
 mod posts;
 mod push;
 #[cfg(test)]
@@ -19,6 +21,7 @@ use anyhow::Context;
 use axum::{
     Router,
     extract::DefaultBodyLimit,
+    middleware::from_extractor_with_state,
     routing::{delete, get, post, put},
 };
 use sqlx::PgPool;
@@ -28,7 +31,7 @@ use tower_http::{
     trace::TraceLayer,
 };
 
-use crate::{config::Config, push::Push};
+use crate::{auth::Admin, config::Config, push::Push};
 
 /// Har bir so'rovga kerak bo'ladigan umumiy narsalar.
 ///
@@ -99,17 +102,28 @@ fn router(app: App, admin_dir: &std::path::Path) -> Router {
     // qaytadi: sahifalarni brauzerdagi kodning o'zi almashtiradi.
     let admin = ServeDir::new(admin_dir).fallback(ServeFile::new(admin_dir.join("index.html")));
 
+    // Admin panel uchun. Pastdagi `route_layer` kirmagan odamni bularning
+    // birortasiga ham o'tkazmaydi.
+    let panel = Router::new()
+        .route("/logout", post(auth::logout))
+        .route("/me", get(auth::me))
+        .route("/password", put(auth::change_password))
+        .route("/sessions", get(auth::sessions))
+        .route("/sessions/{id}", delete(auth::close_session))
+        .route("/stats", get(devices::stats))
+        .route("/posts", get(posts::list).post(posts::create))
+        .route("/posts/{id}", delete(posts::remove))
+        .route("/media", get(media::list).post(media::upload))
+        .route("/media/{id}", delete(media::remove))
+        .route("/audit", get(audit::list))
+        .route_layer(from_extractor_with_state::<Admin, App>(app.clone()));
+
     Router::new()
         // Ilova uchun, login so'ralmaydi.
         .route("/api/devices", put(devices::register))
         .route("/api/posts", get(posts::feed))
-        // Admin panel uchun. Himoya funksiyalarning `Admin` parametrida.
         .route("/api/admin/login", post(auth::login))
-        .route("/api/admin/logout", post(auth::logout))
-        .route("/api/admin/me", get(auth::me))
-        .route("/api/admin/stats", get(devices::stats))
-        .route("/api/admin/posts", get(posts::list).post(posts::create))
-        .route("/api/admin/posts/{id}", delete(posts::remove))
+        .nest("/api/admin", panel)
         .layer(DefaultBodyLimit::max(2 * 1024 * 1024))
         .nest_service("/images", images)
         .fallback_service(admin)

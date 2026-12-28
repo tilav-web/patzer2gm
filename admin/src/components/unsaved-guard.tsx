@@ -1,0 +1,33 @@
+import { useEffect } from "react"
+import { useBlocker } from "react-router"
+
+import { Confirm } from "@/components/confirm"
+
+/** Saqlanmagan narsa bor ekan, sahifadan bexosdan chiqib ketilmasin. */
+export function UnsavedGuard({ when }: { when: boolean }) {
+  const blocker = useBlocker(
+    ({ currentLocation, nextLocation }) =>
+      when && currentLocation.pathname !== nextLocation.pathname
+  )
+
+  // Yorliqni yopish va sahifani yangilash: bunda oynani brauzer ko'rsatadi.
+  useEffect(() => {
+    if (!when) return
+    const ask = (event: BeforeUnloadEvent) => event.preventDefault()
+    window.addEventListener("beforeunload", ask)
+    return () => window.removeEventListener("beforeunload", ask)
+  }, [when])
+
+  return (
+    <Confirm
+      open={blocker.state === "blocked"}
+      onOpenChange={(open) => !open && blocker.reset?.()}
+      title="Yozganingiz saqlanmagan"
+      description="Sahifadan chiqsangiz, yo'qoladi."
+      cancel="Qolish"
+      action="Chiqish"
+      destructive
+      onConfirm={() => blocker.proceed?.()}
+    />
+  )
+}

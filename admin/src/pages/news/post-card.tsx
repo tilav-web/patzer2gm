@@ -1,29 +1,12 @@
 import { CheckCheck, LoaderCircle, Trash2, TriangleAlert } from "lucide-react"
 import { useState } from "react"
 
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog"
+import { Confirm } from "@/components/confirm"
 import { Button } from "@/components/ui/button"
 import { type Language, type Post, languages } from "@/lib/api"
+import { formatTime } from "@/lib/format"
 
-/** "27.12.2026, 19:05" */
-function formatTime(seconds: number) {
-  return new Date(seconds * 1000).toLocaleString("ru-RU", {
-    dateStyle: "short",
-    timeStyle: "short",
-  })
-}
-
-type Props = { post: Post; onDelete: (id: number) => void }
+type Props = { post: Post; onDelete: () => void }
 
 /** Chiqqan post, Telegram kanalidagidek. */
 export function PostCard({ post, onDelete }: Props) {
@@ -74,31 +57,18 @@ export function PostCard({ post, onDelete }: Props) {
                   {item.toUpperCase()}
                 </Button>
               ))}
-            <AlertDialog>
-              <AlertDialogTrigger asChild>
+            <Confirm
+              trigger={
                 <Button size="icon" variant="ghost" aria-label="O'chirish">
                   <Trash2 />
                 </Button>
-              </AlertDialogTrigger>
-              <AlertDialogContent>
-                <AlertDialogHeader>
-                  <AlertDialogTitle>Post o'chirilsinmi?</AlertDialogTitle>
-                  <AlertDialogDescription>
-                    Post ilovadan yo'qoladi. Telefonlarga yetib borgan
-                    bildirishnomalar qoladi.
-                  </AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter>
-                  <AlertDialogCancel>Bekor qilish</AlertDialogCancel>
-                  <AlertDialogAction
-                    variant="destructive"
-                    onClick={() => onDelete(post.id)}
-                  >
-                    O'chirish
-                  </AlertDialogAction>
-                </AlertDialogFooter>
-              </AlertDialogContent>
-            </AlertDialog>
+              }
+              title="Post o'chirilsinmi?"
+              description="Post ilovadan yo'qoladi. Telefonlarga yetib borgan bildirishnomalar qoladi."
+              action="O'chirish"
+              destructive
+              onConfirm={onDelete}
+            />
           </div>
         </footer>
       </div>

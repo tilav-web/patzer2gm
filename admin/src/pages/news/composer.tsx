@@ -1,42 +1,29 @@
+import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { ImagePlus, Send, X } from "lucide-react"
-import { useEffect, useRef, useState } from "react"
+import { useState } from "react"
 import { toast } from "sonner"
 
+import { Confirm } from "@/components/confirm"
+import { LanguageTabs } from "@/components/language-tabs"
 import { Logo } from "@/components/logo"
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog"
+import { MediaPicker } from "@/components/media"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Textarea } from "@/components/ui/textarea"
+import { UnsavedGuard } from "@/components/unsaved-guard"
 import {
-  type ApiError,
   type Language,
   type PostText,
   type Stats,
   api,
+  imageUrl,
   languageNames,
   languages,
 } from "@/lib/api"
-import { shrinkImage } from "@/lib/image"
 
 type Texts = Record<Language, PostText>
-type Picture = { blob: Blob; url: string }
-type Props = {
-  stats: Stats | null
-  onSent: () => Promise<void>
-  onError: (error: ApiError) => void
-}
 
 const emptyText: PostText = { title: "", text: "" }
 const emptyTexts: Texts = { uz: emptyText, ru: emptyText, en: emptyText }
@@ -45,31 +32,26 @@ const isEmpty = ({ title, text }: PostText) => !title.trim() && !text.trim()
 const isFull = ({ title, text }: PostText) => !!title.trim() && !!text.trim()
 
 /** Yangi post yozish. */
-export function Composer({ stats, onSent, onError }: Props) {
+export function Composer({ stats }: { stats: Stats | undefined }) {
   const [texts, setTexts] = useState(emptyTexts)
   const [language, setLanguage] = useState<Language>("uz")
-  const [picture, setPicture] = useState<Picture | null>(null)
+  /** Kutubxonadagi rasm nomi. */
+  const [image, setImage] = useState<string | null>(null)
   const [asking, setAsking] = useState(false)
-  const [sending, setSending] = useState(false)
-  const fileInput = useRef<HTMLInputElement>(null)
-
-  // Eski rasm xotirada qolib ketmasin.
-  useEffect(() => {
-    if (picture) return () => URL.revokeObjectURL(picture.url)
-  }, [picture])
+  const client = useQueryClient()
+  const send = useMutation({
+    mutationFn: () => api.createPost(texts, image),
+    onSuccess: () => {
+      setTexts(emptyTexts)
+      setImage(null)
+      setLanguage("uz")
+      toast.success("Post chiqdi")
+      return client.invalidateQueries()
+    },
+  })
 
   const change = (part: Partial<PostText>) =>
     setTexts({ ...texts, [language]: { ...texts[language], ...part } })
-
-  async function pick(file: File | undefined) {
-    if (!file) return
-    try {
-      const blob = await shrinkImage(file)
-      setPicture({ blob, url: URL.createObjectURL(blob) })
-    } catch (error) {
-      toast.error((error as Error).message)
-    }
-  }
 
   /** Chala qolgan til bo'lsa, o'shani ochib beradi. */
   function check() {
@@ -81,22 +63,6 @@ export function Composer({ stats, onSent, onError }: Props) {
     if (!unfinished) return setAsking(true)
     setLanguage(unfinished)
     toast.error(`${languageNames[unfinished]} sarlavha va matnni to'liq yozing`)
-  }
-
-  async function send() {
-    setSending(true)
-    try {
-      await api.createPost(texts, picture?.blob ?? null)
-      setTexts(emptyTexts)
-      setPicture(null)
-      setLanguage("uz")
-      toast.success("Post chiqdi")
-      await onSent()
-    } catch (error) {
-      onError(error as ApiError)
-    } finally {
-      setSending(false)
-    }
   }
 
   const phones = (stats?.ios ?? 0) + (stats?.android ?? 0)
@@ -114,28 +80,13 @@ export function Composer({ stats, onSent, onError }: Props) {
           }}
         >
           <h2 className="font-bold">Yangi post</h2>
-          <Tabs
+          <LanguageTabs
             value={language}
-            onValueChange={(value) => setLanguage(value as Language)}
+            onChange={setLanguage}
+            isDone={(language) => isFull(texts[language])}
           >
-            <TabsList className="w-full">
-              {languages.map((language) => (
-                <TabsTrigger key={language} value={language}>
-                  {languageNames[language]}
-                  {isFull(texts[language]) && (
-                    <span className="size-1.5 rounded-full bg-primary">
-                      <span className="sr-only">yozilgan</span>
-                    </span>
-                  )}
-                </TabsTrigger>
-              ))}
-            </TabsList>
-            {languages.map((language) => (
-              <TabsContent
-                key={language}
-                value={language}
-                className="grid gap-4 pt-2"
-              >
+            {(language) => (
+              <>
                 <div className="grid gap-2">
                   <Label htmlFor={`title-${language}`}>Sarlavha</Label>
                   <Input
@@ -160,25 +111,14 @@ export function Composer({ stats, onSent, onError }: Props) {
                     Bo'sh qolsa, bu tildagilarga o'zbekchasi boradi.
                   </p>
                 )}
-              </TabsContent>
-            ))}
-          </Tabs>
+              </>
+            )}
+          </LanguageTabs>
 
-          <input
-            ref={fileInput}
-            type="file"
-            accept="image/*"
-            className="hidden"
-            onChange={(event) => {
-              void pick(event.target.files?.[0])
-              // Aynan shu faylni qayta tanlash ham ishlasin.
-              event.target.value = ""
-            }}
-          />
-          {picture && (
+          {image && (
             <div className="relative">
               <img
-                src={picture.url}
+                src={imageUrl(image)}
                 alt="Tanlangan rasm"
                 className="max-h-56 w-full rounded-lg object-cover"
               />
@@ -188,7 +128,7 @@ export function Composer({ stats, onSent, onError }: Props) {
                 variant="secondary"
                 className="absolute top-2 right-2"
                 aria-label="Rasmni olib tashlash"
-                onClick={() => setPicture(null)}
+                onClick={() => setImage(null)}
               >
                 <X />
               </Button>
@@ -209,39 +149,38 @@ export function Composer({ stats, onSent, onError }: Props) {
           )}
 
           <div className="flex justify-between gap-2">
-            <Button
-              type="button"
-              size="lg"
-              variant="outline"
-              onClick={() => fileInput.current?.click()}
-            >
-              <ImagePlus /> Rasm
-            </Button>
-            <Button type="submit" size="lg" disabled={sending}>
-              <Send /> {sending ? "Yuborilmoqda…" : "Yuborish"}
+            <MediaPicker
+              onPick={setImage}
+              trigger={
+                <Button type="button" size="lg" variant="outline">
+                  <ImagePlus /> Rasm
+                </Button>
+              }
+            />
+            <Button type="submit" size="lg" disabled={send.isPending}>
+              <Send /> {send.isPending ? "Yuborilmoqda…" : "Yuborish"}
             </Button>
           </div>
         </form>
 
-        <AlertDialog open={asking} onOpenChange={setAsking}>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>Hammaga yuborilsinmi?</AlertDialogTitle>
-              <AlertDialogDescription>
-                Bildirishnoma {phones} ta telefonga boradi. Yetib borganini
-                qaytarib bo'lmaydi.
-                {missing.length > 0 &&
-                  ` ${missing
-                    .map((language) => languageNames[language])
-                    .join(" va ")} matn yo'q, o'rniga o'zbekchasi boradi.`}
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel>Bekor qilish</AlertDialogCancel>
-              <AlertDialogAction onClick={send}>Yuborish</AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
+        <Confirm
+          open={asking}
+          onOpenChange={setAsking}
+          title="Hammaga yuborilsinmi?"
+          description={
+            <>
+              Bildirishnoma {phones} ta telefonga boradi. Yetib borganini
+              qaytarib bo'lmaydi.
+              {missing.length > 0 &&
+                ` ${missing
+                  .map((language) => languageNames[language])
+                  .join(" va ")} matn yo'q, o'rniga o'zbekchasi boradi.`}
+            </>
+          }
+          action="Yuborish"
+          onConfirm={() => send.mutate()}
+        />
+        <UnsavedGuard when={image !== null || missing.length < 3} />
       </CardContent>
     </Card>
   )

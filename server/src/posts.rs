@@ -4,24 +4,25 @@ use std::collections::HashMap;
 
 use axum::{
     Json,
-    extract::{Multipart, Path, Query, State},
+    extract::{Path, Query, State},
     http::StatusCode,
 };
 use serde::{Deserialize, Serialize};
+use serde_json::json;
 use sqlx::PgPool;
 
 use crate::{
     App,
-    auth::{Admin, hex},
+    audit::{self, Action},
+    auth::Admin,
     error::{AppError, Result},
     language::Language,
+    media,
 };
 
 const FEED_SIZE: i64 = 30;
 const MAX_TITLE: usize = 100;
 const MAX_TEXT: usize = 4000;
-/// Bundan katta rasmni Android bildirishnomada ko'rsatmaydi.
-const MAX_IMAGE: usize = 1024 * 1024;
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct PostText {
@@ -80,13 +81,9 @@ pub async fn feed(
     .fetch_all(&app.db)
     .await?;
     for post in &mut posts {
-        post.image = post.image.take().map(|name| image_url(&app, &name));
+        post.image = post.image.take().map(|name| media::url(&app, &name));
     }
     Ok(Json(posts))
-}
-
-fn image_url(app: &App, name: &str) -> String {
-    format!("{}/images/{name}", app.public_url)
 }
 
 // ---------- Admin panel uchun ----------
@@ -115,7 +112,6 @@ pub struct AdminPost {
 
 /// `GET /api/admin/posts?before=40`: bittada 30 ta, yangilari birinchi.
 pub async fn list(
-    _: Admin,
     State(app): State<App>,
     Query(query): Query<ListQuery>,
 ) -> Result<Json<Vec<AdminPost>>> {
@@ -160,46 +156,33 @@ async fn load_texts(db: &PgPool, post_id: i64) -> sqlx::Result<PostTexts> {
         .collect())
 }
 
-/// `POST /api/admin/posts`: `texts` (JSON) va ixtiyoriy `image` (fayl).
+#[derive(Deserialize)]
+pub struct NewPost {
+    texts: PostTexts,
+    /// Kutubxonadagi rasm nomi.
+    image: Option<String>,
+}
+
+/// `POST /api/admin/posts`
 ///
 /// Post saqlanishi bilan javob qaytadi, bildirishnomalar esa fonda yuboriladi.
 pub async fn create(
     admin: Admin,
     State(app): State<App>,
-    mut form: Multipart,
+    Json(post): Json<NewPost>,
 ) -> Result<(StatusCode, Json<serde_json::Value>)> {
-    let mut texts = PostTexts::new();
-    let mut image = None;
-    while let Some(field) = form.next_field().await.map_err(bad_form)? {
-        match field.name() {
-            Some("texts") => {
-                texts = serde_json::from_slice(&field.bytes().await.map_err(bad_form)?)
-                    .map_err(|_| AppError::Bad("Post matni noto'g'ri"))?;
-            }
-            Some("image") => image = Some(field.bytes().await.map_err(bad_form)?),
-            _ => {}
-        }
-    }
-    let texts = checked_texts(texts)?;
-
-    let mut image_name = None;
-    if let Some(bytes) = image {
-        if bytes.len() > MAX_IMAGE {
-            return Err(AppError::Bad("Rasm 1 MB dan katta"));
-        }
-        let extension =
-            image_extension(&bytes).ok_or(AppError::Bad("Faqat JPEG, PNG yoki WebP rasm"))?;
-        let name = format!("{}.{extension}", hex(&rand::random::<[u8; 16]>()));
-        tokio::fs::write(app.images.join(&name), &bytes).await?;
-        image_name = Some(name);
-    }
+    let texts = checked_texts(post.texts)?;
 
     // Tranzaksiya: yo hammasi yoziladi, yo hech narsa.
     let mut transaction = app.db.begin().await?;
     let id: i64 = sqlx::query_scalar("INSERT INTO posts (image) VALUES ($1) RETURNING id")
-        .bind(&image_name)
+        .bind(&post.image)
         .fetch_one(&mut *transaction)
-        .await?;
+        .await
+        .map_err(|error| match error.as_database_error() {
+            Some(found) if found.is_foreign_key_violation() => AppError::Bad("Rasm topilmadi"),
+            _ => error.into(),
+        })?;
     for (language, text) in &texts {
         sqlx::query(
             "INSERT INTO post_texts (post_id, language, title, text) VALUES ($1, $2, $3, $4)",
@@ -211,20 +194,23 @@ pub async fn create(
         .execute(&mut *transaction)
         .await?;
     }
+    let details = json!({ "id": id, "title": texts[&Language::Uz].title });
+    audit::record(
+        &mut *transaction,
+        &admin.login,
+        Action::PostCreated,
+        details,
+    )
+    .await?;
     transaction.commit().await?;
-    tracing::info!("{} yangi post yozdi: {id}", admin.login);
 
-    let image = image_name.map(|name| image_url(&app, &name));
+    let image = post.image.map(|name| media::url(&app, &name));
     tokio::spawn(async move {
         if let Err(error) = crate::push::broadcast(&app, id, &texts, image.as_deref()).await {
             tracing::error!("Post {id} yuborilmadi: {error:#}");
         }
     });
-    Ok((StatusCode::CREATED, Json(serde_json::json!({ "id": id }))))
-}
-
-fn bad_form(_: axum::extract::multipart::MultipartError) -> AppError {
-    AppError::Bad("So'rov o'qilmadi yoki juda katta")
+    Ok((StatusCode::CREATED, Json(json!({ "id": id }))))
 }
 
 /// Bo'sh qoldirilgan tillarni olib tashlaydi, qolganini tekshiradi.
@@ -255,36 +241,35 @@ fn checked_texts(texts: PostTexts) -> Result<PostTexts> {
     Ok(checked)
 }
 
-/// Fayl nomiga ishonilmaydi: turi birinchi baytlaridan aniqlanadi.
-fn image_extension(bytes: &[u8]) -> Option<&'static str> {
-    if bytes.starts_with(&[0xFF, 0xD8, 0xFF]) {
-        Some("jpg")
-    } else if bytes.starts_with(b"\x89PNG\r\n\x1a\n") {
-        Some("png")
-    } else if bytes.starts_with(b"RIFF") && bytes.get(8..12) == Some(b"WEBP") {
-        Some("webp")
-    } else {
-        None
-    }
-}
-
 /// `DELETE /api/admin/posts/{id}`. Ilovadan yo'qoladi, telefonga yetib borgan
-/// bildirishnomani esa qaytarib bo'lmaydi.
+/// bildirishnomani esa qaytarib bo'lmaydi. Rasmi kutubxonada qoladi.
 pub async fn remove(
     admin: Admin,
     State(app): State<App>,
     Path(id): Path<i64>,
 ) -> Result<StatusCode> {
-    let image: Option<String> =
-        sqlx::query_scalar("DELETE FROM posts WHERE id = $1 RETURNING image")
+    let mut transaction = app.db.begin().await?;
+    let title: Option<String> =
+        sqlx::query_scalar("SELECT title FROM post_texts WHERE post_id = $1 AND language = 'uz'")
             .bind(id)
-            .fetch_optional(&app.db)
-            .await?
-            .ok_or(AppError::NotFound)?;
-    if let Some(name) = image {
-        tokio::fs::remove_file(app.images.join(name)).await.ok();
+            .fetch_optional(&mut *transaction)
+            .await?;
+    let deleted = sqlx::query("DELETE FROM posts WHERE id = $1")
+        .bind(id)
+        .execute(&mut *transaction)
+        .await?;
+    if deleted.rows_affected() == 0 {
+        return Err(AppError::NotFound);
     }
-    tracing::info!("{} postni o'chirdi: {id}", admin.login);
+    let details = json!({ "id": id, "title": title });
+    audit::record(
+        &mut *transaction,
+        &admin.login,
+        Action::PostDeleted,
+        details,
+    )
+    .await?;
+    transaction.commit().await?;
     Ok(StatusCode::NO_CONTENT)
 }
 

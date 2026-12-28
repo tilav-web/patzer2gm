@@ -1,4 +1,4 @@
-import { useEffect } from "react"
+import { useEffect, useRef } from "react"
 import { useBlocker } from "react-router"
 
 import { Confirm } from "@/components/confirm"
@@ -10,6 +10,9 @@ export function UnsavedGuard({ when }: { when: boolean }) {
     ({ currentLocation, nextLocation }) =>
       when && currentLocation.pathname !== nextLocation.pathname
   )
+  // "Chiqish" bosilganda ham oyna yopilib, onOpenChange chaqiriladi. Unda
+  // reset() qilinsa, brauzerning "Orqaga" tugmasi bilan chiqish bekor bo'ladi.
+  const isLeaving = useRef(false)
 
   // Yorliqni yopish va sahifani yangilash: bunda oynani brauzer ko'rsatadi.
   useEffect(() => {
@@ -22,13 +25,19 @@ export function UnsavedGuard({ when }: { when: boolean }) {
   return (
     <Confirm
       open={blocker.state === "blocked"}
-      onOpenChange={(open) => !open && blocker.reset?.()}
+      onOpenChange={(open) => {
+        if (!open && !isLeaving.current) blocker.reset?.()
+        isLeaving.current = false
+      }}
       title="Yozganingiz saqlanmagan"
       description="Sahifadan chiqsangiz, yo'qoladi."
       cancel="Qolish"
       action="Chiqish"
       destructive
-      onConfirm={() => blocker.proceed?.()}
+      onConfirm={() => {
+        isLeaving.current = true
+        blocker.proceed?.()
+      }}
     />
   )
 }

@@ -9,6 +9,15 @@ export const languageNames: Record<Language, string> = {
   en: "Inglizcha",
 }
 
+export const platforms = ["android", "ios", "windows"] as const
+export type Platform = (typeof platforms)[number]
+
+export const platformNames: Record<Platform, string> = {
+  android: "Android",
+  ios: "iPhone",
+  windows: "Windows",
+}
+
 export type PostText = { title: string; text: string }
 /** O'zbekchasi doim bor, qolgani ixtiyoriy. */
 export type PostTexts = { uz: PostText } & Partial<Record<Language, PostText>>
@@ -38,7 +47,33 @@ export type AuditEntry = {
   at: number
   login: string
   action: string
-  details: { title?: string; browser?: string }
+  details: {
+    title?: string
+    browser?: string
+    platform?: Platform
+    feature?: string
+    enabled?: boolean
+    min_build?: number
+    percent?: number
+    latest?: number
+    minimum?: number
+  }
+}
+
+/** Funksiya bitta platformada kimlarda ishlashi. */
+export type Rule = { enabled: boolean; min_build: number; percent: number }
+export type Feature = Rule & { key: string; platform: Platform }
+
+/** Raqamlar: GitHub Actions'dagi yig'ish raqami. */
+export type Release = {
+  latest: number
+  minimum: number
+  url: string
+  message: Partial<Record<Language, string>>
+}
+export type AppConfig = {
+  features: Feature[]
+  versions: (Release & { platform: Platform })[]
 }
 
 export type Session = {
@@ -113,6 +148,12 @@ export const api = {
   uploadMedia: (image: Blob) =>
     request<{ name: string }>("/media", { method: "POST", body: image }),
   deleteMedia: (id: number) => remove(`/media/${id}`),
+
+  config: () => request<AppConfig>("/config"),
+  setFeature: ({ key, platform, ...rule }: Feature) =>
+    send<null>("PUT", `/features/${key}/${platform}`, rule),
+  setVersion: (platform: Platform, release: Release) =>
+    send<null>("PUT", `/versions/${platform}`, release),
 
   audit: (last: number | null) =>
     request<AuditEntry[]>(`/audit${before(last)}`),

@@ -9,15 +9,17 @@ class EmptyPage extends StatelessWidget {
     required this.icon,
     required this.title,
     required this.text,
-    required this.action,
-    required this.onAction,
+    this.action,
+    this.onAction,
   });
 
   final IconData icon;
   final String title;
   final String text;
-  final String action;
-  final VoidCallback onAction;
+
+  /// Qadam bo'lmasa, tugma ham yo'q.
+  final String? action;
+  final VoidCallback? onAction;
 
   @override
   Widget build(BuildContext context) => Center(
@@ -45,8 +47,10 @@ class EmptyPage extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             Text(text, textAlign: TextAlign.center),
-            const SizedBox(height: 20),
-            FilledButton(onPressed: onAction, child: Text(action)),
+            if (action case final action?) ...[
+              const SizedBox(height: 20),
+              FilledButton(onPressed: onAction, child: Text(action)),
+            ],
           ],
         ),
       ),

@@ -1069,6 +1069,16 @@ class Strings {
   String get newsFailed => 'Yangiliklar yuklanmadi';
   String get newsFailedText => "Internetni tekshirib, qayta urinib ko'ring.";
 
+  // Masofaviy sozlamalar
+
+  String get updateTitle => "Yangi versiya bor";
+  String get updateAction => "Yangilash";
+  String get updateRequiredTitle => "Yangilash kerak";
+  String get updateRequiredText =>
+      "Ilovaning bu versiyasi endi ishlamaydi. Yangisini o'rnating: tahlillaringiz va mashqlaringiz joyida qoladi.";
+  String get featureOffTitle => "Vaqtincha ishlamayapti";
+  String get featureOffText => "Bu bo'limni tuzatyapmiz. Tez orada qaytadi.";
+
   // O'yinni boshlash
 
   Map<OpeningRule, RuleText> get openingRules => openingRulesUz;

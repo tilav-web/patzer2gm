@@ -1519,6 +1519,23 @@ class EnStrings implements Strings {
   @override
   String get newsFailedText => 'Check your internet connection and try again.';
 
+  // Masofaviy sozlamalar
+
+  @override
+  String get updateTitle => "New version available";
+  @override
+  String get updateAction => "Update";
+  @override
+  String get updateRequiredTitle => "Update required";
+  @override
+  String get updateRequiredText =>
+      "This version of the app no longer works. Install the new one: your analyses and exercises will stay in place.";
+  @override
+  String get featureOffTitle => "Temporarily unavailable";
+  @override
+  String get featureOffText =>
+      "We are fixing this section. It will be back soon.";
+
   // O'yinni boshlash
 
   @override

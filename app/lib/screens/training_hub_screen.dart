@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../app_services.dart';
 import '../formatting.dart';
 import '../l10n/strings.dart';
+import '../remote/remote_config.dart';
 import '../theme.dart';
 import '../endgames/endgame_lessons.dart';
 import '../openings/opening_lessons.dart';
@@ -122,7 +123,7 @@ class TrainingHubScreen extends StatelessWidget {
     final strings = context.strings;
     final settings = services.settings;
     return ListenableBuilder(
-      listenable: settings,
+      listenable: Listenable.merge([settings, services.config]),
       builder: (context, _) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: 12,
@@ -135,14 +136,15 @@ class TrainingHubScreen extends StatelessWidget {
             total: OpeningLesson.values.length,
             screen: () => OpeningsScreen(settings: settings),
           ),
-          _LessonsCard(
-            icon: Icons.flag_outlined,
-            title: strings.endgames,
-            hint: strings.endgamesCardHint,
-            learned: settings.learnedEndgames.length,
-            total: EndgameLesson.values.length,
-            screen: () => EndgamesScreen(services: services),
-          ),
+          if (services.config.isOn(Feature.endgames))
+            _LessonsCard(
+              icon: Icons.flag_outlined,
+              title: strings.endgames,
+              hint: strings.endgamesCardHint,
+              learned: settings.learnedEndgames.length,
+              total: EndgameLesson.values.length,
+              screen: () => EndgamesScreen(services: services),
+            ),
         ],
       ),
     );

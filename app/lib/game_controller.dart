@@ -11,6 +11,7 @@ import 'background_work.dart';
 import 'device_status.dart';
 import 'formatting.dart';
 import 'game_analysis.dart';
+import 'remote/remote_config.dart';
 import 'strong_net.dart';
 
 /// Tahlil nega ishlamayapti.
@@ -122,7 +123,9 @@ class GameController extends ChangeNotifier {
   bool get isRunning => _running;
   bool get isStopping => _stopping;
   bool get isDeep => _running && _deep;
-  bool get usesStrongEngine => isDeep && strongNet.isReady;
+  bool get usesStrongEngine => isDeep && _strongReady;
+  bool get _strongOn => services.config.isOn(Feature.strongEngine);
+  bool get _strongReady => _strongOn && strongNet.isReady;
 
   /// Javob kutilayotgan savol; tahlil shu paytda to'xtab turadi.
   AnalysisPrompt? get prompt => _prompt;
@@ -149,6 +152,7 @@ class GameController extends ChangeNotifier {
 
   /// Kuchli dvijok hali yuklanmagan, lekin bu o'yinga foydasi tegadi.
   bool get _offersStrong =>
+      _strongOn &&
       strongNet.state == StrongNetState.absent &&
       !services.settings.strongOfferDeclined &&
       (_device.memoryBytes ?? _strongMemory) >= _strongMemory &&
@@ -156,7 +160,7 @@ class GameController extends ChangeNotifier {
 
   /// Chuqur tahlilga (yoki uning qolgan qismiga) ketadigan vaqt.
   Duration get deepTime => _deepLeft(_deepTime);
-  DeepTime get _deepTime => strongNet.isReady
+  DeepTime get _deepTime => _strongReady
       ? _deepStrong
       : defaultTargetPlatform == TargetPlatform.windows
       ? _deepComputer

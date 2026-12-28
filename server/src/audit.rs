@@ -22,6 +22,8 @@ pub enum Action {
     PostCreated,
     PostDeleted,
     MediaDeleted,
+    FeatureChanged,
+    VersionChanged,
 }
 
 /// O'zgarish bilan bitta tranzaksiyada chaqirilsa, jurnal undan ortda qolmaydi.

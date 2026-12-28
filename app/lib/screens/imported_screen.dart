@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app_services.dart';
 import '../l10n/strings.dart';
+import '../remote/remote_config.dart';
 import '../widgets/confirm_dialog.dart';
 import '../widgets/empty_page.dart';
 import '../widgets/game_list.dart';
@@ -31,6 +32,9 @@ class _ImportedScreenState extends State<ImportedScreen> {
     super.initState();
     _store.loadSummaries(_store.imported.map((g) => g.id));
   }
+
+  /// O'chirib qo'yilsa ham, qo'shilgan o'yinlar shu yerda turaveradi.
+  bool get _canAdd => widget.services.config.isOn(Feature.pgnImport);
 
   Future<void> _add() async {
     final added = await Navigator.of(context).push(
@@ -85,11 +89,12 @@ class _ImportedScreenState extends State<ImportedScreen> {
                     onPressed: () => setState(() => _selected = {}),
                     icon: const Icon(Icons.delete_outline),
                   ),
-                  IconButton(
-                    tooltip: strings.addPgn,
-                    onPressed: _add,
-                    icon: const Icon(Icons.add),
-                  ),
+                  if (_canAdd)
+                    IconButton(
+                      tooltip: strings.addPgn,
+                      onPressed: _add,
+                      icon: const Icon(Icons.add),
+                    ),
                   const SizedBox(width: 4),
                 ],
               ],
@@ -106,9 +111,13 @@ class _ImportedScreenState extends State<ImportedScreen> {
               child: games.isEmpty
                   ? EmptyPage(
                       icon: Icons.note_add_rounded,
-                      title: strings.noPgnGamesTitle,
-                      text: strings.noPgnGamesText,
-                      action: strings.addPgn,
+                      title: _canAdd
+                          ? strings.noPgnGamesTitle
+                          : strings.featureOffTitle,
+                      text: _canAdd
+                          ? strings.noPgnGamesText
+                          : strings.featureOffText,
+                      action: _canAdd ? strings.addPgn : null,
                       onAction: _add,
                     )
                   : GameList(

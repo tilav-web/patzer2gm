@@ -6,6 +6,7 @@ import {
   LogOut,
   Megaphone,
   Settings,
+  Smartphone,
 } from "lucide-react"
 import type { ReactNode } from "react"
 import { Link, Outlet, useLocation } from "react-router"
@@ -32,6 +33,7 @@ import { signOut } from "@/lib/query"
 const sections = [
   { path: "/", title: "Umumiy", icon: House },
   { path: "/news", title: "Yangiliklar", icon: Megaphone },
+  { path: "/app", title: "Ilova", icon: Smartphone },
   { path: "/media", title: "Rasmlar", icon: Images },
   { path: "/journal", title: "Jurnal", icon: History },
   { path: "/settings", title: "Sozlamalar", icon: Settings },

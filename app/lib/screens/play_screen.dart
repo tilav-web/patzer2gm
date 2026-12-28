@@ -3,7 +3,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app_services.dart';
 import '../l10n/strings.dart';
+import '../remote/remote_config.dart';
 import '../theme.dart';
+import '../widgets/empty_page.dart';
 import 'coach_screen.dart';
 import 'friends_screen.dart';
 
@@ -25,11 +27,18 @@ class PlayScreen extends StatelessWidget {
     appBar: AppBar(title: Text(context.strings.playTitle)),
     body: SafeArea(
       child: ListenableBuilder(
-        listenable: services.store,
+        listenable: Listenable.merge([services.store, services.config]),
         builder: (context, _) => LayoutBuilder(
           builder: (context, box) {
             final wide = box.maxWidth >= 700;
             final cards = _buildCards(context);
+            if (cards.isEmpty) {
+              return EmptyPage(
+                icon: Icons.sports_esports,
+                title: context.strings.featureOffTitle,
+                text: context.strings.featureOffText,
+              );
+            }
             return SingleChildScrollView(
               padding: const EdgeInsets.all(16),
               child: Center(
@@ -62,27 +71,30 @@ class PlayScreen extends StatelessWidget {
   List<Widget> _buildCards(BuildContext context) {
     final strings = context.strings;
     final unfinished = services.store.coachGame;
+    final config = services.config;
     return [
-      _OpponentCard(
-        icon: Icons.school_rounded,
-        title: strings.coachGame,
-        text: strings.coachIntro,
-        note: unfinished == null ? null : strings.unfinishedGame,
-        action: strings.playWithCoach,
-        onTap: () => openCoach(context, services: services),
-      ),
-      _OpponentCard(
-        icon: Icons.people_alt_rounded,
-        title: strings.friendsTitle,
-        text: strings.friendsIntro,
-        action: strings.chooseFriend,
-        onTap: () => Navigator.of(context).push(
-          MaterialPageRoute<void>(
-            builder: (_) =>
-                FriendsScreen(services: services, recent: [...recentGames()]),
+      if (config.isOn(Feature.coach))
+        _OpponentCard(
+          icon: Icons.school_rounded,
+          title: strings.coachGame,
+          text: strings.coachIntro,
+          note: unfinished == null ? null : strings.unfinishedGame,
+          action: strings.playWithCoach,
+          onTap: () => openCoach(context, services: services),
+        ),
+      if (config.isOn(Feature.friends))
+        _OpponentCard(
+          icon: Icons.people_alt_rounded,
+          title: strings.friendsTitle,
+          text: strings.friendsIntro,
+          action: strings.chooseFriend,
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) =>
+                  FriendsScreen(services: services, recent: [...recentGames()]),
+            ),
           ),
         ),
-      ),
     ];
   }
 }

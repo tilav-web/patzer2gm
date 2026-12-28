@@ -8,6 +8,8 @@ import 'engine_factory.dart';
 import 'engine_host.dart';
 import 'friend_studies.dart';
 import 'news.dart';
+import 'remote/remote_config.dart';
+import 'remote/server_api.dart';
 import 'strong_net.dart';
 
 /// Ekranlar uchun umumiy xizmatlar.
@@ -19,19 +21,19 @@ class AppServices {
     required this.strongNet,
     required this.readDevice,
     AppSettings? settings,
-    News? news,
+    RemoteConfig? config,
   }) : settings = settings ?? AppSettings(MemoryStorage()),
        _clients = {for (final client in clients) client.site: client},
-       engines = EngineHost(engineFactory) {
-    this.news = news ?? News(this.settings);
-  }
+       config = config ?? RemoteConfig(MemoryStorage(), ServerApi()),
+       engines = EngineHost(engineFactory);
 
   final Map<ChessSite, SiteClient> _clients;
   final EngineHost engines;
   final AppStore store;
   final AppSettings settings;
   final StrongNet strongNet;
-  late final News news;
+  final RemoteConfig config;
+  late final news = News(settings, ServerApi());
   final DeviceStatusReader readDevice;
   late final background = BackgroundWork(() => settings.language.strings);
 

@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n/strings.dart';
+import '../remote/remote_config.dart';
 
 import '../app_services.dart';
 import '../game_controller.dart';
@@ -52,6 +53,7 @@ class _GameScreenState extends State<GameScreen> {
 
   /// Tahlil ketayotganda kodlovchi u bilan bir vaqtda ishlamaydi.
   bool get _canMakeVideo =>
+      widget.services.config.isOn(Feature.video) &&
       PlatformVideoEncoder.isSupported &&
       widget.game.isFinished &&
       _controller.lastPly > 0 &&
@@ -66,6 +68,7 @@ class _GameScreenState extends State<GameScreen> {
 
   /// Faqat tugagan o'yin: davom etayotganida bu halol bo'lmaydi.
   bool get _canPlayWithCoach =>
+      widget.services.config.isOn(Feature.coach) &&
       widget.game.isFinished &&
       _controller.steps.isNotEmpty &&
       GameAnalyzer.supportedVariants.contains(widget.game.variant);

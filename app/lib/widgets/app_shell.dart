@@ -14,6 +14,7 @@ class AppShell extends StatefulWidget {
     required this.settings,
     required this.home,
     this.navigatorKey,
+    this.builder,
     this.onClose,
   });
 
@@ -23,6 +24,9 @@ class AppShell extends StatefulWidget {
 
   /// Sahifani tashqaridan ochish kerak bo'lsa beriladi.
   final GlobalKey<NavigatorState>? navigatorKey;
+
+  /// Hamma sahifalar ustidan nimadir ko'rsatish uchun.
+  final Widget Function(Widget child)? builder;
 
   /// Birinchi sahifada Esc bosilganda oynani yopadi. Asosiy oynada `null`:
   /// ilova Esc bilan yopilib qolmasin.
@@ -74,7 +78,7 @@ class _AppShellState extends State<AppShell> {
                   },
                 ),
           },
-          child: child!,
+          child: widget.builder?.call(child!) ?? child!,
         ),
       ),
     ),

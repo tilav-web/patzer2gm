@@ -41,6 +41,7 @@ jobs:
           (umask 077 && base64 -d <<< "$ANDROID_KEYSTORE_BASE64" > "$ANDROID_KEYSTORE_PATH")
           flutter build appbundle --release \
             --build-name=1.0 --build-number=${{ github.run_number }} \
+            --dart-define=BUILD=${{ github.run_number }} \
             --dart-define=SERVER_URL=${{ vars.SERVER_URL }}
           jarsigner -verify build/app/outputs/bundle/release/app-release.aab | head -3
           keytool -printcert -jarfile build/app/outputs/bundle/release/app-release.aab | grep -m1 Owner

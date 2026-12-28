@@ -1557,6 +1557,22 @@ class RuStrings implements Strings {
   @override
   String get newsFailedText => 'Проверьте интернет и попробуйте ещё раз.';
 
+  // Masofaviy sozlamalar
+
+  @override
+  String get updateTitle => "Есть новая версия";
+  @override
+  String get updateAction => "Обновить";
+  @override
+  String get updateRequiredTitle => "Нужно обновление";
+  @override
+  String get updateRequiredText =>
+      "Эта версия приложения больше не работает. Установите новую: ваши разборы и упражнения останутся на месте.";
+  @override
+  String get featureOffTitle => "Временно недоступно";
+  @override
+  String get featureOffText => "Мы чиним этот раздел. Скоро он вернётся.";
+
   // O'yinni boshlash
 
   @override

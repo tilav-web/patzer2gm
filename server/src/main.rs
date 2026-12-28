@@ -3,6 +3,7 @@
 //!
 //! O'qishni shu fayldan boshlang, keyin: config -> devices -> posts -> push.
 
+mod app_config;
 mod audit;
 mod auth;
 mod config;
@@ -116,12 +117,16 @@ fn router(app: App, admin_dir: &std::path::Path) -> Router {
         .route("/media", get(media::list).post(media::upload))
         .route("/media/{id}", delete(media::remove))
         .route("/audit", get(audit::list))
+        .route("/config", get(app_config::list))
+        .route("/features/{key}/{platform}", put(app_config::set_feature))
+        .route("/versions/{platform}", put(app_config::set_version))
         .route_layer(from_extractor_with_state::<Admin, App>(app.clone()));
 
     Router::new()
         // Ilova uchun, login so'ralmaydi.
         .route("/api/devices", put(devices::register))
         .route("/api/posts", get(posts::feed))
+        .route("/api/config", get(app_config::get))
         .route("/api/admin/login", post(auth::login))
         .nest("/api/admin", panel)
         .layer(DefaultBodyLimit::max(2 * 1024 * 1024))

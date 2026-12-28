@@ -10,6 +10,7 @@ import 'package:patzer2gm/app_settings.dart';
 import 'package:patzer2gm/app_store.dart';
 import 'package:patzer2gm/l10n/language.dart';
 import 'package:patzer2gm/news.dart';
+import 'package:patzer2gm/remote/server_api.dart';
 import 'package:patzer2gm/screens/news_screen.dart';
 import 'package:patzer2gm/widgets/app_shell.dart';
 
@@ -61,7 +62,10 @@ void main() {
     TestWidgetsFlutterBinding.ensureInitialized();
     server = _Server();
     settings = AppSettings(MemoryStorage());
-    news = News(settings, server: 'https://server', client: server.client);
+    news = News(
+      settings,
+      ServerApi(server: 'https://server', client: server.client),
+    );
     shown.clear();
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(_channel, (call) async {
@@ -73,7 +77,7 @@ void main() {
   });
 
   test("server manzili berilmasa, hech narsa so'ralmaydi", () async {
-    final off = News(settings, client: server.client);
+    final off = News(settings, ServerApi(client: server.client));
     await off.start(onOpen: () {});
     expect(off.isEnabled, isFalse);
     expect(server.devices, isEmpty);

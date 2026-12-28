@@ -31,6 +31,7 @@ jobs:
           xcodebuild -version
           flutter build ipa --release --no-codesign \
             --build-name=1.0 --build-number=${{ github.run_number }} \
+            --dart-define=BUILD=${{ github.run_number }} \
             --dart-define=SERVER_URL=${{ vars.SERVER_URL }}
       - name: Bildirishnoma ruxsati
         # Imzosiz yig'ilgan ilovada ruxsatlar (entitlements) yo'qoladi, Apple

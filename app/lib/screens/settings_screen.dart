@@ -1,9 +1,7 @@
 import 'package:chessground/chessground.dart';
 import 'package:dartchess/dartchess.dart' show Side;
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
-import 'package:flutter/services.dart' show PlatformException;
 import 'package:material_ui/material_ui.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../app_services.dart';
 import '../engine_factory.dart';
@@ -11,6 +9,7 @@ import '../game_analysis.dart';
 import '../l10n/language.dart';
 import '../l10n/strings.dart';
 import '../theme.dart';
+import '../widgets/open_link.dart';
 import 'news_screen.dart';
 import 'storage_screen.dart';
 
@@ -25,22 +24,6 @@ class SettingsScreen extends StatelessWidget {
   );
 
   final AppServices services;
-
-  /// Brauzerda ochadi. Ochilmasa, havolaning o'zi ko'rsatiladi.
-  Future<void> _openPrivacyPolicy(BuildContext context) async {
-    final messenger = ScaffoldMessenger.of(context);
-    final message = context.strings.linkNotOpened('$privacyPolicy');
-    var opened = false;
-    try {
-      opened = await launchUrl(
-        privacyPolicy,
-        mode: LaunchMode.externalApplication,
-      );
-    } on PlatformException {
-      // Pastda xabar beriladi.
-    }
-    if (!opened) messenger.showSnackBar(SnackBar(content: Text(message)));
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -131,7 +114,7 @@ class SettingsScreen extends StatelessWidget {
                         title: Text(strings.privacyPolicy),
                         subtitle: Text(strings.privacyPolicyHint),
                         trailing: const Icon(Icons.open_in_new),
-                        onTap: () => _openPrivacyPolicy(context),
+                        onTap: () => openLink(context, privacyPolicy),
                       ),
                     ),
                   ],

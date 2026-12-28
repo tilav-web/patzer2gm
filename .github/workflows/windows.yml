@@ -34,6 +34,7 @@ jobs:
         run: >
           flutter build windows --release
           --build-name=${{ env.VERSION }} --build-number=${{ github.run_number }}
+          --dart-define=BUILD=${{ github.run_number }}
           --dart-define=SERVER_URL=${{ vars.SERVER_URL }}
       - name: O'rnatuvchi
         run: |

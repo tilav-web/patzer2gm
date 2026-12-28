@@ -1,4 +1,5 @@
-import type { AuditEntry } from "@/lib/api"
+import { type AuditEntry, platformNames } from "@/lib/api"
+import { featureNames } from "@/lib/features"
 import { browserName } from "@/lib/format"
 
 /** Jurnal yozuvi odam tilida. Turlari: server/src/audit.rs */
@@ -16,7 +17,22 @@ export function describe({ action, details }: AuditEntry): string {
       return `Postni o'chirdi: «${details.title}»`
     case "media_deleted":
       return "Rasmni o'chirdi"
+    case "feature_changed":
+      return `${featureNames[details.feature!] ?? details.feature}, ${platformNames[details.platform!]}: ${describeRule(details)}`
+    case "version_changed":
+      return `${platformNames[details.platform!]} versiyasi: oxirgisi ${details.latest}, eng pasti ${details.minimum}`
     default:
       return action
   }
+}
+
+function describeRule({ enabled, min_build, percent }: AuditEntry["details"]) {
+  if (!enabled) return "o'chirildi"
+  return [
+    "yoqildi",
+    min_build && `${min_build}-yig'ishdan`,
+    percent !== 100 && `${percent}% odamda`,
+  ]
+    .filter(Boolean)
+    .join(", ")
 }

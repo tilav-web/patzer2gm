@@ -66,6 +66,8 @@ cd app && flutter run --dart-define=SERVER_URL=http://127.0.0.1:3000
 
 Kodni o'qish tartibi: `main.rs` (manzillar), `config.rs`, `auth.rs`, `devices.rs`, `media.rs`, `posts.rs`, `push/`, `audit.rs` (jurnal). Panelda har bo'lim `admin/src/pages/` dagi alohida sahifa. `SERVER_URL` berilmasa, ilovada yangiliklar butunlay o'chiq. GitHub'da u va `FIREBASE_*` qiymatlari Settings → Variables'da turadi, serverda esa `docker compose -f server/compose.yml up -d --build` ishlatiladi (`.env` da `POSTGRES_PASSWORD` kerak).
 
+Funksiyani masofadan o'chirish va "yangi versiya bor" xabari panelning "Ilova" bo'limida, ilovada `lib/remote/remote_config.dart`. Yangi funksiya `Feature` ga, serverda `features` jadvaliga (migratsiya) va panelda `lib/features.ts` ga qo'shiladi. Server javob bermasa, ilova oxirgi olgan sozlamasi bilan ishlaydi.
+
 Baza va rasmlar har kuni `/opt/patzer2gm-backups` ga nusxalanadi, o'rnatilishi `server/deploy/patzer2gm-backup.timer` da. Tiklash (hozirgi ma'lumot nusxadagisi bilan almashadi):
 
 ```bash

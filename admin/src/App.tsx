@@ -5,6 +5,7 @@ import { Layout } from "@/components/layout"
 import { LoginPage } from "@/components/login-page"
 import { Button } from "@/components/ui/button"
 import { sessionQuery } from "@/lib/query"
+import { AppPage } from "@/pages/app"
 import { JournalPage } from "@/pages/journal"
 import { MediaPage } from "@/pages/media"
 import { NewsPage } from "@/pages/news"
@@ -17,6 +18,7 @@ const router = createBrowserRouter([
     children: [
       { index: true, Component: OverviewPage },
       { path: "news", Component: NewsPage },
+      { path: "app", Component: AppPage },
       { path: "media", Component: MediaPage },
       { path: "journal", Component: JournalPage },
       { path: "settings", Component: SettingsPage },

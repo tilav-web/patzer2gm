@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n/strings.dart';
+import '../remote/remote_config.dart';
 
 import '../app_services.dart';
 import '../app_store.dart';
@@ -130,7 +131,10 @@ class _StorageScreenState extends State<StorageScreen> {
                     ),
                   ],
                 ]),
-                if (net.state != StrongNetState.unsupported) ...[
+                // O'chirib qo'yilgan bo'lsa ham, yuklangani joy egallaydi.
+                if (net.isReady ||
+                    (net.state != StrongNetState.unsupported &&
+                        widget.services.config.isOn(Feature.strongEngine))) ...[
                   const SizedBox(height: 12),
                   section(strings.strongEngine, [
                     Text(strings.strongEngineText(net.size)),

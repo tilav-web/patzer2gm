@@ -1,13 +1,12 @@
 import 'dart:async';
-import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
-import 'package:http/http.dart' as http;
 
 import 'app_settings.dart';
+import 'remote/server_api.dart';
 
 /// Admin yozgan post, foydalanuvchi tilida.
 class NewsPost {
@@ -43,25 +42,18 @@ class NewsPost {
 /// Microsoft Store ilovalariga bor, shuning uchun ilova ochiqligida o'zi
 /// so'rab turadi.
 class News {
-  News(this._settings, {this.server = _server, http.Client? client})
-    : _http = client ?? http.Client();
-
-  /// Yig'ishda `--dart-define=SERVER_URL=https://...` bilan beriladi. Usiz
-  /// yangiliklar butunlay o'chiq: hech narsa so'ralmaydi va yuborilmaydi.
-  static const _server = String.fromEnvironment('SERVER_URL');
+  News(this._settings, this._api);
 
   static const _channel = MethodChannel('patzer2gm/news');
-  static const _timeout = Duration(seconds: 20);
   static const _checkEvery = Duration(minutes: 30);
 
   final AppSettings _settings;
-  final String server;
-  final http.Client _http;
+  final ServerApi _api;
   Timer? _timer;
   String? _token;
   String? _language;
 
-  bool get isEnabled => server.isNotEmpty;
+  bool get isEnabled => _api.isEnabled;
 
   /// [onOpen]: foydalanuvchi bildirishnomani bosdi.
   Future<void> start({required VoidCallback onOpen}) async {
@@ -107,17 +99,11 @@ class News {
     if (token == null) return;
     final language = _language = _settings.language.name;
     try {
-      await _http
-          .put(
-            Uri.parse('$server/api/devices'),
-            headers: {'Content-Type': 'application/json'},
-            body: jsonEncode({
-              'token': token,
-              'platform': Platform.operatingSystem,
-              'language': language,
-            }),
-          )
-          .timeout(_timeout);
+      await _api.put('devices', {
+        'token': token,
+        'platform': Platform.operatingSystem,
+        'language': language,
+      });
     } on Exception catch (e) {
       debugPrint("Serverga yozib bo'lmadi: $e");
     }
@@ -125,22 +111,13 @@ class News {
 
   /// Yangilari birinchi. [after] berilsa, faqat undan keyingilari.
   Future<List<NewsPost>> load({int after = 0}) async {
-    final response = await _http
-        .get(
-          Uri.parse('$server/api/posts').replace(
-            queryParameters: {
-              'language': _settings.language.name,
-              'after': '$after',
-            },
-          ),
-        )
-        .timeout(_timeout);
-    if (response.statusCode != 200) {
-      throw HttpException('Yangiliklar: ${response.statusCode}');
-    }
-    final json = jsonDecode(utf8.decode(response.bodyBytes)) as List<dynamic>;
+    final json = await _api.get('posts', {
+      'language': _settings.language.name,
+      'after': '$after',
+    });
     return [
-      for (final post in json) NewsPost.fromJson(post as Map<String, dynamic>),
+      for (final post in json! as List<dynamic>)
+        NewsPost.fromJson(post as Map<String, dynamic>),
     ];
   }
 

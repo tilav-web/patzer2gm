@@ -216,15 +216,20 @@ impl Server {
             .status()
     }
 
-    async fn change_password(&self, cookie: &str, current: &str, new: &str) -> StatusCode {
+    async fn put(&self, path: &str, cookie: &str, body: Value) -> StatusCode {
         self.http
-            .put(format!("{}/api/admin/password", self.url))
+            .put(format!("{}/api/admin/{path}", self.url))
             .header("cookie", cookie)
-            .json(&json!({ "current": current, "new": new }))
+            .json(&body)
             .send()
             .await
             .unwrap()
             .status()
+    }
+
+    async fn change_password(&self, cookie: &str, current: &str, new: &str) -> StatusCode {
+        let body = json!({ "current": current, "new": new });
+        self.put("password", cookie, body).await
     }
 
     async fn get(&self, path: &str, cookie: &str) -> Value {
@@ -403,7 +408,9 @@ async fn kirmagan_odam_hech_narsa_qila_olmaydi(db: PgPool) {
     let soxta = "patzer2gm_admin=soxta";
     assert_eq!(server.publish(soxta, texts, None).await.status(), 401);
     assert_eq!(server.upload(soxta, PNG).await.status(), 401);
-    for path in ["me", "stats", "posts", "media", "audit", "sessions"] {
+    for path in [
+        "me", "stats", "posts", "media", "audit", "sessions", "config",
+    ] {
         let url = format!("{}/api/admin/{path}", server.url);
         assert_eq!(server.http.get(url).send().await.unwrap().status(), 401);
     }
@@ -458,4 +465,55 @@ async fn notogri_malumot_qabul_qilinmaydi(db: PgPool) {
     assert_eq!(response.status(), 400);
     let posts = server.get("/api/admin/posts", &cookie).await;
     assert_eq!(posts, json!([]));
+}
+
+#[sqlx::test]
+async fn ilova_sozlamalari_platforma_boyicha_ozgaradi(db: PgPool) {
+    let server = start(db).await;
+    let cookie = server.cookie().await;
+    let on = json!({ "enabled": true, "min_build": 0, "percent": 100 });
+    let config = server.get("/api/config?platform=android", "").await;
+    assert_eq!(config["features"].as_object().unwrap().len(), 6);
+    assert_eq!(config["features"]["video"], on);
+    assert_eq!(config["release"]["latest"], 0);
+
+    let rule = json!({ "enabled": true, "min_build": 12, "percent": 30 });
+    let video = "features/video/android";
+    assert_eq!(server.put(video, "", rule.clone()).await, 401);
+    assert_eq!(server.put(video, &cookie, rule.clone()).await, 204);
+    let wrong = json!({ "enabled": true, "min_build": 0, "percent": 101 });
+    assert_eq!(server.put(video, &cookie, wrong).await, 400);
+    assert_eq!(
+        server
+            .put("features/yoq/android", &cookie, rule.clone())
+            .await,
+        404
+    );
+    let android = server.get("/api/config?platform=android", "").await;
+    assert_eq!(android["features"]["video"], rule);
+    let ios = server.get("/api/config?platform=ios", "").await;
+    assert_eq!(ios["features"]["video"], on);
+
+    let release = |latest: i32, minimum: i32, url: &str| {
+        json!({
+            "latest": latest, "minimum": minimum, "url": url,
+            "message": { "uz": " Yangi darslar ", "ru": " " },
+        })
+    };
+    let ios = "versions/ios";
+    for wrong in [release(5, 6, "https://a"), release(5, 1, "http://a")] {
+        assert_eq!(server.put(ios, &cookie, wrong).await, 400);
+    }
+    assert_eq!(
+        server.put(ios, &cookie, release(9, 3, "https://a")).await,
+        204
+    );
+    let config = server.get("/api/config?platform=ios", "").await;
+    assert_eq!(
+        config["release"],
+        json!({ "latest": 9, "minimum": 3, "url": "https://a", "message": { "uz": "Yangi darslar" } })
+    );
+    let journal = server.get("/api/admin/audit", &cookie).await;
+    assert_eq!(journal[0]["action"], "version_changed");
+    assert_eq!(journal[1]["details"]["percent"], 30);
 }

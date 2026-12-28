@@ -74,6 +74,13 @@ class AppSettings extends ChangeNotifier {
   bool get strongOfferDeclined => _values['strongOfferDeclined'] == true;
   void declineStrongOffer() => _set('strongOfferDeclined', true);
 
+  /// "Yangi versiya bor" xabari yopilgan versiya.
+  int? get updateDismissed => switch (_values['updateDismissed']) {
+    final int value => value,
+    _ => null,
+  };
+  set updateDismissed(int? value) => _set('updateDismissed', value);
+
   /// Mashqi oxirigacha bajarilgan debyutlar.
   Set<OpeningLesson> get learnedOpenings =>
       _learned('learnedOpenings', OpeningLesson.values);

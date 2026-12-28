@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../app_services.dart';
 import '../l10n/strings.dart';
 import '../theme.dart';
+import '../widgets/update_notice.dart';
 import 'games_screen.dart';
 import 'play_screen.dart';
 import 'settings_screen.dart';
@@ -95,25 +96,32 @@ class _MainScreenState extends State<MainScreen> {
         final wide = box.maxWidth >= wideBreakpoint;
         return Scaffold(
           bottomNavigationBar: wide || _selecting ? null : _buildBar(context),
-          body: Row(
+          body: Column(
             children: [
-              if (wide) _buildRail(context),
               Expanded(
-                key: const ValueKey('tabs'),
-                child: IndexedStack(
-                  index: _tab.index,
-                  sizing: StackFit.expand,
+                child: Row(
                   children: [
-                    for (final tab in MainTab.values)
-                      TickerMode(
-                        enabled: tab == _tab,
-                        child: _visited.contains(tab)
-                            ? _buildTab(tab)
-                            : const SizedBox.shrink(),
+                    if (wide) _buildRail(context),
+                    Expanded(
+                      key: const ValueKey('tabs'),
+                      child: IndexedStack(
+                        index: _tab.index,
+                        sizing: StackFit.expand,
+                        children: [
+                          for (final tab in MainTab.values)
+                            TickerMode(
+                              enabled: tab == _tab,
+                              child: _visited.contains(tab)
+                                  ? _buildTab(tab)
+                                  : const SizedBox.shrink(),
+                            ),
+                        ],
                       ),
+                    ),
                   ],
                 ),
               ),
+              if (!_selecting) UpdateBanner(services: widget.services),
             ],
           ),
         );

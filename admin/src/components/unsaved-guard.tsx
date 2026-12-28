@@ -3,7 +3,8 @@ import { useBlocker } from "react-router"
 
 import { Confirm } from "@/components/confirm"
 
-/** Saqlanmagan narsa bor ekan, sahifadan bexosdan chiqib ketilmasin. */
+/** Saqlanmagan narsa bor ekan, sahifadan bexosdan chiqib ketilmasin.
+ * Sahifada bitta bo'lsin: React Router ikkinchisini e'tiborsiz qoldiradi. */
 export function UnsavedGuard({ when }: { when: boolean }) {
   const blocker = useBlocker(
     ({ currentLocation, nextLocation }) =>

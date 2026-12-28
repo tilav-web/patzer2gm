@@ -64,7 +64,7 @@ git pull --ff-only
 docker compose -f server/compose.yml up -d --build
 ```
 
-Sayt `git pull` ning o'zi bilan yangilanadi. Yig'ish paytida eski server ishlab turadi, almashish payti API va panel 10 soniyadan sal ko'proq javob bermaydi. Migratsiyalar server yonganda o'zi bajariladi.
+Sayt `git pull` ning o'zi bilan yangilanadi. Yig'ish paytida eski server ishlab turadi, almashish payti API va panel bir necha soniya javob bermaydi. Migratsiyalar server yonganda o'zi bajariladi.
 
 **4. Tekshiring.**
 

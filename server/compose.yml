@@ -10,6 +10,9 @@ services:
         CARGO_BUILD_JOBS: 2
     image: patzer2gm-server
     restart: unless-stopped
+    # Server faqat shu signalni kutadi (main.rs). Docker'ning odatdagi SIGTERM'i
+    # bilan u to'xtamaydi va 10 soniyadan keyin majburan o'chiriladi.
+    stop_signal: SIGINT
     env_file: .env
     depends_on:
       db:

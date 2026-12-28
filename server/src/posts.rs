@@ -8,14 +8,13 @@ use axum::{
     http::StatusCode,
 };
 use serde::{Deserialize, Serialize};
-use sqlx::SqlitePool;
+use sqlx::PgPool;
 
 use crate::{
     App,
     auth::{Admin, hex},
     error::{AppError, Result},
     language::Language,
-    now,
 };
 
 const FEED_SIZE: i64 = 30;
@@ -51,6 +50,7 @@ pub struct FeedQuery {
 #[derive(Serialize, sqlx::FromRow)]
 pub struct FeedPost {
     id: i64,
+    /// 1970-yildan beri o'tgan soniyalar, quyida ham shunday.
     created_at: i64,
     title: String,
     text: String,
@@ -64,15 +64,15 @@ pub async fn feed(
     Query(query): Query<FeedQuery>,
 ) -> Result<Json<Vec<FeedPost>>> {
     let mut posts: Vec<FeedPost> = sqlx::query_as(
-        "SELECT p.id, p.created_at, p.image,
+        "SELECT p.id, FLOOR(EXTRACT(EPOCH FROM p.created_at))::BIGINT AS created_at, p.image,
                 COALESCE(own.title, uz.title) AS title,
                 COALESCE(own.text, uz.text) AS text
          FROM posts p
          JOIN post_texts uz ON uz.post_id = p.id AND uz.language = 'uz'
-         LEFT JOIN post_texts own ON own.post_id = p.id AND own.language = ?
-         WHERE p.id > ?
+         LEFT JOIN post_texts own ON own.post_id = p.id AND own.language = $1
+         WHERE p.id > $2
          ORDER BY p.id DESC
-         LIMIT ?",
+         LIMIT $3",
     )
     .bind(query.language)
     .bind(query.after)
@@ -96,8 +96,8 @@ struct PostRow {
     id: i64,
     created_at: i64,
     image: Option<String>,
-    delivered: i64,
-    failed: i64,
+    delivered: i32,
+    failed: i32,
     finished: bool,
 }
 
@@ -108,8 +108,8 @@ pub struct AdminPost {
     /// Panel bilan server bir manzilda, shuning uchun qisqa havola.
     image: Option<String>,
     texts: PostTexts,
-    delivered: i64,
-    failed: i64,
+    delivered: i32,
+    failed: i32,
     finished: bool,
 }
 
@@ -119,12 +119,15 @@ pub async fn list(
     State(app): State<App>,
     Query(query): Query<ListQuery>,
 ) -> Result<Json<Vec<AdminPost>>> {
-    let rows: Vec<PostRow> =
-        sqlx::query_as("SELECT * FROM posts WHERE id < ? ORDER BY id DESC LIMIT ?")
-            .bind(query.before.unwrap_or(i64::MAX))
-            .bind(FEED_SIZE)
-            .fetch_all(&app.db)
-            .await?;
+    let rows: Vec<PostRow> = sqlx::query_as(
+        "SELECT id, FLOOR(EXTRACT(EPOCH FROM created_at))::BIGINT AS created_at, image,
+                delivered, failed, finished
+         FROM posts WHERE id < $1 ORDER BY id DESC LIMIT $2",
+    )
+    .bind(query.before.unwrap_or(i64::MAX))
+    .bind(FEED_SIZE)
+    .fetch_all(&app.db)
+    .await?;
     let mut posts = Vec::with_capacity(rows.len());
     for row in rows {
         posts.push(AdminPost {
@@ -145,9 +148,9 @@ pub struct ListQuery {
     before: Option<i64>,
 }
 
-async fn load_texts(db: &SqlitePool, post_id: i64) -> sqlx::Result<PostTexts> {
+async fn load_texts(db: &PgPool, post_id: i64) -> sqlx::Result<PostTexts> {
     let rows: Vec<(Language, String, String)> =
-        sqlx::query_as("SELECT language, title, text FROM post_texts WHERE post_id = ?")
+        sqlx::query_as("SELECT language, title, text FROM post_texts WHERE post_id = $1")
             .bind(post_id)
             .fetch_all(db)
             .await?;
@@ -193,20 +196,20 @@ pub async fn create(
 
     // Tranzaksiya: yo hammasi yoziladi, yo hech narsa.
     let mut transaction = app.db.begin().await?;
-    let id: i64 =
-        sqlx::query_scalar("INSERT INTO posts (created_at, image) VALUES (?, ?) RETURNING id")
-            .bind(now())
-            .bind(&image_name)
-            .fetch_one(&mut *transaction)
-            .await?;
+    let id: i64 = sqlx::query_scalar("INSERT INTO posts (image) VALUES ($1) RETURNING id")
+        .bind(&image_name)
+        .fetch_one(&mut *transaction)
+        .await?;
     for (language, text) in &texts {
-        sqlx::query("INSERT INTO post_texts (post_id, language, title, text) VALUES (?, ?, ?, ?)")
-            .bind(id)
-            .bind(language)
-            .bind(&text.title)
-            .bind(&text.text)
-            .execute(&mut *transaction)
-            .await?;
+        sqlx::query(
+            "INSERT INTO post_texts (post_id, language, title, text) VALUES ($1, $2, $3, $4)",
+        )
+        .bind(id)
+        .bind(language)
+        .bind(&text.title)
+        .bind(&text.text)
+        .execute(&mut *transaction)
+        .await?;
     }
     transaction.commit().await?;
     tracing::info!("{} yangi post yozdi: {id}", admin.login);
@@ -273,7 +276,7 @@ pub async fn remove(
     Path(id): Path<i64>,
 ) -> Result<StatusCode> {
     let image: Option<String> =
-        sqlx::query_scalar("DELETE FROM posts WHERE id = ? RETURNING image")
+        sqlx::query_scalar("DELETE FROM posts WHERE id = $1 RETURNING image")
             .bind(id)
             .fetch_optional(&app.db)
             .await?
@@ -287,8 +290,8 @@ pub async fn remove(
 
 /// Server yuborish o'rtasida o'chgan bo'lsa, davom ettirilmaydi: kimga yetib
 /// borgani noma'lum, bildirishnoma esa ikki marta kelmasin.
-pub async fn finish_interrupted(db: &SqlitePool) -> sqlx::Result<()> {
-    sqlx::query("UPDATE posts SET finished = 1 WHERE finished = 0")
+pub async fn finish_interrupted(db: &PgPool) -> sqlx::Result<()> {
+    sqlx::query("UPDATE posts SET finished = true WHERE NOT finished")
         .execute(db)
         .await?;
     Ok(())

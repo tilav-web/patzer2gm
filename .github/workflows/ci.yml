@@ -35,6 +35,16 @@ jobs:
 
   server:
     runs-on: ubuntu-latest
+    services:
+      db:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_PASSWORD: sinov
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1" --health-interval 2s --health-retries 30
+    env:
+      DATABASE_URL: postgres://postgres:sinov@127.0.0.1:5432/postgres
     steps:
       - uses: actions/checkout@v7
       - name: Rust
@@ -52,7 +62,7 @@ jobs:
       - name: Docker obrazi
         run: |
           docker build -f server/Dockerfile -t patzer2gm-server .
-          docker run -d --name sinov -p 3000:3000 patzer2gm-server
+          docker run -d --name sinov --network host -e DATABASE_URL patzer2gm-server
           sleep 3
           curl --fail --silent --show-error "localhost:3000/api/posts?language=uz"
           curl --fail --silent --show-error localhost:3000 | grep Patzer2GM

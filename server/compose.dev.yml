@@ -1,0 +1,20 @@
+# Mahalliy ish va testlar uchun baza: docker compose -f server/compose.dev.yml up -d
+# Port 5433: kompyuterda boshqa PostgreSQL bo'lsa, to'qnashmasin.
+name: patzer2gm-dev
+
+services:
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: patzer2gm
+      POSTGRES_PASSWORD: patzer2gm
+    ports: ["127.0.0.1:5433:5432"]
+    volumes:
+      - db:/var/lib/postgresql
+    healthcheck:
+      test: pg_isready -U patzer2gm -h 127.0.0.1
+      interval: 2s
+      retries: 30
+
+volumes:
+  db:

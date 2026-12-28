@@ -6,6 +6,8 @@ use anyhow::Context;
 
 pub struct Config {
     pub listen: String,
+    pub database_url: String,
+    /// Yuklangan rasmlar shu yerda.
     pub data_dir: PathBuf,
     pub admin_dir: PathBuf,
     /// Tashqaridan ko'rinadigan manzil, oxirida `/` yo'q.
@@ -48,6 +50,7 @@ impl Config {
         };
         Ok(Self {
             listen: var("LISTEN").unwrap_or("127.0.0.1:3000".into()),
+            database_url: var("DATABASE_URL").context("DATABASE_URL yo'q")?,
             data_dir: var("DATA_DIR").unwrap_or("data".into()).into(),
             admin_dir: var("ADMIN_DIR").unwrap_or("../admin/dist".into()).into(),
             public_url: var("PUBLIC_URL")

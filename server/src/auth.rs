@@ -18,16 +18,15 @@ use axum_extra::extract::{
 };
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
-use sqlx::SqlitePool;
+use sqlx::PgPool;
 
 use crate::{
     App,
     error::{AppError, Result},
-    now,
 };
 
 const COOKIE: &str = "patzer2gm_admin";
-const SESSION_DAYS: i64 = 30;
+const SESSION_DAYS: i32 = 30;
 const MIN_PASSWORD: usize = 12;
 
 /// Kirgan admin. Funksiya parametrida `Admin` tursa, axum avval pastdagi
@@ -43,13 +42,13 @@ impl FromRequestParts<App> for Admin {
     async fn from_request_parts(parts: &mut Parts, app: &App) -> Result<Self> {
         let cookies = CookieJar::from_headers(&parts.headers);
         let key = cookies.get(COOKIE).ok_or(AppError::Unauthorized)?.value();
-        let login =
-            sqlx::query_scalar("SELECT login FROM sessions WHERE key_hash = ? AND expires_at > ?")
-                .bind(hash_key(key))
-                .bind(now())
-                .fetch_optional(&app.db)
-                .await?
-                .ok_or(AppError::Unauthorized)?;
+        let login = sqlx::query_scalar(
+            "SELECT login FROM sessions WHERE key_hash = $1 AND expires_at > now()",
+        )
+        .bind(hash_key(key))
+        .fetch_optional(&app.db)
+        .await?
+        .ok_or(AppError::Unauthorized)?;
         Ok(Self { login })
     }
 }
@@ -68,7 +67,7 @@ pub async fn login(
 ) -> Result<(CookieJar, Json<Admin>)> {
     let Credentials { login, password } = credentials;
     let saved: Option<String> =
-        sqlx::query_scalar("SELECT password_hash FROM admins WHERE login = ?")
+        sqlx::query_scalar("SELECT password_hash FROM admins WHERE login = $1")
             .bind(&login)
             .fetch_optional(&app.db)
             .await?;
@@ -89,23 +88,25 @@ pub async fn login(
     drop(turn);
 
     let key = random_key();
-    sqlx::query("DELETE FROM sessions WHERE expires_at <= ?")
-        .bind(now())
+    sqlx::query("DELETE FROM sessions WHERE expires_at <= now()")
         .execute(&app.db)
         .await?;
-    sqlx::query("INSERT INTO sessions (key_hash, login, expires_at) VALUES (?, ?, ?)")
-        .bind(hash_key(&key))
-        .bind(&login)
-        .bind(now() + SESSION_DAYS * 24 * 60 * 60)
-        .execute(&app.db)
-        .await?;
+    sqlx::query(
+        "INSERT INTO sessions (key_hash, login, expires_at)
+         VALUES ($1, $2, now() + make_interval(days => $3))",
+    )
+    .bind(hash_key(&key))
+    .bind(&login)
+    .bind(SESSION_DAYS)
+    .execute(&app.db)
+    .await?;
     Ok((cookies.add(session_cookie(key)), Json(Admin { login })))
 }
 
 /// `POST /api/admin/logout`
 pub async fn logout(State(app): State<App>, cookies: CookieJar) -> Result<(CookieJar, StatusCode)> {
     if let Some(cookie) = cookies.get(COOKIE) {
-        sqlx::query("DELETE FROM sessions WHERE key_hash = ?")
+        sqlx::query("DELETE FROM sessions WHERE key_hash = $1")
             .bind(hash_key(cookie.value()))
             .execute(&app.db)
             .await?;
@@ -156,7 +157,7 @@ fn password_matches(password: &str, hash: &str) -> bool {
 
 /// Parol ekranda ko'rinmaydi va buyruqlar tarixida qolmaydi. Terminal bo'lmasa
 /// (`echo ... | server add-admin`), kirishdan bitta qator o'qiladi.
-pub async fn add_admin_from_terminal(db: &SqlitePool, login: &str) -> anyhow::Result<()> {
+pub async fn add_admin_from_terminal(db: &PgPool, login: &str) -> anyhow::Result<()> {
     let password = if std::io::stdin().is_terminal() {
         let password = rpassword::prompt_password("Parol: ")?;
         anyhow::ensure!(
@@ -175,7 +176,7 @@ pub async fn add_admin_from_terminal(db: &SqlitePool, login: &str) -> anyhow::Re
 }
 
 /// Admin bor bo'lsa, paroli almashadi va hamma joydan chiqariladi.
-pub async fn add_admin(db: &SqlitePool, login: &str, password: &str) -> anyhow::Result<()> {
+pub async fn add_admin(db: &PgPool, login: &str, password: &str) -> anyhow::Result<()> {
     anyhow::ensure!(
         password.chars().count() >= MIN_PASSWORD,
         "Parol kamida {MIN_PASSWORD} belgidan iborat bo'lsin"
@@ -186,14 +187,14 @@ pub async fn add_admin(db: &SqlitePool, login: &str, password: &str) -> anyhow::
         .context("Parol xeshlanmadi")?
         .to_string();
     sqlx::query(
-        "INSERT INTO admins (login, password_hash) VALUES (?, ?)
+        "INSERT INTO admins (login, password_hash) VALUES ($1, $2)
          ON CONFLICT (login) DO UPDATE SET password_hash = excluded.password_hash",
     )
     .bind(login)
     .bind(hash)
     .execute(db)
     .await?;
-    sqlx::query("DELETE FROM sessions WHERE login = ?")
+    sqlx::query("DELETE FROM sessions WHERE login = $1")
         .bind(login)
         .execute(db)
         .await?;

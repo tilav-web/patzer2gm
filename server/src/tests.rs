@@ -1,4 +1,7 @@
-//! Butun server xotiradagi baza va soxta Google/Apple bilan sinaladi.
+//! Butun server haqiqiy PostgreSQL va soxta Google/Apple bilan sinaladi.
+//!
+//! `#[sqlx::test]` har testga yangi bo'sh baza yaratib, jadvallarini tuzadi.
+//! Buning uchun `DATABASE_URL` kerak: `compose.dev.yml` ga qarang.
 
 use std::{
     path::PathBuf,
@@ -14,7 +17,7 @@ use axum::{
     routing::post,
 };
 use serde_json::{Value, json};
-use sqlx::sqlite::SqlitePoolOptions;
+use sqlx::PgPool;
 use tokio::{net::TcpListener, sync::Semaphore};
 
 use crate::{
@@ -80,7 +83,7 @@ async fn fake_apns(
     (StatusCode::OK, Json(json!({})))
 }
 
-async fn start() -> Server {
+async fn start(db: PgPool) -> Server {
     let inbox = Inbox::default();
     let push_url = serve(
         Router::new()
@@ -94,13 +97,6 @@ async fn start() -> Server {
     )
     .await;
 
-    // Xotiradagi baza har ulanishda alohida, shuning uchun ulanish bitta.
-    let db = SqlitePoolOptions::new()
-        .max_connections(1)
-        .connect("sqlite::memory:")
-        .await
-        .unwrap();
-    sqlx::migrate!().run(&db).await.unwrap();
     auth::add_admin(&db, "admin", PASSWORD).await.unwrap();
 
     let http = reqwest::Client::new();
@@ -231,9 +227,9 @@ impl Drop for Server {
     }
 }
 
-#[tokio::test]
-async fn post_hammaga_oz_tilida_boradi() {
-    let server = start().await;
+#[sqlx::test]
+async fn post_hammaga_oz_tilida_boradi(db: PgPool) {
+    let server = start(db).await;
     let cookie = server.cookie().await;
     for (token, platform, language) in [
         ("android-token-0001", "android", "ru"),
@@ -276,9 +272,9 @@ async fn post_hammaga_oz_tilida_boradi() {
     );
 }
 
-#[tokio::test]
-async fn ilova_postlarni_oqiydi() {
-    let server = start().await;
+#[sqlx::test]
+async fn ilova_postlarni_oqiydi(db: PgPool) {
+    let server = start(db).await;
     let cookie = server.cookie().await;
     for number in 1..=2 {
         let texts = json!({
@@ -293,6 +289,9 @@ async fn ilova_postlarni_oqiydi() {
     let feed = server.get("/api/posts?language=ru", "").await;
     assert_eq!(feed[0]["title"], "Пост 2");
     assert_eq!(feed[1]["title"], "Пост 1");
+    // Chiqarilgan ilovalar vaqtni unix soniyada kutadi.
+    let age = crate::now() - feed[0]["created_at"].as_i64().unwrap();
+    assert!((0..60).contains(&age), "{age}");
     let feed = server.get("/api/posts?language=en&after=1", "").await;
     assert_eq!(feed.as_array().unwrap().len(), 1);
     assert_eq!(feed[0]["title"], "Post 2");
@@ -321,9 +320,9 @@ async fn ilova_postlarni_oqiydi() {
     assert_eq!(server.http.get(&image).send().await.unwrap().status(), 404);
 }
 
-#[tokio::test]
-async fn kirmagan_odam_hech_narsa_qila_olmaydi() {
-    let server = start().await;
+#[sqlx::test]
+async fn kirmagan_odam_hech_narsa_qila_olmaydi(db: PgPool) {
+    let server = start(db).await;
     assert_eq!(server.login("notogri-parol-123").await.status(), 400);
     let texts = json!({ "uz": { "title": "A", "text": "B" } });
     let soxta = "patzer2gm_admin=soxta";
@@ -347,9 +346,9 @@ async fn kirmagan_odam_hech_narsa_qila_olmaydi() {
     assert_eq!(server.publish(&cookie, texts, None).await.status(), 401);
 }
 
-#[tokio::test]
-async fn notogri_malumot_qabul_qilinmaydi() {
-    let server = start().await;
+#[sqlx::test]
+async fn notogri_malumot_qabul_qilinmaydi(db: PgPool) {
+    let server = start(db).await;
     assert_eq!(server.register("qisqa", "ios", "uz").await, 400);
     assert_eq!(
         server

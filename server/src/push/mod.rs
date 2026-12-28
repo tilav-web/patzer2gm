@@ -133,7 +133,7 @@ pub async fn broadcast(
     while let Some(done) = tasks.join_next().await {
         record(app, post_id, done?).await?;
     }
-    sqlx::query("UPDATE posts SET finished = 1 WHERE id = ?")
+    sqlx::query("UPDATE posts SET finished = true WHERE id = $1")
         .bind(post_id)
         .execute(&app.db)
         .await?;
@@ -143,15 +143,15 @@ pub async fn broadcast(
 async fn record(app: &App, post_id: i64, done: (String, Outcome)) -> sqlx::Result<()> {
     let (token, outcome) = done;
     if outcome == Outcome::Gone {
-        sqlx::query("DELETE FROM devices WHERE token = ?")
+        sqlx::query("DELETE FROM devices WHERE token = $1")
             .bind(token)
             .execute(&app.db)
             .await?;
     }
     let sql = if outcome == Outcome::Delivered {
-        "UPDATE posts SET delivered = delivered + 1 WHERE id = ?"
+        "UPDATE posts SET delivered = delivered + 1 WHERE id = $1"
     } else {
-        "UPDATE posts SET failed = failed + 1 WHERE id = ?"
+        "UPDATE posts SET failed = failed + 1 WHERE id = $1"
     };
     sqlx::query(sql).bind(post_id).execute(&app.db).await?;
     Ok(())

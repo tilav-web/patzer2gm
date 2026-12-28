@@ -21,10 +21,7 @@ use axum::{
     extract::DefaultBodyLimit,
     routing::{delete, get, post, put},
 };
-use sqlx::{
-    SqlitePool,
-    sqlite::{SqliteConnectOptions, SqlitePoolOptions},
-};
+use sqlx::PgPool;
 use tokio::{net::TcpListener, sync::Semaphore};
 use tower_http::{
     services::{ServeDir, ServeFile},
@@ -39,7 +36,7 @@ use crate::{config::Config, push::Push};
 /// nusxalanmaydi, ularga yangi havola olinadi.
 #[derive(Clone)]
 pub struct App {
-    pub db: SqlitePool,
+    pub db: PgPool,
     pub push: Arc<Push>,
     pub images: PathBuf,
     pub public_url: String,
@@ -86,12 +83,10 @@ async fn main() -> anyhow::Result<()> {
     Ok(())
 }
 
-async fn open_database(config: &Config) -> anyhow::Result<SqlitePool> {
-    let options = SqliteConnectOptions::new()
-        .filename(config.data_dir.join("patzer2gm.db"))
-        .create_if_missing(true)
-        .foreign_keys(true);
-    let db = SqlitePoolOptions::new().connect_with(options).await?;
+async fn open_database(config: &Config) -> anyhow::Result<PgPool> {
+    let db = PgPool::connect(&config.database_url)
+        .await
+        .context("Bazaga ulanib bo'lmadi, DATABASE_URL ni tekshiring")?;
     // `migrations/` dagi hali bajarilmagan fayllarni bajaradi.
     sqlx::migrate!().run(&db).await?;
     Ok(db)

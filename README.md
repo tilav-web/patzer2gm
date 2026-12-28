@@ -55,6 +55,7 @@ Foydalanuvchi ro'yxatdan o'tmaydi. Ilova ochilganda tizimdan token oladi va uni 
 ```bash
 cd server
 cp .env.example .env
+docker compose -f compose.dev.yml up -d   # PostgreSQL, Docker kerak
 cargo run -- add-admin admin   # parol so'raydi
 cargo run
 
@@ -63,7 +64,17 @@ cd admin && npm install && npm run dev   # http://localhost:5173
 cd app && flutter run --dart-define=SERVER_URL=http://127.0.0.1:3000
 ```
 
-Kodni o'qish tartibi: `main.rs` (manzillar), `config.rs`, `devices.rs`, `posts.rs`, `push/`. `SERVER_URL` berilmasa, ilovada yangiliklar butunlay o'chiq. GitHub'da u va `FIREBASE_*` qiymatlari Settings → Variables'da turadi, serverda esa `docker compose -f server/compose.yml up -d --build` ishlatiladi.
+Kodni o'qish tartibi: `main.rs` (manzillar), `config.rs`, `devices.rs`, `posts.rs`, `push/`. `SERVER_URL` berilmasa, ilovada yangiliklar butunlay o'chiq. GitHub'da u va `FIREBASE_*` qiymatlari Settings → Variables'da turadi, serverda esa `docker compose -f server/compose.yml up -d --build` ishlatiladi (`.env` da `POSTGRES_PASSWORD` kerak).
+
+Baza va rasmlar har kuni `/opt/patzer2gm-backups` ga nusxalanadi, o'rnatilishi `server/deploy/patzer2gm-backup.timer` da. Tiklash (hozirgi ma'lumot nusxadagisi bilan almashadi):
+
+```bash
+cd /opt/patzer2gm/server
+docker compose stop server
+docker compose exec -T db pg_restore -U patzer2gm -d patzer2gm --clean --if-exists --single-transaction < KUN.dump
+docker compose start server
+docker compose exec -T server tar -C /data -xf - < KUN.images.tar
+```
 
 ## Sayt va Windows o'rnatuvchisi
 
@@ -74,7 +85,7 @@ O'rnatuvchi (`app/windows/installer/`) GitHub'da yig'iladi: Actions → Windows 
 ## Testlar
 
 ```bash
-cd server && cargo test
+cd server && cargo test   # compose.dev.yml dagi baza yoqilgan bo'lsin
 cd packages/analysis_core && dart test
 cd app && flutter test
 ```

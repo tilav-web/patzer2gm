@@ -8,12 +8,11 @@ use crate::{
     auth::Admin,
     error::{AppError, Result},
     language::Language,
-    now,
 };
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, sqlx::Type)]
 #[serde(rename_all = "lowercase")]
-#[sqlx(rename_all = "lowercase")]
+#[sqlx(type_name = "text", rename_all = "lowercase")]
 pub enum Platform {
     Ios,
     Android,
@@ -43,7 +42,7 @@ pub async fn register(State(app): State<App>, Json(device): Json<Device>) -> Res
     }
     // Token bor bo'lsa yangilanadi, yo'q bo'lsa qo'shiladi.
     sqlx::query(
-        "INSERT INTO devices (token, platform, language, updated_at) VALUES (?, ?, ?, ?)
+        "INSERT INTO devices (token, platform, language, updated_at) VALUES ($1, $2, $3, now())
          ON CONFLICT (token) DO UPDATE SET
            platform = excluded.platform,
            language = excluded.language,
@@ -52,7 +51,6 @@ pub async fn register(State(app): State<App>, Json(device): Json<Device>) -> Res
     .bind(device.token)
     .bind(device.platform)
     .bind(device.language)
-    .bind(now())
     .execute(&app.db)
     .await?;
     Ok(StatusCode::NO_CONTENT)

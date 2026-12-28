@@ -11,9 +11,13 @@ services:
     image: patzer2gm-server
     restart: unless-stopped
     env_file: .env
+    depends_on:
+      db:
+        condition: service_healthy
     # .env dagi mahalliy yo'llar konteynerda boshqacha.
     environment:
       LISTEN: 0.0.0.0:3000
+      DATABASE_URL: postgres://patzer2gm:${POSTGRES_PASSWORD:?.env da yoq}@db:5432/patzer2gm
       DATA_DIR: /data
       ADMIN_DIR: /admin
     # Tashqariga faqat nginx orqali chiqadi.
@@ -22,11 +26,29 @@ services:
       - data:/data
       - ./secrets:/secrets:ro
     mem_limit: 256m
-    logging:
+    logging: &logging
       driver: json-file
       options:
         max-size: 10m
         max-file: "3"
 
+  # Porti ochilmaydi: bazaga faqat yuqoridagi server ulanadi.
+  db:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: patzer2gm
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?.env da yoq}
+    volumes:
+      - db:/var/lib/postgresql
+    healthcheck:
+      # -h: birinchi ishga tushishda baza avval faqat ichki soketda ochiladi.
+      test: pg_isready -U patzer2gm -h 127.0.0.1
+      interval: 5s
+      retries: 12
+    mem_limit: 512m
+    logging: *logging
+
 volumes:
   data:
+  db:

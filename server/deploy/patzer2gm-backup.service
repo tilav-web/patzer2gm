@@ -1,0 +1,6 @@
+[Unit]
+Description=Patzer2GM zaxira nusxasi
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /opt/patzer2gm/server/deploy/backup.py

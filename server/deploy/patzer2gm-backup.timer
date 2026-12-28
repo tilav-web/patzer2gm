@@ -1,0 +1,11 @@
+# O'rnatish:
+#   cp server/deploy/patzer2gm-backup.* /etc/systemd/system/
+#   systemctl daemon-reload && systemctl enable --now patzer2gm-backup.timer
+
+[Timer]
+OnCalendar=*-*-* 03:20
+# Shu paytda server o'chiq bo'lgan bo'lsa, yonganda ishlaydi.
+Persistent=true
+
+[Install]
+WantedBy=timers.target

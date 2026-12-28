@@ -7,6 +7,9 @@ import 'package:http/http.dart' as http;
 /// hisoblanadi.
 const appBuild = int.fromEnvironment('BUILD');
 
+/// Microsoft Store uchun yig'ilgan. Bunday ilovani do'konning o'zi yangilaydi.
+const isStoreBuild = bool.fromEnvironment('STORE');
+
 /// Server so'rovni noto'g'ri deb topdi: qayta yuborish befoyda.
 class ServerRefused extends HttpException {
   const ServerRefused(super.message);

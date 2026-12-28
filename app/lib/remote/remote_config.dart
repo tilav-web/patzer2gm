@@ -55,6 +55,7 @@ class RemoteConfig extends ChangeNotifier {
     this._api, {
     String? platform,
     int build = appBuild,
+    this._fromStore = isStoreBuild,
   }) : _platform = platform ?? Platform.operatingSystem,
        _current = build;
 
@@ -66,6 +67,10 @@ class RemoteConfig extends ChangeNotifier {
   final ServerApi _api;
   final String _platform;
   final int _current;
+
+  /// Serverdagi Windows havolasi saytdagi o'rnatuvchiga olib boradi: do'kondan
+  /// o'rnatgan odamda ilova ikkita bo'lib qolardi.
+  final bool _fromStore;
 
   Map<Feature, _Rule> _rules = const {};
   AppUpdate? _update;
@@ -174,7 +179,7 @@ class RemoteConfig extends ChangeNotifier {
   };
 
   AppUpdate? _readUpdate(Map<String, dynamic>? json) {
-    if (json == null || _current == 0) return null;
+    if (json == null || _current == 0 || _fromStore) return null;
     final latest = json['latest'] as int, minimum = json['minimum'] as int;
     if (_current >= latest) return null;
     final messages = json['message'] as Map<String, dynamic>;

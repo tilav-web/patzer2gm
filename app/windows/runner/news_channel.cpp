@@ -1,5 +1,6 @@
 #include "news_channel.h"
 
+#include <appmodel.h>
 #include <flutter/standard_method_codec.h>
 #include <winrt/Windows.Data.Xml.Dom.h>
 #include <winrt/Windows.Foundation.h>
@@ -18,6 +19,13 @@ namespace {
 constexpr const wchar_t kAppId[] = L"Patzer2GM";
 constexpr const wchar_t kAppKey[] =
     L"Software\\Classes\\AppUserModelId\\Patzer2GM";
+
+// Microsoft Store'dan o'rnatilganmi: unda nom va belgi paketning o'zida bor.
+bool IsPackaged() {
+  UINT32 length = 0;
+  return GetCurrentPackageFullName(&length, nullptr) !=
+         APPMODEL_ERROR_NO_PACKAGE;
+}
 
 // Do'kondan o'rnatilmagan dastur bildirishnomada shu nom bilan chiqadi.
 void RegisterName() {
@@ -42,7 +50,12 @@ void Show(const EncodableMap& values, HWND window) {
   toast.Activated([window](const auto&, const auto&) {
     PostMessageW(window, NewsChannel::kOpenMessage, 0, 0);
   });
-  ToastNotificationManager::CreateToastNotifier(kAppId).Show(toast);
+  if (IsPackaged()) {
+    ToastNotificationManager::CreateToastNotifier().Show(toast);
+  } else {
+    RegisterName();
+    ToastNotificationManager::CreateToastNotifier(kAppId).Show(toast);
+  }
 }
 
 }  // namespace
@@ -59,7 +72,6 @@ NewsChannel::NewsChannel(flutter::BinaryMessenger* messenger, HWND window)
       return;
     }
     try {
-      RegisterName();
       Show(*values, window);
       result->Success();
     } catch (const winrt::hresult_error& error) {

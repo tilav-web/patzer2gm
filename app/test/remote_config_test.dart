@@ -159,6 +159,29 @@ void main() {
     }
   });
 
+  test(
+    "Microsoft Store'dagi ilova saytdagi o'rnatuvchini taklif qilmaydi",
+    () async {
+      server.answer(
+        _config(
+          latest: 12,
+          minimum: 9,
+          features: {'video': _rule(enabled: false)},
+        ),
+      );
+      final config = RemoteConfig(
+        storage,
+        server.api,
+        platform: 'windows',
+        build: 8,
+        fromStore: true,
+      );
+      await config.refresh();
+      expect(config.update, isNull);
+      expect(config.isOn(Feature.video), isFalse);
+    },
+  );
+
   group('ekranda', () {
     late AppSettings settings;
 

@@ -88,6 +88,8 @@ Saytni ko'rish: `python -m http.server 8080 -d site`. O'zbekcha matnlar `index.h
 
 O'rnatuvchi (`app/windows/installer/`) GitHub'da yig'iladi: Actions → Windows → Run workflow. Natija Releases'da qoralama bo'lib chiqadi.
 
+Microsoft Store paketi (`.msix`) alohida yig'iladi: Actions → Microsoft Store → Run workflow. Natija shu yig'ishning Artifacts bo'limida, uni Partner Center'ga yuklash kerak. Paketni Microsoft'ning o'zi imzolaydi. `MS_IDENTITY_NAME`, `MS_PUBLISHER` va `MS_PUBLISHER_NAME` (Partner Center → Product identity) GitHub'da Settings → Variables'ga yoziladi, ularsiz faqat sinov paketi chiqadi.
+
 ## Testlar
 
 ```bash

@@ -1543,7 +1543,7 @@ class EnStrings implements Strings {
   String get consentTitle => "Help improve the app?";
   @override
   String get consentText =>
-      "If you agree, the app will report which sections are opened, whether analyses and lessons are finished, and errors that happen. This tells us what to fix.";
+      "If you agree, the app will report which sections are opened, whether analyses and lessons are finished, which news posts are seen, and errors that happen. This tells us what to fix and how many people the news reaches.";
   @override
   String get consentNever =>
       "Your username, your games and who you are are never sent.";

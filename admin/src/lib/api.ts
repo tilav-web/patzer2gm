@@ -30,6 +30,9 @@ export type Post = {
   delivered: number
   failed: number
   finished: boolean
+  /** Statistikaga rozi bo'lganlardan nechtasi ko'rgan va bildirishnomani bosgan. */
+  seen: number
+  opened: number
 }
 
 /** Kutubxonadagi rasm. */

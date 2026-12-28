@@ -20,10 +20,11 @@ Patzer2GM is published by TILAV MCHJ (TILAV LLC). This policy explains what the 
 
 - that the app was opened, and which sections were opened;
 - that an analysis was started, finished or stopped, that an exercise was solved, and which lessons were started, finished or left, and at which step;
+- which news posts were shown on the screen and which news notifications were tapped;
 - errors: the type and text of the error, where in the code it happened, and whether the app closed unexpectedly. Usernames added to the app, links and personal folder names are removed from the text before sending;
 - the platform, operating system version, app version and app language.
 
-We use this only to find out what to fix and improve. It is deleted after 90 days. Only daily totals without identifiers are kept longer. To withdraw your consent, turn off the statistics switch in the app settings: everything already sent is then deleted from our server. If you are offline, it is deleted the next time the app opens with a connection. If you delete the app without turning the switch off, the data is deleted after 90 days.
+We use this only to find out what to fix and improve, and how many people our news reaches. We may tell others, for example a partner a post is about, the total number of people who saw it, without any identifiers. It is deleted after 90 days. Only daily totals without identifiers are kept longer. To withdraw your consent, turn off the statistics switch in the app settings: everything already sent is then deleted from our server. If you are offline, it is deleted the next time the app opens with a connection. If you delete the app without turning the switch off, the data is deleted after 90 days.
 
 **Feedback you write.** If you send us a message from the settings, we receive its text, the contact you choose to leave, the platform, operating system version, app version and app language. We use it to answer you and to fix problems, and delete it after one year at the latest. To have it deleted sooner, write to us at the address below.
 

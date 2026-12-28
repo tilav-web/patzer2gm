@@ -31,6 +31,8 @@ class MainActivity : FlutterActivity() {
     override fun onDestroy() {
         background?.close()
         background = null
+        news?.close()
+        news = null
         super.onDestroy()
     }
 

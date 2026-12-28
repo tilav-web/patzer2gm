@@ -22,7 +22,11 @@ enum TelemetryEvent {
   lessonStarted('lesson_started'),
   lessonFinished('lesson_finished'),
   lessonLeft('lesson_left'),
-  unexpectedExit('unexpected_exit');
+  unexpectedExit('unexpected_exit'),
+
+  /// Yangilik ekranda ko'rindi va bildirishnomasi bosildi.
+  newsSeen('news_seen'),
+  newsOpened('news_opened');
 
   const TelemetryEvent(this.key);
 
@@ -47,6 +51,10 @@ class Telemetry extends ChangeNotifier {
        _platform = platform ?? Platform.operatingSystem;
 
   static const _name = 'telemetry';
+
+  /// Statistikaga yangi narsa qo'shilsa oshiriladi: oldingi rozilik uni
+  /// qamramaydi, shuning uchun qaytadan so'raladi (PRIVACY.md).
+  static const _consent = 2;
 
   /// Ilova ochiq turganda bor fayl. Keyingi safar ham turgan bo'lsa, ilova
   /// yopilmagan, o'chib qolgan: dvijokning yiqilishi Dart'da ko'rinmaydi.
@@ -100,7 +108,9 @@ class Telemetry extends ChangeNotifier {
       if (text == null) return;
       final json = jsonDecode(text) as Map<String, dynamic>;
       _install = json['install'] as String?;
-      _allowed = json['allowed'] as bool;
+      final allowed = json['allowed'] as bool;
+      // Rad etgan odam qayta bezovta qilinmaydi.
+      _allowed = allowed && json['consent'] != _consent ? null : allowed;
     } on FileSystemException catch (e) {
       debugPrint("Statistika tanlovi o'qilmadi: $e");
     } on FormatException catch (e) {
@@ -199,7 +209,11 @@ class Telemetry extends ChangeNotifier {
     try {
       await _storage.write(
         _name,
-        jsonEncode({'allowed': _allowed, 'install': _install}),
+        jsonEncode({
+          'allowed': _allowed,
+          'consent': _consent,
+          'install': _install,
+        }),
       );
     } on FileSystemException catch (e) {
       debugPrint('Statistika tanlovi saqlanmadi: $e');

@@ -45,6 +45,10 @@ jobs:
           if (-not (Test-Path $iscc)) { choco install innosetup --no-progress -y }
           & $iscc "/DVersion=$env:VERSION" "/DRuntime=$($runtime.FullName)" app\windows\installer\patzer2gm.iss
           if ($LASTEXITCODE) { throw "ISCC: $LASTEXITCODE" }
+      # Sinovda ochilgan ilova haqiqiy serverga qurilma bo'lib yozilmasin.
+      - name: Serverga yo'lni yopish
+        if: vars.SERVER_URL != ''
+        run: Add-Content "$env:SystemRoot\System32\drivers\etc\hosts" "`n127.0.0.1 $(([uri]'${{ vars.SERVER_URL }}').Host)"
       - name: O'rnatib, ochib, o'chirib ko'rish
         run: |
           $setup = Resolve-Path app\build\installer\Patzer2GM-Setup.exe

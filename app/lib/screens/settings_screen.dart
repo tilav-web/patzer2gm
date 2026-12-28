@@ -29,7 +29,7 @@ class SettingsScreen extends StatelessWidget {
       appBar: AppBar(title: Text(strings.settings)),
       body: SafeArea(
         child: ListenableBuilder(
-          listenable: Listenable.merge([settings, telemetry]),
+          listenable: Listenable.merge([settings, telemetry, services.news]),
           builder: (context, _) => SingleChildScrollView(
             padding: const EdgeInsets.all(16),
             child: Center(
@@ -81,7 +81,15 @@ class SettingsScreen extends StatelessWidget {
                           leading: const Icon(Icons.campaign_outlined),
                           title: Text(strings.news),
                           subtitle: Text(strings.newsHint),
-                          trailing: const Icon(Icons.chevron_right),
+                          trailing: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            spacing: 8,
+                            children: [
+                              if (services.news.unread > 0)
+                                Badge.count(count: services.news.unread),
+                              const Icon(Icons.chevron_right),
+                            ],
+                          ),
                           onTap: () => Navigator.of(context).push(
                             MaterialPageRoute<void>(
                               builder: (_) => NewsScreen(news: services.news),

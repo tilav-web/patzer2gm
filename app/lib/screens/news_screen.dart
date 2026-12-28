@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:math';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n/strings.dart';
@@ -28,6 +31,7 @@ class _NewsScreenState extends State<NewsScreen> {
     try {
       final posts = await widget.news.load();
       if (!mounted) return;
+      widget.news.markRead(posts);
       setState(() {
         _posts = posts;
         _failed = false;
@@ -87,12 +91,69 @@ class _NewsScreenState extends State<NewsScreen> {
         itemBuilder: (_, index) => Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 640),
-            child: _PostCard(post: posts[index]),
+            child: _Watched(
+              key: ValueKey(posts[index].id),
+              onSeen: () => widget.news.seen(posts[index]),
+              child: _PostCard(post: posts[index]),
+            ),
           ),
         ),
       ),
     );
   }
+}
+
+/// Ichidagisi haqiqatan ko'rilganini biladi: kamida yarmi (uzun bo'lsa,
+/// ekranning yarmicha qismi) bir soniyadan ko'p ekranda turishi kerak.
+class _Watched extends StatefulWidget {
+  const _Watched({super.key, required this.onSeen, required this.child});
+
+  final VoidCallback onSeen;
+  final Widget child;
+
+  @override
+  State<_Watched> createState() => _WatchedState();
+}
+
+class _WatchedState extends State<_Watched> {
+  late final Timer _timer;
+  bool _wasVisible = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      final visible = _isVisible;
+      if (visible && _wasVisible) {
+        timer.cancel();
+        widget.onSeen();
+      }
+      _wasVisible = visible;
+    });
+  }
+
+  bool get _isVisible {
+    // Ilova fonda yoki ustida boshqa sahifa turibdi.
+    if (!WidgetsBinding.instance.framesEnabled) return false;
+    if (ModalRoute.of(context)?.isCurrent == false) return false;
+    final card = context.findRenderObject();
+    final list = Scrollable.of(context).context.findRenderObject();
+    if (card is! RenderBox || list is! RenderBox) return false;
+    if (!card.hasSize || !list.hasSize) return false;
+    final top = card.localToGlobal(Offset.zero, ancestor: list).dy;
+    final bottom = top + card.size.height;
+    final shown = min(bottom, list.size.height) - max(top, 0);
+    return shown >= min(card.size.height, list.size.height) / 2;
+  }
+
+  @override
+  void dispose() {
+    _timer.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }
 
 class _PostCard extends StatelessWidget {

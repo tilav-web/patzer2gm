@@ -96,6 +96,8 @@ struct PostRow {
     delivered: i32,
     failed: i32,
     finished: bool,
+    seen: i64,
+    opened: i64,
 }
 
 #[derive(Serialize)]
@@ -108,6 +110,10 @@ pub struct AdminPost {
     delivered: i32,
     failed: i32,
     finished: bool,
+    /// Statistikaga rozi bo'lganlardan nechtasi ko'rgan va bildirishnomani
+    /// bosgan. Voqealar 90 kun saqlanadi, undan keyin nol.
+    seen: i64,
+    opened: i64,
 }
 
 /// `GET /api/admin/posts?before=40`: bittada 30 ta, yangilari birinchi.
@@ -117,8 +123,16 @@ pub async fn list(
 ) -> Result<Json<Vec<AdminPost>>> {
     let rows: Vec<PostRow> = sqlx::query_as(
         "SELECT id, FLOOR(EXTRACT(EPOCH FROM created_at))::BIGINT AS created_at, image,
-                delivered, failed, finished
-         FROM posts WHERE id < $1 ORDER BY id DESC LIMIT $2",
+                delivered, failed, finished,
+                COALESCE(seen, 0) AS seen, COALESCE(opened, 0) AS opened
+         FROM posts
+         LEFT JOIN (
+             SELECT detail,
+                    COUNT(DISTINCT install_id) FILTER (WHERE name = 'news_seen') AS seen,
+                    COUNT(DISTINCT install_id) FILTER (WHERE name = 'news_opened') AS opened
+             FROM events WHERE name IN ('news_seen', 'news_opened') GROUP BY detail
+         ) views ON views.detail = posts.id::TEXT
+         WHERE id < $1 ORDER BY id DESC LIMIT $2",
     )
     .bind(query.before.unwrap_or(i64::MAX))
     .bind(FEED_SIZE)
@@ -134,6 +148,8 @@ pub async fn list(
             delivered: row.delivered,
             failed: row.failed,
             finished: row.finished,
+            seen: row.seen,
+            opened: row.opened,
         });
     }
     Ok(Json(posts))

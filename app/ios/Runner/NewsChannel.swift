@@ -9,7 +9,7 @@ final class NewsChannel: NSObject, UNUserNotificationCenterDelegate {
   private var channel: FlutterMethodChannel?
   private var waiting: FlutterResult?
   /// Ilovani bildirishnoma ochdi, Dart esa hali tayyor emas edi.
-  private var isLaunchedByNews = false
+  private var launchPost: String?
   private var isReady = false
 
   func attach(_ messenger: FlutterBinaryMessenger) {
@@ -19,7 +19,7 @@ final class NewsChannel: NSObject, UNUserNotificationCenterDelegate {
       switch call.method {
       case "launch":
         self.isReady = true
-        result(self.isLaunchedByNews)
+        result(self.launchPost)
       case "register":
         self.register(result)
       default:
@@ -49,25 +49,27 @@ final class NewsChannel: NSObject, UNUserNotificationCenterDelegate {
     _ center: UNUserNotificationCenter, willPresent notification: UNNotification,
     withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
   ) {
-    completionHandler(Self.isNews(notification) ? [.banner, .list, .sound] : [])
+    guard Self.post(of: notification) != nil else { return completionHandler([]) }
+    channel?.invokeMethod("arrived", arguments: nil)
+    completionHandler([.banner, .list, .sound])
   }
 
   func userNotificationCenter(
     _ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
     withCompletionHandler completionHandler: @escaping () -> Void
   ) {
-    if Self.isNews(response.notification) {
+    if let post = Self.post(of: response.notification) {
       if isReady {
-        channel?.invokeMethod("open", arguments: nil)
+        channel?.invokeMethod("open", arguments: post)
       } else {
-        isLaunchedByNews = true
+        launchPost = post
       }
     }
     completionHandler()
   }
 
   /// Server xabarga post raqamini qo'shadi.
-  private static func isNews(_ notification: UNNotification) -> Bool {
-    notification.request.content.userInfo["post"] != nil
+  private static func post(of notification: UNNotification) -> String? {
+    notification.request.content.userInfo["post"] as? String
   }
 }

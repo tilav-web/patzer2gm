@@ -28,6 +28,11 @@ export function NewsPage() {
           <Composer stats={stats.data} />
         </div>
         <section aria-label="Postlar" className="grid gap-4">
+          <p className="text-sm text-muted-foreground">
+            Ko'rganlar va bosganlar faqat statistikaga rozi bo'lganlardan
+            sanaladi, haqiqiy son bundan ko'p. Post chiqqanidan 90 kun o'tgach
+            bu sonlar ko'rsatilmaydi.
+          </p>
           <Loaded query={posts}>
             {(posts) =>
               posts.length === 0 ? (

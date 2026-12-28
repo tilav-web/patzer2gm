@@ -106,6 +106,26 @@ void main() {
     expect((await open(tester)).shouldAsk, isFalse);
   });
 
+  testWidgets("eski rozilik yangi statistikani qamramaydi", (tester) async {
+    final id = 'a' * 32;
+    await storage.write('telemetry', '{"allowed":true,"install":"$id"}');
+    final telemetry = await open(tester);
+    expect(telemetry.shouldAsk, isTrue);
+    expect(telemetry.isAllowed, isFalse);
+    await wait(tester);
+    expect(server.requests, isEmpty);
+    await telemetry.choose(allowed: true);
+    expect((await open(tester)).isAllowed, isTrue);
+
+    // Endi rad etsa, eskidan yuborilgani ham o'chadi.
+    await storage.write('telemetry', '{"allowed":true,"install":"$id"}');
+    server.requests.clear();
+    await (await open(tester)).choose(allowed: false);
+    expect(server.paths, ['DELETE /api/installs/$id']);
+    await storage.write('telemetry', '{"allowed":false,"install":null}');
+    expect((await open(tester)).shouldAsk, isFalse);
+  });
+
   testWidgets('server berilmagan yig\'ishda hammasi o\'chiq', (tester) async {
     final telemetry = await open(tester, api: ServerApi());
     expect(telemetry.isEnabled, isFalse);

@@ -111,6 +111,11 @@ ThemeData buildTheme(
       ),
       systemOverlayStyle: SystemUiOverlayStyle.light,
     ),
+    // Oltin rang ustida ham, qorong'i mavzuda ham aniq ko'rinsin.
+    badgeTheme: const BadgeThemeData(
+      backgroundColor: Color(0xFFB3261E),
+      textColor: Colors.white,
+    ),
     cardTheme: CardThemeData(
       margin: EdgeInsets.zero,
       elevation: 0,

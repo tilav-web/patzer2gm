@@ -579,6 +579,18 @@ async fn statistika_yigiladi_va_ochiriladi(db: PgPool) {
     let late = json!([{ "name": "open", "ago": i32::MAX }]);
     assert_eq!(send(install('b', "ios", 3), late).await, 204);
 
+    // Yangilikni ikki kishi ko'rdi, biri ikki marta. Bildirishnomani biri bosdi.
+    let texts = json!({ "uz": { "title": "Yangilik", "text": "Salom" } });
+    assert_eq!(server.publish(&cookie, texts, None).await.status(), 201);
+    let seen = json!({ "name": "news_seen", "detail": "1", "ago": 0 });
+    let opened = json!({ "name": "news_opened", "detail": "1", "ago": 0 });
+    let events = json!([opened, seen, seen]);
+    assert_eq!(send(phone.clone(), events).await, 204);
+    let old = json!([{ "name": "news_seen", "detail": "1", "ago": i32::MAX }]);
+    assert_eq!(send(install('b', "ios", 3), old).await, 204);
+    let post = &server.get("/api/admin/posts", &cookie).await[0];
+    assert_eq!((&post["seen"], &post["opened"]), (&json!(2), &json!(1)));
+
     // Ro'yxatda yo'q narsa saqlanmaydi.
     let wrong = json!([{ "name": "username", "detail": "magnus", "ago": 0 }]);
     assert_eq!(send(phone.clone(), wrong).await, 422);

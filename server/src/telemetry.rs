@@ -86,6 +86,10 @@ pub enum EventName {
     LessonLeft,
     /// Oldingi safar ilova ochiq turib o'chib qolgan.
     UnexpectedExit,
+    /// Yangilik ekranda ko'rindi. `detail`: post raqami, quyida ham.
+    NewsSeen,
+    /// Bildirishnomasi bosildi.
+    NewsOpened,
 }
 
 #[derive(Deserialize)]

@@ -2,11 +2,12 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:math';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 
 import 'app_settings.dart';
 import 'remote/server_api.dart';
+import 'remote/telemetry.dart';
 
 /// Admin yozgan post, foydalanuvchi tilida.
 class NewsPost {
@@ -41,17 +42,30 @@ class NewsPost {
 /// Apple yetkazadi, ilova yopiq bo'lsa ham. Windows'da bunday xizmat faqat
 /// Microsoft Store ilovalariga bor, shuning uchun ilova ochiqligida o'zi
 /// so'rab turadi.
-class News {
-  News(this._settings, this._api);
+class News extends ChangeNotifier {
+  News(this._settings, this._api, this._telemetry);
 
   static const _channel = MethodChannel('patzer2gm/news');
   static const _checkEvery = Duration(minutes: 30);
 
   final AppSettings _settings;
   final ServerApi _api;
+  final Telemetry _telemetry;
   Timer? _timer;
+  AppLifecycleListener? _lifecycle;
   String? _token;
   String? _language;
+
+  /// Windows'da oxirgi ko'rsatilgan bildirishnomaning posti.
+  int? _shown;
+
+  /// Shu safar ko'rilgani yozilgan postlar.
+  final _seen = <int>{};
+
+  int _unread = 0;
+
+  /// O'qilmagan yangiliklar soni.
+  int get unread => _unread;
 
   bool get isEnabled => _api.isEnabled;
 
@@ -59,18 +73,33 @@ class News {
   Future<void> start({required VoidCallback onOpen}) async {
     if (!isEnabled) return;
     _channel.setMethodCallHandler((call) async {
-      if (call.method == 'open') onOpen();
+      switch (call.method) {
+        case 'open':
+          _opened(call.arguments as String? ?? _shown?.toString());
+          onOpen();
+        // Ilova ochiq turganda bildirishnoma keldi.
+        case 'arrived':
+          await refreshUnread();
+      }
     });
     _settings.addListener(_onSettings);
+    _lifecycle = AppLifecycleListener(onShow: refreshUnread);
+    unawaited(refreshUnread());
     if (Platform.isWindows) {
       _token = _settings.newsDevice ??= _randomToken();
-      _timer = Timer.periodic(_checkEvery, (_) => checkNew());
+      _timer = Timer.periodic(_checkEvery, (_) {
+        checkNew();
+        refreshUnread();
+      });
       await Future.wait([_register(), checkNew()]);
       return;
     }
     try {
       // Ilovani bildirishnomaning o'zi ochgan bo'lishi mumkin.
-      if (await _channel.invokeMethod<bool>('launch') ?? false) onOpen();
+      if (await _channel.invokeMethod<String>('launch') case final post?) {
+        _opened(post);
+        onOpen();
+      }
       // Birinchi marta tizim ruxsat so'raydi.
       _token = await _channel.invokeMethod<String>('register', {
         'channel': _settings.language.strings.news,
@@ -83,9 +112,55 @@ class News {
     await _register();
   }
 
+  @override
   void dispose() {
     _timer?.cancel();
+    _lifecycle?.dispose();
     _settings.removeListener(_onSettings);
+    super.dispose();
+  }
+
+  // ---------- Kim ko'rgani ----------
+
+  void _opened(String? post) {
+    if (post != null) _telemetry.add(TelemetryEvent.newsOpened, detail: post);
+  }
+
+  /// Post ekranda ko'rindi. Server har odamni bir marta sanaydi.
+  void seen(NewsPost post) {
+    if (_seen.add(post.id)) {
+      _telemetry.add(TelemetryEvent.newsSeen, detail: '${post.id}');
+    }
+  }
+
+  // ---------- O'qilmaganlar ----------
+
+  /// Internet bo'lmasa, eski son qoladi.
+  Future<void> refreshUnread() async {
+    try {
+      final posts = await load(after: _settings.newsRead ?? 0);
+      // Ilova endi o'rnatilgan: eski postlar yangilik emas. Javob kelguncha
+      // sahifa ochilib, hammasi o'qilgan bo'lishi ham mumkin.
+      final read = _settings.newsRead ??= posts.firstOrNull?.id ?? 0;
+      _setUnread(posts.where((post) => post.id > read).length);
+    } on Exception catch (e) {
+      debugPrint("O'qilmaganlar sanalmadi: $e");
+    }
+  }
+
+  /// Yangiliklar sahifasi ochildi. [posts]: yangisi birinchi.
+  void markRead(List<NewsPost> posts) {
+    _settings.newsRead = max(
+      _settings.newsRead ?? 0,
+      posts.firstOrNull?.id ?? 0,
+    );
+    _setUnread(0);
+  }
+
+  void _setUnread(int value) {
+    if (_unread == value) return;
+    _unread = value;
+    notifyListeners();
   }
 
   /// Til almashsa, bildirishnomalar ham o'sha tilda kelsin.
@@ -134,6 +209,7 @@ class News {
       }
       _settings.newsSeen = posts.first.id;
       if (seen == null) return;
+      _shown = posts.first.id;
       // Bir nechta bo'lsa ham faqat oxirgisi, qolgani sahifada.
       await _channel.invokeMethod<void>('show', {
         'title': posts.first.title,

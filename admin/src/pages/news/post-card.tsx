@@ -1,4 +1,11 @@
-import { CheckCheck, LoaderCircle, Trash2, TriangleAlert } from "lucide-react"
+import {
+  CheckCheck,
+  Eye,
+  LoaderCircle,
+  MousePointerClick,
+  Trash2,
+  TriangleAlert,
+} from "lucide-react"
 import { useState } from "react"
 
 import { Confirm } from "@/components/confirm"
@@ -12,6 +19,10 @@ type Props = { post: Post; onDelete: () => void }
 export function PostCard({ post, onDelete }: Props) {
   const [language, setLanguage] = useState<Language>("uz")
   const written = languages.filter((language) => post.texts[language])
+  // Ko'rilganlari serverda 90 kun saqlanadi, keyin soni noto'g'ri bo'lardi.
+  const [isOld] = useState(
+    () => Date.now() / 1000 - post.created_at > 90 * 24 * 60 * 60
+  )
   const { title, text } = post.texts[language] ?? post.texts.uz
 
   return (
@@ -43,6 +54,17 @@ export function PostCard({ post, onDelete }: Props) {
             <span className="flex items-center gap-1">
               <TriangleAlert className="size-4" /> {post.failed} ta bormadi
             </span>
+          )}
+          {!isOld && (
+            <>
+              <span className="flex items-center gap-1">
+                <Eye className="size-4" /> {post.seen} kishi ko'rdi
+              </span>
+              <span className="flex items-center gap-1">
+                <MousePointerClick className="size-4" /> {post.opened} kishi
+                bildirishnomani bosdi
+              </span>
+            </>
           )}
           <div className="ml-auto flex items-center">
             {written.length > 1 &&

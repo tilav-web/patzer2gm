@@ -136,6 +136,17 @@ class AppSettings extends ChangeNotifier {
     _save();
   }
 
+  /// Foydalanuvchi ochib ko'rgan oxirgi yangilik.
+  int? get newsRead => switch (_values['newsRead']) {
+    final int value => value,
+    _ => null,
+  };
+  set newsRead(int? value) {
+    if (newsRead == value) return;
+    _values['newsRead'] = value;
+    _save();
+  }
+
   T? _choice<T extends Enum>(String key, List<T> values) =>
       values.asNameMap()[_values[key]];
 

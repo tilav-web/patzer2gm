@@ -1083,7 +1083,7 @@ class Strings {
 
   String get consentTitle => "Ilovani yaxshilashga yordam berasizmi?";
   String get consentText =>
-      "Rozi bo'lsangiz, ilova qaysi bo'limlar ochilgani, tahlil va darslar tugatilgani hamda yuz bergan xatoliklarni yuboradi. Shunda nimani tuzatish kerakligini bilamiz.";
+      "Rozi bo'lsangiz, ilova qaysi bo'limlar ochilgani, tahlil va darslar tugatilgani, qaysi yangiliklar ko'rilgani hamda yuz bergan xatoliklarni yuboradi. Shunda nimani tuzatish kerakligini va yangiliklar necha kishiga yetganini bilamiz.";
   String get consentNever =>
       "Username, o'yinlaringiz va kimligingiz hech qachon yuborilmaydi.";
   String get consentLater =>

@@ -28,14 +28,19 @@ class AppServices {
     Telemetry? telemetry,
     LessonStore? lessons,
     PuzzleStore? puzzles,
+    News? news,
   }) : settings = settings ??= AppSettings(MemoryStorage()),
        _clients = {for (final client in clients) client.site: client},
        config = config ??= RemoteConfig(MemoryStorage(), ServerApi()),
        lessonStore =
            lessons ?? LessonStore(MemoryStorage(), ServerApi(), config),
        puzzles = puzzles ?? PuzzleStore(MemoryStorage(), ServerApi(), config),
-       telemetry =
-           telemetry ?? Telemetry(MemoryStorage(), ServerApi(), settings),
+       telemetry = telemetry ??= Telemetry(
+         MemoryStorage(),
+         ServerApi(),
+         settings,
+       ),
+       news = news ?? News(settings, ServerApi(), telemetry),
        engines = EngineHost(engineFactory);
 
   final Map<ChessSite, SiteClient> _clients;
@@ -47,7 +52,7 @@ class AppServices {
   final Telemetry telemetry;
   final LessonStore lessonStore;
   final PuzzleStore puzzles;
-  late final news = News(settings, ServerApi());
+  final News news;
   final DeviceStatusReader readDevice;
   late final background = BackgroundWork(() => settings.language.strings);
 

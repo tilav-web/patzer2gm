@@ -54,6 +54,10 @@ jobs:
           }
           dart run msix:create @options
           if ($LASTEXITCODE) { throw "msix: $LASTEXITCODE" }
+      # Sinovda ochilgan ilova haqiqiy serverga qurilma bo'lib yozilmasin.
+      - name: Serverga yo'lni yopish
+        if: vars.SERVER_URL != ''
+        run: Add-Content "$env:SystemRoot\System32\drivers\etc\hosts" "`n127.0.0.1 $(([uri]'${{ vars.SERVER_URL }}').Host)"
       - name: O'rnatib, ochib, o'chirib ko'rish
         run: ./tool/check_msix.ps1 app/build/msix/Patzer2GM.msix
       - uses: actions/upload-artifact@v7

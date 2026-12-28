@@ -146,6 +146,22 @@ class _MainScreenState extends State<MainScreen> {
     ),
   );
 
+  /// Yangiliklar sozlamalar ichida, o'qilmaganlari shu yerdan bilinadi.
+  Widget _buildIcon(MainTab tab, IconData data, Color color) {
+    final icon = Icon(data, color: color);
+    if (tab != MainTab.settings) return icon;
+    final news = widget.services.news;
+    return ListenableBuilder(
+      listenable: news,
+      builder: (_, icon) => Badge.count(
+        count: news.unread,
+        isLabelVisible: news.unread > 0,
+        child: icon,
+      ),
+      child: icon,
+    );
+  }
+
   Widget _buildBar(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     return DecoratedBox(
@@ -172,8 +188,8 @@ class _MainScreenState extends State<MainScreen> {
         destinations: [
           for (final tab in MainTab.values)
             NavigationDestination(
-              icon: Icon(_icons(tab).$1, color: colors.onSurfaceVariant),
-              selectedIcon: Icon(_icons(tab).$2, color: pine),
+              icon: _buildIcon(tab, _icons(tab).$1, colors.onSurfaceVariant),
+              selectedIcon: _buildIcon(tab, _icons(tab).$2, pine),
               label: context.strings.tab(tab),
             ),
         ],
@@ -197,8 +213,8 @@ class _MainScreenState extends State<MainScreen> {
       for (final tab in MainTab.values)
         NavigationRailDestination(
           padding: const EdgeInsets.symmetric(vertical: 4),
-          icon: Icon(_icons(tab).$1, color: creamMuted),
-          selectedIcon: Icon(_icons(tab).$2, color: pine),
+          icon: _buildIcon(tab, _icons(tab).$1, creamMuted),
+          selectedIcon: _buildIcon(tab, _icons(tab).$2, pine),
           label: Text(context.strings.tab(tab)),
         ),
     ],

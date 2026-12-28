@@ -4,6 +4,8 @@ import android.app.Activity
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.os.Handler
+import android.os.Looper
 import androidx.core.app.NotificationChannelCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -19,9 +21,10 @@ class NewsChannel(private val activity: Activity, messenger: BinaryMessenger) {
     private val channel = MethodChannel(messenger, "patzer2gm/news")
 
     init {
+        open = this
         channel.setMethodCallHandler { call, result ->
             when (call.method) {
-                "launch" -> result.success(isNews(activity.intent))
+                "launch" -> result.success(postOf(activity.intent))
                 "register" -> {
                     createChannel(activity, call.argument("channel") ?: "")
                     askNotificationPermission(activity)
@@ -34,7 +37,11 @@ class NewsChannel(private val activity: Activity, messenger: BinaryMessenger) {
 
     /** Ilova ochiq turganda bildirishnoma bosildi. */
     fun onNewIntent(intent: Intent) {
-        if (isNews(intent)) channel.invokeMethod("open", null)
+        postOf(intent)?.let { channel.invokeMethod("open", it) }
+    }
+
+    fun close() {
+        if (open === this) open = null
     }
 
     private fun register(result: MethodChannel.Result) {
@@ -53,10 +60,27 @@ class NewsChannel(private val activity: Activity, messenger: BinaryMessenger) {
         /** Server xabarga qo'shadigan post raqami. */
         const val POST = "post"
 
-        /** Oxirgi ilovalar ro'yxatidan qaytilganda eski bosish takrorlanmasin. */
-        private fun isNews(intent: Intent) =
-            intent.hasExtra(POST) &&
-                intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0
+        /** Ochiq turgan ilovaniki. */
+        @Volatile
+        private var open: NewsChannel? = null
+
+        /** Ochiq ilova o'qilmaganlar sonini yangilasin. */
+        fun onArrived() {
+            Handler(Looper.getMainLooper()).post {
+                open?.channel?.invokeMethod("arrived", null)
+            }
+        }
+
+        /**
+         * Bosilgan bildirishnomaning posti. Oxirgi ilovalar ro'yxatidan
+         * qaytilganda eski bosish takrorlanmasin.
+         */
+        private fun postOf(intent: Intent): String? =
+            if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) {
+                intent.getStringExtra(POST)
+            } else {
+                null
+            }
 
         private fun createChannel(context: Context, name: String) {
             NotificationManagerCompat.from(context).createNotificationChannel(
@@ -76,6 +100,7 @@ class NewsService : FirebaseMessagingService() {
     override fun onMessageReceived(message: RemoteMessage) {
         val note = message.notification ?: return
         val post = message.data[NewsChannel.POST] ?: return
+        NewsChannel.onArrived()
         val open = Intent(this, MainActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
             .putExtra(NewsChannel.POST, post)

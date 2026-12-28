@@ -5,9 +5,11 @@ import '../app_services.dart';
 import '../formatting.dart';
 import '../l10n/strings.dart';
 import '../theme.dart';
+import '../endgames/endgame_lessons.dart';
 import '../openings/opening_lessons.dart';
 import '../widgets/empty_page.dart';
 import '../widgets/mistake_charts.dart';
+import 'endgames_screen.dart';
 import 'openings_screen.dart';
 import 'training_screen.dart';
 
@@ -45,29 +47,31 @@ class TrainingHubScreen extends StatelessWidget {
     final store = services.store;
     final all = store.exercises;
     if (all.isEmpty && store.hiddenExercises == 0) {
-      return Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 640),
-              child: _buildOpenings(context),
-            ),
-          ),
-          Expanded(
-            child: EmptyPage(
+      return SingleChildScrollView(
+        padding: const EdgeInsets.only(bottom: 16),
+        child: Column(
+          children: [
+            // Birinchi qadam past oynada ham ko'rinib tursin.
+            EmptyPage(
               icon: Icons.track_changes_rounded,
               title: context.strings.noExercisesTitle,
               text: context.strings.noExercisesText,
               action: context.strings.chooseGames,
               onAction: onChooseGames,
             ),
-          ),
-        ],
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 640),
+                child: _buildLessons(context),
+              ),
+            ),
+          ],
+        ),
       );
     }
     final today = _buildToday(context, all);
-    final openings = _buildOpenings(context);
+    final lessons = _buildLessons(context);
     final schedule = _buildSchedule(context, all);
     final topics = _buildTopics(context, all);
     final phases = _buildPhases(context, all);
@@ -94,14 +98,14 @@ class TrainingHubScreen extends StatelessWidget {
                   spacing: 12,
                   children: [
                     Expanded(
-                      child: column([today, openings, ?schedule, ?restore]),
+                      child: column([today, lessons, ?schedule, ?restore]),
                     ),
                     Expanded(child: column([topics, phases, ?time])),
                   ],
                 )
               : column([
                   today,
-                  openings,
+                  lessons,
                   topics,
                   phases,
                   ?time,
@@ -113,60 +117,33 @@ class TrainingHubScreen extends StatelessWidget {
     );
   }
 
-  /// O'yinni boshlash darslariga kirish.
-  Widget _buildOpenings(BuildContext context) {
+  /// Boshlash va yakunlash darslariga kirish.
+  Widget _buildLessons(BuildContext context) {
     final strings = context.strings;
-    final theme = Theme.of(context);
-    final muted = theme.textTheme.bodySmall?.copyWith(
-      color: theme.colorScheme.onSurfaceVariant,
-    );
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: () => Navigator.of(context).push(
-          MaterialPageRoute<void>(
-            builder: (_) => OpeningsScreen(settings: services.settings),
+    final settings = services.settings;
+    return ListenableBuilder(
+      listenable: settings,
+      builder: (context, _) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 12,
+        children: [
+          _LessonsCard(
+            icon: Icons.school_outlined,
+            title: strings.startOfGame,
+            hint: strings.startOfGameHint,
+            learned: settings.learnedOpenings.length,
+            total: OpeningLesson.values.length,
+            screen: () => OpeningsScreen(settings: settings),
           ),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Row(
-            children: [
-              Icon(
-                Icons.school_outlined,
-                size: 32,
-                color: theme.colorScheme.primary,
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: ListenableBuilder(
-                  listenable: services.settings,
-                  builder: (context, _) => Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    spacing: 2,
-                    children: [
-                      Text(
-                        strings.startOfGame,
-                        style: theme.textTheme.titleMedium,
-                      ),
-                      Text(strings.startOfGameHint, style: muted),
-                      if (services.settings.learnedOpenings.length
-                          case final learned when learned > 0)
-                        Text(
-                          strings.startOfGameProgress(
-                            learned,
-                            OpeningLesson.values.length,
-                          ),
-                          style: muted,
-                        ),
-                    ],
-                  ),
-                ),
-              ),
-              const Icon(Icons.chevron_right),
-            ],
+          _LessonsCard(
+            icon: Icons.flag_outlined,
+            title: strings.endgames,
+            hint: strings.endgamesCardHint,
+            learned: settings.learnedEndgames.length,
+            total: EndgameLesson.values.length,
+            screen: () => EndgamesScreen(services: services),
           ),
-        ),
+        ],
       ),
     );
   }
@@ -373,6 +350,66 @@ class TrainingHubScreen extends StatelessWidget {
                 onTap: onTap,
               ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Darslar bo'limiga olib kiradigan karta.
+class _LessonsCard extends StatelessWidget {
+  const _LessonsCard({
+    required this.icon,
+    required this.title,
+    required this.hint,
+    required this.learned,
+    required this.total,
+    required this.screen,
+  });
+
+  final IconData icon;
+  final String title;
+  final String hint;
+  final int learned;
+  final int total;
+  final Widget Function() screen;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final muted = theme.textTheme.bodySmall?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () =>
+            Navigator.of(context)
+                .push(MaterialPageRoute<void>(builder: (_) => screen())),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Row(
+            children: [
+              Icon(icon, size: 32, color: theme.colorScheme.primary),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: 2,
+                  children: [
+                    Text(title, style: theme.textTheme.titleMedium),
+                    Text(hint, style: muted),
+                    if (learned > 0)
+                      Text(
+                        context.strings.startOfGameProgress(learned, total),
+                        style: muted,
+                      ),
+                  ],
+                ),
+              ),
+              const Icon(Icons.chevron_right),
+            ],
+          ),
         ),
       ),
     );

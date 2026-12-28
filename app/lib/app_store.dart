@@ -652,7 +652,7 @@ class AppStore extends ChangeNotifier {
   }
 
   /// To'liq tahlil qilingan, lekin mashqlari yoki statistikasi hali
-  /// yasalmagan o'yinlar.
+  /// yasalmagan yoki vaqt sarfi yozilmagan o'yinlar.
   Future<List<String>> gamesWithoutTraining() async {
     final root = _root;
     final analysed = {
@@ -662,7 +662,7 @@ class AppStore extends ChangeNotifier {
       for (final summary in await _storage.list('$root/summaries'))
         if (analysed.contains(summary.name) &&
             !ChessGame.isCoachId(summary.name) &&
-            !_played.containsKey(summary.name))
+            _played[summary.name]?.time == null)
           summary.name,
     ];
   }

@@ -40,6 +40,10 @@ Ilova uch tilda: o'zbek, rus va ingliz (`language.dart`). Barcha matnlar `app/li
 
 Har sayt `SiteClient` dan meros oladi va o'yinni bitta `ChessGame` ko'rinishiga keltiradi, qolgan kod saytni bilmaydi. Chess.com profili `users/chess.com@<username>/` papkasida, Lichess'niki `users/<username>/` da.
 
+## Darslar
+
+Debyutlar `app/lib/openings/` da, endshpillar `app/lib/endgames/` da: yurishlari o'sha yerda, matnlari `l10n/opening_texts_*.dart` va `l10n/endgame_texts_*.dart` da. Endshpil mashqida darsdagi yurish shart emas: Stockfish natija saqlanganini tekshiradi va raqib uchun yuradi.
+
 ## Dvijok navbati
 
 Telefonda bir vaqtda bitta Stockfish ishlaydi. Ekranlar uni `services.engines.open()` bilan oladi, bir nechta o'yin tahlili (`batch_analysis.dart`) esa fonda ishlaydi va ekran dvijok so'raganda to'xtab turadi.

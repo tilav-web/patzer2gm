@@ -8,6 +8,7 @@ import 'game_summary.dart';
 import 'chess_game.dart';
 import 'material.dart';
 import 'move_review.dart';
+import 'time_use.dart';
 
 enum GamePhase {
   opening,
@@ -43,6 +44,7 @@ class PlayedGame {
     required this.result,
     required this.accuracy,
     required this.moves,
+    this.time,
   });
 
   factory PlayedGame.of({
@@ -63,6 +65,7 @@ class PlayedGame {
       result: game.resultFor(side),
       accuracy: summary.of(side).accuracy,
       moves: moves,
+      time: TimeUse.of(game: game, side: side, steps: steps),
     );
   }
 
@@ -74,12 +77,16 @@ class PlayedGame {
   /// Foydalanuvchining yurishlari soni, bosqichlar bo'yicha.
   final Map<GamePhase, int> moves;
 
+  /// Vaqt sarfi. Soatsiz o'yinda bo'sh, eski yozuvda `null`.
+  final TimeUse? time;
+
   Map<String, Object?> toJson() => {
     'id': id,
     'playedAt': playedAt.millisecondsSinceEpoch,
     'result': result.name,
     'accuracy': ?accuracy,
     'moves': {for (final e in moves.entries) e.key.name: e.value},
+    'time': ?time?.toJson(),
   };
 
   /// Buzilgan yozuv uchun `null`.
@@ -102,6 +109,7 @@ class PlayedGame {
           for (final phase in GamePhase.values)
             if (moves[phase.name] case final int count) phase: count,
         },
+        time: TimeUse.tryParse(json['time']),
       );
     }
     return null;
@@ -110,6 +118,16 @@ class PlayedGame {
 
 /// Bir nechta o'yinning o'rtacha ko'rsatkichlari.
 typedef PeriodStats = ({double mistakesPerGame, double? accuracy});
+
+/// Uzoq o'ylangan yurish: [share] boshlang'ich vaqtning qancha qismi ketgani,
+/// [ranLow] keyin vaqt yetmay qolgani.
+typedef LongThink = ({
+  PlayedGame game,
+  MoveTime move,
+  double share,
+  bool isMistake,
+  bool ranLow,
+});
 
 /// Foydalanuvchining tahlil qilingan o'yinlardagi jiddiy xatolari.
 class MistakeStats {
@@ -184,6 +202,91 @@ class MistakeStats {
     moves: games.fold(0, (sum, g) => sum + (g.moves[phase] ?? 0)),
     mistakes: _byPhase[phase] ?? 0,
   );
+
+  late final Map<String, Map<int, MoveTime>> _times = {
+    for (final game in games)
+      if (game.time case final time?)
+        game.id: {for (final move in time.counted) move.ply: move},
+  };
+
+  /// Xato qanday sur'atda qilingani. O'yin boshidagi va soatsiz o'yindagi
+  /// xato uchun `null`.
+  Pace? paceOf(Exercise mistake) =>
+      switch (_times[mistake.gameId]?[mistake.ply]) {
+        final move? =>
+          games.firstWhere((g) => g.id == mistake.gameId).time!.paceOf(move),
+        null => null,
+      };
+
+  /// Har sur'atdagi yurishlar soni va shulardan nechtasi xato.
+  late final Map<Pace, ({int moves, int mistakes})> byPace = () {
+    final moves = <Pace, int>{}, wrong = <Pace, int>{};
+    for (final game in games) {
+      for (final move in game.time?.counted ?? const <MoveTime>[]) {
+        final pace = game.time!.paceOf(move);
+        moves[pace] = (moves[pace] ?? 0) + 1;
+      }
+    }
+    for (final mistake in mistakes) {
+      final pace = paceOf(mistake);
+      if (pace != null) wrong[pace] = (wrong[pace] ?? 0) + 1;
+    }
+    return {
+      for (final pace in Pace.values)
+        pace: (moves: moves[pace] ?? 0, mistakes: wrong[pace] ?? 0),
+    };
+  }();
+
+  /// Soati ma'lum xatolar soni.
+  int get timedMistakes => byPace.values.fold(0, (sum, p) => sum + p.mistakes);
+
+  /// Bundan kam yurishda xatolar ulushi tasodifiy bo'ladi.
+  static const minPaceMoves = 30;
+
+  /// Odatdagidan shuncha marta ko'p xato bo'lsa, sur'at aybdor.
+  static const _paceExcess = 1.3;
+
+  /// [pace] da har 100 yurishdagi xatolar, yurish yetmasa `null`.
+  double? mistakeRate(Pace pace) => switch (byPace[pace]!) {
+    (:final moves, :final mistakes) when moves >= minPaceMoves =>
+      100 * mistakes / moves,
+    _ => null,
+  };
+
+  /// Odatdagidan sezilarli ko'p xato qilinadigan sur'at, eng yomoni.
+  Pace? get worstPace {
+    final usual = mistakeRate(Pace.normal);
+    if (usual == null) return null;
+    Pace? worst;
+    for (final pace in Pace.values) {
+      final rate = mistakeRate(pace);
+      if (pace == Pace.normal || rate == null || rate == 0) continue;
+      if (rate < usual * _paceExcess) continue;
+      if (worst == null || rate > mistakeRate(worst)!) worst = pace;
+    }
+    return worst;
+  }
+
+  /// Vaqtning eng katta qismi ketgan yurishlar.
+  List<LongThink> longThinks({int max = 5}) {
+    final wrong = {for (final m in mistakes) (m.gameId, m.ply)};
+    final found = <LongThink>[
+      for (final game in games)
+        if (game.time case final time?)
+          for (final move in time.moves)
+            if (time.isLong(move))
+              (
+                game: game,
+                move: move,
+                share: move.spent.inMilliseconds / time.start.inMilliseconds,
+                isMistake: wrong.contains((game.id, move.ply)),
+                ranLow: time.moves.any(
+                  (m) => m.ply > move.ply && time.paceOf(m) == Pace.low,
+                ),
+              ),
+    ]..sort((a, b) => b.share.compareTo(a.share));
+    return found.take(max).toList();
+  }
 
   PeriodStats get overall => _period(games);
 

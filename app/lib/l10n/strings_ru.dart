@@ -7,6 +7,7 @@ import 'package:analysis_core/analysis_core.dart'
         GamePhase,
         GameResult,
         GameSort,
+        Pace,
         SiteException;
 
 import '../screens/main_screen.dart' show MainTab;
@@ -18,10 +19,13 @@ import '../engine_factory.dart' show EnginePower;
 import '../game_controller.dart' show ReviewPage;
 import '../formatting.dart';
 import '../game_analysis.dart' show AnalysisLevel;
+import '../endgames/endgame_lessons.dart';
+import '../endgames/endgame_text.dart';
 import '../openings/opening_lessons.dart';
 import '../openings/opening_text.dart';
 import '../theme.dart' show BoardTheme;
 import 'coach_strings.dart';
+import 'endgame_texts_ru.dart';
 import 'opening_texts_ru.dart';
 import 'coach_strings_ru.dart';
 import 'strings.dart';
@@ -1611,4 +1615,109 @@ class RuStrings implements Strings {
   @override
   String get openingDoneText =>
       'Вы нашли все ходы до конца. Если соперник сыграет иначе, опирайтесь на главные правила.';
+
+  // Endshpil darslari
+
+  @override
+  Map<EndgameLesson, EndgameText> get endgameTexts => endgameTextsRu;
+  @override
+  String get endgames => 'Окончание партии';
+  @override
+  String get endgamesHint =>
+      'Как довести выигрыш до конца и спасти трудную позицию. В конце каждого урока вы играете против Stockfish.';
+  @override
+  String get endgamesCardHint =>
+      'Поставить мат, провести пешку и удержать ничью.';
+  @override
+  String get mainIdea => 'Главная идея';
+  @override
+  String endgameGoal(EndgameGoal goal) => switch (goal) {
+    EndgameGoal.mate => 'Поставьте мат',
+    EndgameGoal.win => 'Выиграйте',
+    EndgameGoal.draw => 'Удержите ничью',
+  };
+  @override
+  String get playEngine => 'Сыграть со Stockfish';
+  @override
+  String get endgameFreeMoves =>
+      'Повторять ходы урока необязательно: подходит любой ход, который сохраняет результат.';
+  @override
+  String endgameHold(int played, int total) =>
+      'Продержитесь ещё ${ruCount(total - played, 'ход', 'хода', 'ходов')}.';
+  @override
+  String get checkingMove => 'Движок думает';
+  @override
+  String endgameReplied(String move) => 'Ответ соперника: $move.';
+  @override
+  String get stalemateSlip =>
+      'Пат! У соперника нет ходов, а шаха нет, это ничья. Ход отменён, найдите другой.';
+  @override
+  String get winSlip =>
+      'После этого хода соперник спасается на ничью. Ход отменён, найдите другой.';
+  @override
+  String get drawSlip =>
+      'После этого хода соперник выигрывает. Ход отменён, найдите другой.';
+  @override
+  String get endgameDrawn => 'Получилась ничья';
+  @override
+  String get endgameDrawnText =>
+      'Позиция повторилась трижды или 50 ходов прошли без результата. Вспомните план и начните заново.';
+  @override
+  String endgameDone(EndgameGoal goal) => goal == EndgameGoal.draw
+      ? 'Ничья удержана!'
+      : goal == EndgameGoal.mate
+      ? 'Мат!'
+      : 'Выигрыш обеспечен!';
+  @override
+  String endgameDoneText(int moves) =>
+      'Вы справились против Stockfish за ${ruCount(moves, 'ход', 'хода', 'ходов')}. Повторите через несколько дней, чтобы запомнить.';
+
+  // Vaqt sarfi
+
+  @override
+  String get timeUse => 'Как вы тратите время';
+  @override
+  String get timeUseHint =>
+      'Серьёзных ошибок на 100 ваших ходов после 10-го. Нажмите, чтобы потренироваться.';
+  @override
+  String pace(Pace pace) => switch (pace) {
+    Pace.rushed => 'В спешке',
+    Pace.normal => 'В обычном темпе',
+    Pace.long => 'После долгих раздумий',
+    Pace.low => 'Когда время на исходе',
+  };
+  @override
+  String rushedMistakes(int count, int total) =>
+      'В спешке, хотя время было: $count из ${ruCount(total, 'ошибки', 'ошибок', 'ошибок')}.';
+  @override
+  String paceAdvice(Pace? worst) => switch (worst) {
+    Pace.rushed => 'В спешке вы ошибаетесь чаще. Перед ходом проверьте, на что нападает соперник.',
+    Pace.long => 'Долгие раздумья тоже часто кончаются ошибкой. Выберите 2-3 хода и сравнивайте только их.',
+    Pace.low => 'Ошибок больше, когда время на исходе. Решайте быстрее в середине партии и берегите время на конец.',
+    _ => 'Пока темп заметно не влияет на число ошибок.',
+  };
+  @override
+  String get longThinks => 'Самые долгие ходы';
+  @override
+  String get longThinksHint => 'Нажмите, чтобы открыть партию.';
+  @override
+  String longThink(DateTime date, int number, String san) =>
+      'Ход $number, $san · ${day(date)}';
+  @override
+  String thinkTime(Duration time) => time.inSeconds < 60
+      ? '${time.inSeconds} с'
+      : '${time.inMinutes} мин ${time.inSeconds % 60} с';
+  @override
+  String longThinkNote({
+    required double share,
+    required bool isMistake,
+    required bool ranLow,
+  }) => [
+    '${percent(100 * share)} времени',
+    if (isMistake) 'и всё равно ошибка',
+    if (ranLow) 'потом не хватило времени',
+  ].join(' · ');
+  @override
+  String get gameNotLoaded =>
+      'Не удалось загрузить партию. Проверьте интернет.';
 }

@@ -8,6 +8,7 @@ import '../app_services.dart';
 import '../game_analysis.dart';
 import '../l10n/strings.dart';
 import '../theme.dart';
+import '../widgets/game_window.dart';
 import '../widgets/mistake_charts.dart';
 import '../widgets/opening_list.dart';
 import '../widgets/section_card.dart';
@@ -129,6 +130,8 @@ class StatsScreen extends StatelessWidget {
     final numbers = _buildNumbers(context, stats);
     final kinds = stats.kinds.isEmpty ? null : _buildKinds(context, stats);
     final phases = _buildPhases(context, stats);
+    final time = _buildTime(context, stats);
+    final longThinks = _buildLongThinks(context, stats);
     final games = SectionCard(
       title: strings.mistakesByGame,
       child: GameMistakesChart(stats: stats),
@@ -152,11 +155,21 @@ class StatsScreen extends StatelessWidget {
                       children: [
                         Expanded(child: _column([weakness, numbers, phases])),
                         const SizedBox(width: 12),
-                        Expanded(child: _column([?kinds, games])),
+                        Expanded(
+                          child: _column([?kinds, ?time, ?longThinks, games]),
+                        ),
                       ],
                     )
                   else
-                    _column([weakness, numbers, ?kinds, phases, games]),
+                    _column([
+                      weakness,
+                      numbers,
+                      ?kinds,
+                      phases,
+                      ?time,
+                      ?longThinks,
+                      games,
+                    ]),
                 ],
               ),
             ),
@@ -256,12 +269,13 @@ class StatsScreen extends StatelessWidget {
   }
 
   void _practise(BuildContext context, ReasonKind kind) =>
+      _train(context, services.store.exercisesOfKind(kind));
+
+  void _train(BuildContext context, List<Exercise> exercises) =>
       Navigator.of(context).push(
         MaterialPageRoute<void>(
-          builder: (_) => TrainingScreen(
-            services: services,
-            exercises: services.store.exercisesOfKind(kind),
-          ),
+          builder: (_) =>
+              TrainingScreen(services: services, exercises: exercises),
         ),
       );
 
@@ -343,6 +357,110 @@ class StatsScreen extends StatelessWidget {
             ),
         ],
       ),
+    );
+  }
+
+  /// Soatli yurish kam bo'lsa, ko'rinmaydi.
+  Widget? _buildTime(BuildContext context, MistakeStats stats) {
+    final strings = context.strings;
+    final rates = {
+      for (final pace in Pace.values) pace: stats.mistakeRate(pace),
+    };
+    if (rates[Pace.normal] == null) return null;
+    final max = rates.values.nonNulls.fold(0.0, math.max);
+    final rushed = stats.byPace[Pace.rushed]!.mistakes;
+    return SectionCard(
+      title: strings.timeUse,
+      hint: strings.timeUseHint,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final MapEntry(key: pace, value: rate) in rates.entries)
+            BarRow(
+              label: strings.pace(pace),
+              value: rate == null ? strings.littleData : strings.perGame(rate),
+              fraction: rate == null || max == 0 ? 0 : rate / max,
+              onTap: switch (services.store.exercisesWhere(
+                (e) => stats.paceOf(e) == pace,
+              )) {
+                [] => null,
+                final exercises => () => _train(context, exercises),
+              },
+            ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+            child: Text(
+              [
+                if (rushed > 0)
+                  strings.rushedMistakes(rushed, stats.timedMistakes),
+                strings.paceAdvice(stats.worstPace),
+              ].join(' '),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget? _buildLongThinks(BuildContext context, MistakeStats stats) {
+    final thinks = stats.longThinks();
+    if (thinks.isEmpty) return null;
+    final strings = context.strings;
+    return SectionCard(
+      title: strings.longThinks,
+      hint: strings.longThinksHint,
+      child: Column(
+        children: [
+          for (final think in thinks)
+            ListTile(
+              title: Text(
+                strings.longThink(
+                  think.game.playedAt,
+                  think.move.number,
+                  think.move.san,
+                ),
+              ),
+              subtitle: Text(
+                strings.longThinkNote(
+                  share: think.share,
+                  isMistake: think.isMistake,
+                  ranLow: think.ranLow,
+                ),
+              ),
+              trailing: Text(
+                strings.thinkTime(think.move.spent),
+                style: const TextStyle(fontWeight: FontWeight.w700),
+              ),
+              onTap: () => _openGame(context, think.game.id),
+            ),
+        ],
+      ),
+    );
+  }
+
+  /// O'yin yurishlari statistikada yo'q: ro'yxatdan yoki saytdan olinadi.
+  Future<void> _openGame(BuildContext context, String id) async {
+    final known = [...services.store.imported, ...await recentGames()];
+    var game = known.where((g) => g.id == id).firstOrNull;
+    if (game == null && !ChessGame.isImportedId(id)) {
+      try {
+        final found = await services.clientOf(user.site).gamesByIds([id]);
+        game = found.where((g) => g.id == id).firstOrNull;
+      } on Exception {
+        // Pastda aytiladi.
+      }
+    }
+    if (!context.mounted) return;
+    if (game == null) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(context.strings.gameNotLoaded)));
+      return;
+    }
+    openGame(
+      context,
+      game: game,
+      userSide: game.sideOf(user.username),
+      services: services,
     );
   }
 

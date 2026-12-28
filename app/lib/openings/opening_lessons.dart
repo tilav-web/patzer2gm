@@ -160,25 +160,32 @@ enum OpeningLesson {
   /// Ro'yxatdagi kichik doska: debyut tanib olinadigan joy.
   Position get face => steps[math.min(5, _moves.split(' ').length) - 1].after;
 
-  List<OpeningStep> get steps {
-    final steps = <OpeningStep>[];
-    Position position = Chess.initial;
-    for (final (i, san) in _moves.split(' ').indexed) {
-      final move = position.parseSan(san)! as NormalMove;
-      final next = position.playUnchecked(move);
-      steps.add(
-        OpeningStep(
-          before: position,
-          move: move,
-          san: san,
-          after: next,
-          arrows: _parseArrows(_arrows[i] ?? const []),
-        ),
-      );
-      position = next;
-    }
-    return steps;
+  List<OpeningStep> get steps => lessonSteps(Chess.initial, _moves, _arrows);
+}
+
+/// [start] dan [moves] (SAN) bo'yicha dars qadamlari.
+List<OpeningStep> lessonSteps(
+  Position start,
+  String moves,
+  Map<int, List<String>> arrows,
+) {
+  final steps = <OpeningStep>[];
+  var position = start;
+  for (final (i, san) in moves.split(' ').indexed) {
+    final move = position.parseSan(san)! as NormalMove;
+    final next = position.playUnchecked(move);
+    steps.add(
+      OpeningStep(
+        before: position,
+        move: move,
+        san: san,
+        after: next,
+        arrows: _parseArrows(arrows[i] ?? const []),
+      ),
+    );
+    position = next;
   }
+  return steps;
 }
 
 /// Darsdagi bitta yurish.

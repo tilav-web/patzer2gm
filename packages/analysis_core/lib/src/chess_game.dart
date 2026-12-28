@@ -20,6 +20,7 @@ class ChessGame {
     this.initialFen,
     this.lastFen,
     this.clocks = const [],
+    this.increment,
     this.ownSide,
   });
 
@@ -48,6 +49,11 @@ class ChessGame {
         for (final c in json['clocks'] as List<dynamic>? ?? const [])
           Duration(milliseconds: (c as int) * 10),
       ],
+      increment: switch ((json['clock']
+          as Map<String, dynamic>?)?['increment']) {
+        final int seconds => Duration(seconds: seconds),
+        _ => null,
+      },
       ownSide: Side.values.asNameMap()[json['ownSide']],
     );
   }
@@ -67,6 +73,8 @@ class ChessGame {
     'initialFen': ?initialFen,
     'lastFen': ?lastFen,
     'clocks': [for (final clock in clocks) clock.inMilliseconds ~/ 10],
+    if (increment case final increment?)
+      'clock': {'increment': increment.inSeconds},
     'ownSide': ?ownSide?.name,
   };
 
@@ -96,6 +104,9 @@ class ChessGame {
 
   /// Har bir yurishdan keyin qolgan vaqt.
   final List<Duration> clocks;
+
+  /// Har yurishga qo'shiladigan vaqt. Noma'lum bo'lsa `null`.
+  final Duration? increment;
 
   /// PGN'dan qo'shilgan o'yinda foydalanuvchi aytgan tomoni (u yerdagi ism
   /// profil nomidan boshqacha bo'lishi mumkin) va ustoz bilan o'yindagi tomoni.
@@ -127,6 +138,7 @@ class ChessGame {
     initialFen: initialFen,
     lastFen: lastFen,
     clocks: clocks,
+    increment: increment,
     ownSide: side,
   );
 

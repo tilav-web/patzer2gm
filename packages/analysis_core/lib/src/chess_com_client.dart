@@ -5,7 +5,7 @@ import 'package:dartchess/dartchess.dart';
 
 import 'chess_game.dart';
 import 'chess_profile.dart';
-import 'pgn_import.dart' show clocksOf;
+import 'pgn_import.dart' show clocksOf, incrementOf;
 import 'site_client.dart';
 
 typedef _Json = Map<String, dynamic>;
@@ -151,6 +151,7 @@ ChessGame? parseChessComGame(Map<String, dynamic> json) {
     lastFen: json['fen'] as String?,
     // Yozishmali o'yinda bu qolgan vaqt emas.
     clocks: daily ? const [] : clocksOf(moves),
+    increment: incrementOf(json['time_control'] as String?),
   );
 }
 

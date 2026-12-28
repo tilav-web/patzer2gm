@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 
 import 'app_store.dart';
+import 'endgames/endgame_lessons.dart';
 import 'engine_factory.dart';
 import 'game_analysis.dart';
 import 'l10n/language.dart';
@@ -74,20 +75,29 @@ class AppSettings extends ChangeNotifier {
   void declineStrongOffer() => _set('strongOfferDeclined', true);
 
   /// Mashqi oxirigacha bajarilgan debyutlar.
-  Set<OpeningLesson> get learnedOpenings {
-    final names = _values['learnedOpenings'];
+  Set<OpeningLesson> get learnedOpenings =>
+      _learned('learnedOpenings', OpeningLesson.values);
+  void addLearnedOpening(OpeningLesson lesson) =>
+      _addLearned('learnedOpenings', lesson);
+
+  /// Mashqida maqsadga erishilgan endshpillar.
+  Set<EndgameLesson> get learnedEndgames =>
+      _learned('learnedEndgames', EndgameLesson.values);
+  void addLearnedEndgame(EndgameLesson lesson) =>
+      _addLearned('learnedEndgames', lesson);
+
+  Set<T> _learned<T extends Enum>(String key, List<T> values) {
+    final names = _values[key];
     return {
-      for (final lesson in OpeningLesson.values)
+      for (final lesson in values)
         if (names is List && names.contains(lesson.name)) lesson,
     };
   }
 
-  void addLearnedOpening(OpeningLesson lesson) {
-    if (learnedOpenings.contains(lesson)) return;
-    _set('learnedOpenings', [
-      if (_values['learnedOpenings'] case final List<Object?> names) ...names,
-      lesson.name,
-    ]);
+  void _addLearned(String key, Enum lesson) {
+    final names = _values[key];
+    if (names is List && names.contains(lesson.name)) return;
+    _set(key, [if (names is List) ...names, lesson.name]);
   }
 
   /// Oxirgi o'yin oynasining joyi. Ko'rinishga ta'siri yo'q, shuning uchun

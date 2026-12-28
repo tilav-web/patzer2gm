@@ -1,4 +1,3 @@
-import 'package:chessground/chessground.dart';
 import 'package:dartchess/dartchess.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -6,6 +5,7 @@ import '../app_settings.dart';
 import '../l10n/strings.dart';
 import '../openings/opening_lessons.dart';
 import '../theme.dart';
+import '../widgets/lesson_parts.dart';
 import '../widgets/section_card.dart';
 import 'opening_lesson_screen.dart';
 import 'opening_rules_screen.dart';
@@ -77,8 +77,11 @@ class OpeningsScreen extends StatelessWidget {
       children: [
         for (final lesson in OpeningLesson.values)
           if (lesson.side == side)
-            _LessonRow(
-              lesson: lesson,
+            LessonRow(
+              fen: lesson.face.fen,
+              side: lesson.side,
+              name: context.strings.openingTexts[lesson]!.name,
+              text: context.strings.openingTexts[lesson]!.why,
               isLearned: settings.learnedOpenings.contains(lesson),
               onTap: () => _open(
                 context,
@@ -133,73 +136,6 @@ class _RulesCard extends StatelessWidget {
             FilledButton(
               onPressed: onOpen,
               child: Text(strings.openingRulesOpen),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _LessonRow extends StatelessWidget {
-  const _LessonRow({
-    required this.lesson,
-    required this.isLearned,
-    required this.onTap,
-  });
-
-  final OpeningLesson lesson;
-  final bool isLearned;
-  final VoidCallback onTap;
-
-  static const _boardSize = 72.0;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    final strings = context.strings;
-    final text = strings.openingTexts[lesson]!;
-    return InkWell(
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        child: Row(
-          children: [
-            ExcludeSemantics(
-              child: StaticChessboard(
-                size: _boardSize,
-                orientation: lesson.side,
-                fen: lesson.face.fen,
-                settings: StaticChessboardSettings(
-                  colorScheme: context.boardTheme.colors,
-                  borderRadius: const BorderRadius.all(Radius.circular(6)),
-                ),
-              ),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                spacing: 2,
-                children: [
-                  Text(text.name, style: theme.textTheme.titleMedium),
-                  Text(
-                    text.why,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: colors.onSurfaceVariant,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 8),
-            Icon(
-              isLearned ? Icons.check_circle : Icons.chevron_right,
-              color: isLearned ? colors.primary : colors.onSurfaceVariant,
-              semanticLabel: isLearned ? strings.openingLearned : null,
             ),
           ],
         ),

@@ -213,6 +213,7 @@ ChessGame? _parse(String text, DateTime now) {
     lastFen: position.fen,
     // Yozishmali o'yinda bu qolgan vaqt emas.
     clocks: speed == 'correspondence' ? const [] : clocksOf(nodes),
+    increment: incrementOf(header('TimeControl')),
   );
 }
 
@@ -287,6 +288,12 @@ DateTime? _date(String? date, String? time) {
     int.parse(clock[2]!),
     int.parse(clock[3]!),
   );
+}
+
+/// `180+2` dagi `2`, `600` da nol. Boshqacha yozuvda `null`.
+Duration? incrementOf(String? timeControl) {
+  final match = RegExp(r'^\d+(?:\+(\d+))?$').firstMatch(timeControl ?? '');
+  return match == null ? null : Duration(seconds: int.parse(match[1] ?? '0'));
 }
 
 /// Yurishlar yonidagi soat yozuvi. Bitta yurishda vaqt yozilmagan bo'lsa,

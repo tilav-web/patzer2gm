@@ -7,6 +7,7 @@ import 'package:analysis_core/analysis_core.dart'
         GamePhase,
         GameResult,
         GameSort,
+        Pace,
         SiteException;
 
 import '../screens/main_screen.dart' show MainTab;
@@ -18,10 +19,13 @@ import '../engine_factory.dart' show EnginePower;
 import '../game_controller.dart' show ReviewPage;
 import '../formatting.dart';
 import '../game_analysis.dart' show AnalysisLevel;
+import '../endgames/endgame_lessons.dart';
+import '../endgames/endgame_text.dart';
 import '../openings/opening_lessons.dart';
 import '../openings/opening_text.dart';
 import '../theme.dart' show BoardTheme;
 import 'coach_strings.dart';
+import 'endgame_texts_en.dart';
 import 'opening_texts_en.dart';
 import 'coach_strings_en.dart';
 import 'strings.dart';
@@ -1573,4 +1577,109 @@ class EnStrings implements Strings {
   @override
   String get openingDoneText =>
       'You found every move to the end. If an opponent plays differently, rely on the main rules.';
+
+  // Endshpil darslari
+
+  @override
+  Map<EndgameLesson, EndgameText> get endgameTexts => endgameTextsEn;
+  @override
+  String get endgames => 'Finishing the game';
+  @override
+  String get endgamesHint =>
+      'How to convert a win and save a difficult position. Every lesson ends with a game against Stockfish.';
+  @override
+  String get endgamesCardHint =>
+      'Giving mate, promoting a pawn and holding a draw.';
+  @override
+  String get mainIdea => 'The main idea';
+  @override
+  String endgameGoal(EndgameGoal goal) => switch (goal) {
+    EndgameGoal.mate => 'Give mate',
+    EndgameGoal.win => 'Win the position',
+    EndgameGoal.draw => 'Hold the draw',
+  };
+  @override
+  String get playEngine => 'Play against Stockfish';
+  @override
+  String get endgameFreeMoves =>
+      'You do not have to repeat the lesson: any move that keeps the result is right.';
+  @override
+  String endgameHold(int played, int total) =>
+      'Hold on for ${enCount(total - played, 'more move', 'more moves')}.';
+  @override
+  String get checkingMove => 'The engine is thinking';
+  @override
+  String endgameReplied(String move) => 'The opponent played: $move.';
+  @override
+  String get stalemateSlip =>
+      'Stalemate! The opponent has no moves and is not in check, so it is a draw. The move was taken back, find another.';
+  @override
+  String get winSlip =>
+      'After this move the opponent can draw. The move was taken back, find another.';
+  @override
+  String get drawSlip =>
+      'After this move the opponent wins. The move was taken back, find another.';
+  @override
+  String get endgameDrawn => 'It ended in a draw';
+  @override
+  String get endgameDrawnText =>
+      'The position repeated three times or 50 moves passed without a result. Recall the plan and start again.';
+  @override
+  String endgameDone(EndgameGoal goal) => goal == EndgameGoal.draw
+      ? 'Draw held!'
+      : goal == EndgameGoal.mate
+      ? 'Checkmate!'
+      : 'The win is secured!';
+  @override
+  String endgameDoneText(int moves) =>
+      'You did it against Stockfish in ${enCount(moves, 'move')}. Play it again in a few days to remember it.';
+
+  // Vaqt sarfi
+
+  @override
+  String get timeUse => 'How you use your time';
+  @override
+  String get timeUseHint =>
+      'Serious mistakes per 100 of your moves after move 10. Tap to practise.';
+  @override
+  String pace(Pace pace) => switch (pace) {
+    Pace.rushed => 'When rushing',
+    Pace.normal => 'At a normal pace',
+    Pace.long => 'After a long think',
+    Pace.low => 'When nearly out of time',
+  };
+  @override
+  String rushedMistakes(int count, int total) =>
+      '$count of ${enCount(total, 'mistake')} came from rushing with time on the clock.';
+  @override
+  String paceAdvice(Pace? worst) => switch (worst) {
+    Pace.rushed => 'You make more mistakes when you rush. Before moving, check what your opponent is attacking.',
+    Pace.long => 'Long thinks often end in a mistake too. Pick 2-3 candidate moves and compare only those.',
+    Pace.low => 'Mistakes grow when you are nearly out of time. Decide faster in the middlegame and save time for the end.',
+    _ => 'So far your pace does not clearly affect your mistakes.',
+  };
+  @override
+  String get longThinks => 'Your longest thinks';
+  @override
+  String get longThinksHint => 'Tap to open the game.';
+  @override
+  String longThink(DateTime date, int number, String san) =>
+      'Move $number, $san · ${day(date)}';
+  @override
+  String thinkTime(Duration time) => time.inSeconds < 60
+      ? '${time.inSeconds} s'
+      : '${time.inMinutes} min ${time.inSeconds % 60} s';
+  @override
+  String longThinkNote({
+    required double share,
+    required bool isMistake,
+    required bool ranLow,
+  }) => [
+    '${percent(100 * share)} of your time',
+    if (isMistake) 'still a mistake',
+    if (ranLow) 'ran short of time later',
+  ].join(' · ');
+  @override
+  String get gameNotLoaded =>
+      'Could not load the game. Check your internet connection.';
 }

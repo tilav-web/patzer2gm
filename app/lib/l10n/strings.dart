@@ -7,6 +7,7 @@ import 'package:analysis_core/analysis_core.dart'
         GamePhase,
         GameResult,
         GameSort,
+        Pace,
         SiteException;
 
 import '../screens/main_screen.dart' show MainTab;
@@ -18,10 +19,13 @@ import '../engine_factory.dart' show EnginePower;
 import '../game_controller.dart' show ReviewPage;
 import '../formatting.dart';
 import '../game_analysis.dart' show AnalysisLevel;
+import '../endgames/endgame_lessons.dart';
+import '../endgames/endgame_text.dart';
 import '../openings/opening_lessons.dart';
 import '../openings/opening_text.dart';
 import '../theme.dart' show BoardTheme;
 import 'coach_strings.dart';
+import 'endgame_texts_uz.dart';
 import 'opening_texts_uz.dart';
 import 'coach_strings_uz.dart';
 
@@ -1098,4 +1102,79 @@ class Strings {
   String get openingDone => 'Debyut tayyor!';
   String get openingDoneText =>
       "Yurishlarni oxirigacha to'g'ri topdingiz. Raqib boshqacha yursa, asosiy qoidalarga tayaning.";
+
+  // Endshpil darslari
+
+  Map<EndgameLesson, EndgameText> get endgameTexts => endgameTextsUz;
+  String get endgames => "O'yinni yakunlash";
+  String get endgamesHint =>
+      "Yutuqni oxiriga yetkazish va yomon holatni durangga olib chiqish. Har dars oxirida Stockfish'ga qarshi o'ynaysiz.";
+  String get endgamesCardHint =>
+      "Mat qo'yish, piyodani farzin qilish va durangni saqlash.";
+  String get mainIdea => 'Asosiy g\'oya';
+  String endgameGoal(EndgameGoal goal) => switch (goal) {
+    EndgameGoal.mate => 'Mat qo\'ying',
+    EndgameGoal.win => 'Yutib oling',
+    EndgameGoal.draw => 'Durangni saqlang',
+  };
+  String get playEngine => "Stockfish'ga qarshi o'ynang";
+  String get endgameFreeMoves =>
+      "Darsdagi yurishlarni aynan takrorlash shart emas: natijani saqlaydigan har qanday yurish to'g'ri.";
+  String endgameHold(int played, int total) =>
+      "Yana ${total - played} yurish chidang.";
+  String get checkingMove => 'Dvijok o\'ylayapti';
+  String endgameReplied(String move) => 'Raqib javobi: $move.';
+  String get stalemateSlip =>
+      'Pat! Raqibda yurish qolmadi va shoh ostida emas, bu durang. Yurish qaytarildi, boshqasini toping.';
+  String get winSlip =>
+      "Bu yurishdan keyin raqib durang qila oladi. Yurish qaytarildi, boshqasini toping.";
+  String get drawSlip =>
+      "Bu yurishdan keyin raqib yutadi. Yurish qaytarildi, boshqasini toping.";
+  String get endgameDrawn => "Durang bo'lib qoldi";
+  String get endgameDrawnText =>
+      "Holat uch marta takrorlandi yoki 50 yurish ichida natija bo'lmadi. Rejani eslab, boshidan urinib ko'ring.";
+  String endgameDone(EndgameGoal goal) => goal == EndgameGoal.draw
+      ? 'Durang saqlandi!'
+      : goal == EndgameGoal.mate
+      ? 'Mat!'
+      : "Yutuq qo'lda!";
+  String endgameDoneText(int moves) =>
+      "Buni Stockfish'ga qarshi $moves yurishda uddaladingiz. Bir necha kundan keyin yana o'ynab ko'ring, shunda esda qoladi.";
+
+  // Vaqt sarfi
+
+  String get timeUse => "Vaqtni qanday sarflaysiz";
+  String get timeUseHint =>
+      "10-yurishdan keyingi har 100 yurishingizda nechta jiddiy xato. Mashq qilish uchun bosing.";
+  String pace(Pace pace) => switch (pace) {
+    Pace.rushed => 'Shoshib yurganda',
+    Pace.normal => 'Odatdagi sur\'atda',
+    Pace.long => 'Uzoq o\'ylaganda',
+    Pace.low => 'Vaqt tugay deganda',
+  };
+  String rushedMistakes(int count, int total) =>
+      "$total ta xatodan $count tasi vaqt yetarli bo'la turib shoshganda qilingan.";
+  String paceAdvice(Pace? worst) => switch (worst) {
+    Pace.rushed => "Shoshganda ko'proq xato qilasiz. Yurishdan oldin raqib nimaga hujum qilayotganini tekshiring.",
+    Pace.long => "Uzoq o'ylagan yurishlaringizda ham xato ko'p. 2-3 ta yurishni tanlab, faqat shularni solishtiring.",
+    Pace.low => "Xatolar vaqt tugay deganda ko'payadi. O'yin o'rtasida tezroq qaror qilib, oxiriga vaqt qoldiring.",
+    _ => "Hozircha sur'at xatolar soniga sezilarli ta'sir qilmayapti.",
+  };
+  String get longThinks => "Eng ko'p vaqt ketgan yurishlar";
+  String get longThinksHint => "O'yinni ochish uchun bosing.";
+  String longThink(DateTime date, int number, String san) =>
+      '$number-yurish $san · ${day(date)}';
+  String thinkTime(Duration time) => time.inSeconds < 60
+      ? '${time.inSeconds} soniya'
+      : '${time.inMinutes} daq ${time.inSeconds % 60} s';
+  String longThinkNote({
+    required double share,
+    required bool isMistake,
+    required bool ranLow,
+  }) => [
+    "vaqtning ${(100 * share).round()} foizi",
+    if (isMistake) 'baribir xato',
+    if (ranLow) 'keyin vaqt yetmadi',
+  ].join(' · ');
+  String get gameNotLoaded => "O'yinni yuklab bo'lmadi. Internetni tekshiring.";
 }

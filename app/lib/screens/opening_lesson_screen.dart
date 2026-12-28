@@ -11,6 +11,7 @@ import '../theme.dart';
 import '../widgets/board_layout.dart';
 import '../widgets/game_board.dart';
 import '../widgets/glyph_badge.dart';
+import '../widgets/lesson_parts.dart';
 
 /// Bitta debyut: sababi, yurishlari bittalab va o'zi o'ynab ko'rish.
 class OpeningLessonScreen extends StatefulWidget {
@@ -142,16 +143,7 @@ class _Progress extends StatelessWidget {
       LessonPhase.practice => c.index,
       LessonPhase.plan || LessonPhase.finished => count,
     };
-    return Row(
-      children: [
-        Expanded(child: LinearProgressIndicator(value: done / count)),
-        const SizedBox(width: 12),
-        Text(
-          '$done/$count',
-          style: const TextStyle(fontWeight: FontWeight.w700),
-        ),
-      ],
-    );
+    return LessonProgress(done: done, count: count);
   }
 }
 
@@ -199,23 +191,7 @@ class _Info extends StatelessWidget {
         ),
       ],
     };
-    final theme = Theme.of(context).textTheme;
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            for (final (i, (title, body)) in sections.indexed) ...[
-              if (i > 0) const SizedBox(height: 14),
-              Text(title, style: theme.titleLarge),
-              const SizedBox(height: 6),
-              Text(body, style: theme.bodyLarge),
-            ],
-          ],
-        ),
-      ),
-    );
+    return LessonInfo(sections);
   }
 }
 
@@ -228,7 +204,10 @@ class _Actions extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = controller;
     final strings = context.strings;
-    final (secondary, primary) = switch (c.phase) {
+    final (
+      (String, VoidCallback)? secondary,
+      (String, VoidCallback?) primary,
+    ) = switch (c.phase) {
       LessonPhase.intro => (null, (strings.startLesson, c.next)),
       LessonPhase.study => ((strings.previous, c.back), (strings.next, c.next)),
       LessonPhase.plan => (
@@ -244,22 +223,6 @@ class _Actions extends StatelessWidget {
         (strings.finish, () => Navigator.of(context).pop()),
       ),
     };
-    Widget label(String text) =>
-        FittedBox(fit: BoxFit.scaleDown, child: Text(text));
-    return Row(
-      spacing: 10,
-      children: [
-        if (secondary case final (String, VoidCallback) action)
-          Expanded(
-            child: OutlinedButton(
-              onPressed: action.$2,
-              child: label(action.$1),
-            ),
-          ),
-        Expanded(
-          child: FilledButton(onPressed: primary.$2, child: label(primary.$1)),
-        ),
-      ],
-    );
+    return LessonActions(secondary: secondary, primary: primary);
   }
 }

@@ -80,15 +80,7 @@ Kodni o'qish tartibi: `main.rs` (manzillar), `config.rs`, `auth.rs`, `devices.rs
 
 Funksiyani masofadan o'chirish va "yangi versiya bor" xabari panelning "Ilova" bo'limida, ilovada `lib/remote/remote_config.dart`. Yangi funksiya `Feature` ga, serverda `features` jadvaliga (migratsiya) va panelda `lib/features.ts` ga qo'shiladi. Server javob bermasa, ilova oxirgi olgan sozlamasi bilan ishlaydi.
 
-Baza va rasmlar har kuni `/opt/patzer2gm-backups` ga nusxalanadi, o'rnatilishi `server/deploy/patzer2gm-backup.timer` da. Tiklash (hozirgi ma'lumot nusxadagisi bilan almashadi):
-
-```bash
-cd /opt/patzer2gm/server
-docker compose stop server
-docker compose exec -T db pg_restore -U patzer2gm -d patzer2gm --clean --if-exists --single-transaction < KUN.dump
-docker compose start server
-docker compose exec -T server tar -C /data -xf - < KUN.images.tar
-```
+Serverga joylash, yangilash, zaxira nusxa va tiklash: `DEPLOY.md`.
 
 ## Sayt va Windows o'rnatuvchisi
 

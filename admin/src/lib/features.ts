@@ -6,4 +6,5 @@ export const featureNames: Record<string, string> = {
   endgames: "Endshpil darslari",
   strongEngine: "Kuchli dvijok",
   pgnImport: "PGN qo'shish",
+  puzzles: "Boshqotirmalar",
 }

@@ -1,6 +1,6 @@
 import { type AuditEntry, platformNames } from "@/lib/api"
 import { featureNames } from "@/lib/features"
-import { browserName } from "@/lib/format"
+import { browserName, formatDay } from "@/lib/format"
 
 /** Jurnal yozuvi odam tilida. Turlari: server/src/audit.rs */
 export function describe({ action, details }: AuditEntry): string {
@@ -36,7 +36,13 @@ export function describe({ action, details }: AuditEntry): string {
     case "lessons_published":
       return `Darslarni chop etdi, ${details.version}-nashr${details.title ? `: «${details.title}»` : ""}`
     case "release_restored":
-      return `Darslarning ${details.from}-nashrini qaytardi (${details.version}-nashr)`
+      return `${details.kind === "puzzles" ? "Boshqotirmalarning" : "Darslarning"} ${details.from}-nashrini qaytardi (${details.version}-nashr)`
+    case "puzzle_changed":
+      return `Boshqotirmani o'zgartirdi: ${details.title}`
+    case "puzzles_published":
+      return `Boshqotirmalarni chop etdi, ${details.version}-nashr${details.title ? `: «${details.title}»` : ""}`
+    case "daily_changed":
+      return `${formatDay(details.day!)} boshqotirmasi: ${details.title || "server tanlaydigan qildi"}`
     default:
       return action
   }

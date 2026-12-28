@@ -9,7 +9,7 @@ import { Switch } from "@/components/ui/switch"
 import { type Lesson, type LessonEntry, api } from "@/lib/api"
 import { kindNames, kinds, lessonName } from "@/lib/lessons"
 import { lessonsQuery } from "@/lib/query"
-import { Releases } from "@/pages/lessons/releases"
+import { LessonReleases } from "@/pages/lessons/releases"
 
 export function LessonsPage() {
   const lessons = useQuery(lessonsQuery)
@@ -22,7 +22,7 @@ export function LessonsPage() {
       <Loaded query={lessons}>
         {(list) => (
           <>
-            <Releases list={list} />
+            <LessonReleases list={list} />
             {kinds.map((kind) => (
               <Kind key={kind} kind={kind} all={list.lessons} />
             ))}

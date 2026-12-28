@@ -4,9 +4,10 @@ import '../app_services.dart';
 import '../batch_analysis.dart';
 import '../l10n/strings.dart';
 import 'batch_card.dart';
+import 'daily_card.dart';
 import 'mistake_slider.dart';
 
-/// Ro'yxat tepasi: xatolar slaydi va bir nechta o'yin tahlili.
+/// Ro'yxat tepasi: xatolar slaydi, kun boshqotirmasi va bir nechta o'yin tahlili.
 class GamesHeader extends StatelessWidget {
   const GamesHeader({
     super.key,
@@ -31,6 +32,7 @@ class GamesHeader extends StatelessWidget {
     spacing: 12,
     children: [
       MistakeSlider(services: services),
+      DailyCard(services: services),
       ListenableBuilder(
         listenable: batch,
         builder: (context, _) => batch.state != BatchState.idle

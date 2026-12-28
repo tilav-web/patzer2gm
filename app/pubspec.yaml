@@ -71,6 +71,7 @@ flutter:
   assets:
     - assets/opening_book.txt
     - assets/content/lessons.json
+    - assets/content/puzzles.json
     - assets/mark.png
     - assets/fonts/OFL.txt
   fonts:

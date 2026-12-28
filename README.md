@@ -46,6 +46,16 @@ Yurishlari va uch tildagi matnlari `app/assets/content/lessons.json` da. Panelni
 
 Ekranlari `app/lib/openings/` va `app/lib/endgames/` ga tayanadi. Endshpil mashqida darsdagi yurish shart emas: Stockfish natija saqlanganini tekshiradi va raqib uchun yuradi.
 
+## Boshqotirmalar
+
+[Lichess ochiq bazasidan](https://database.lichess.org/#puzzles) (CC0) olingan. Darslardagidek: `app/assets/content/puzzles.json` ilovadagi zaxira va bazaning boshlang'ich ma'lumoti, panelda chop etilgan nashr uning o'rniga o'tadi (`app/lib/puzzles/`, `server/src/puzzles.rs`). Kun boshqotirmasini server o'zi tanlaydi yoki panelda belgilanadi, ilova ikki haftalik ro'yxatni oldindan oladi. Uni chop etish shart emas.
+
+Yangilarini qo'shish: har mavzu va darajadan ko'pi bilan shuncha tanlanadi, borlari takrorlanmaydi. Keyin panelda chop etiladi.
+
+```bash
+zstd -dc lichess_db_puzzle.csv.zst | cargo run -- import-puzzles - 80
+```
+
 ## Dvijok navbati
 
 Telefonda bir vaqtda bitta Stockfish ishlaydi. Ekranlar uni `services.engines.open()` bilan oladi, bir nechta o'yin tahlili (`batch_analysis.dart`) esa fonda ishlaydi va ekran dvijok so'raganda to'xtab turadi.
@@ -66,7 +76,7 @@ cd admin && npm install && npm run dev   # http://localhost:5173
 cd app && flutter run --dart-define=SERVER_URL=http://127.0.0.1:3000
 ```
 
-Kodni o'qish tartibi: `main.rs` (manzillar), `config.rs`, `auth.rs`, `devices.rs`, `media.rs`, `posts.rs`, `push/`, `lessons.rs` va `releases.rs` (darslar va nashrlar), `audit.rs` (jurnal). Panelda har bo'lim `admin/src/pages/` dagi alohida sahifa. `SERVER_URL` berilmasa, ilovada yangiliklar butunlay o'chiq. GitHub'da u va `FIREBASE_*` qiymatlari Settings → Variables'da turadi, serverda esa `docker compose -f server/compose.yml up -d --build` ishlatiladi (`.env` da `POSTGRES_PASSWORD` kerak).
+Kodni o'qish tartibi: `main.rs` (manzillar), `config.rs`, `auth.rs`, `devices.rs`, `media.rs`, `posts.rs`, `push/`, `lessons.rs`, `puzzles.rs` va `releases.rs` (darslar, boshqotirmalar va nashrlar), `audit.rs` (jurnal). Panelda har bo'lim `admin/src/pages/` dagi alohida sahifa. `SERVER_URL` berilmasa, ilovada yangiliklar butunlay o'chiq. GitHub'da u va `FIREBASE_*` qiymatlari Settings → Variables'da turadi, serverda esa `docker compose -f server/compose.yml up -d --build` ishlatiladi (`.env` da `POSTGRES_PASSWORD` kerak).
 
 Funksiyani masofadan o'chirish va "yangi versiya bor" xabari panelning "Ilova" bo'limida, ilovada `lib/remote/remote_config.dart`. Yangi funksiya `Feature` ga, serverda `features` jadvaliga (migratsiya) va panelda `lib/features.ts` ga qo'shiladi. Server javob bermasa, ilova oxirgi olgan sozlamasi bilan ishlaydi.
 

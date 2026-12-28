@@ -29,6 +29,7 @@ const MAX_NOTE: usize = 200;
 #[sqlx(type_name = "text", rename_all = "lowercase")]
 pub enum Kind {
     Lessons,
+    Puzzles,
 }
 
 /// Ilova yangisi bor-yo'qligini shundan biladi.
@@ -87,6 +88,11 @@ pub async fn add(
     .bind(note)
     .fetch_one(db)
     .await
+}
+
+#[derive(Deserialize)]
+pub struct Publish {
+    pub note: String,
 }
 
 pub fn check_note(note: &str) -> Result<&str> {

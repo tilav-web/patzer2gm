@@ -9,6 +9,7 @@ import {
   LogOut,
   Megaphone,
   MessageSquare,
+  Puzzle,
   Settings,
   Smartphone,
 } from "lucide-react"
@@ -42,6 +43,7 @@ const sections = [
   { path: "/crashes", title: "Xatoliklar", icon: Bug },
   { path: "/feedback", title: "Fikrlar", icon: MessageSquare },
   { path: "/lessons", title: "Darslar", icon: GraduationCap },
+  { path: "/puzzles", title: "Boshqotirmalar", icon: Puzzle },
   { path: "/media", title: "Rasmlar", icon: Images },
   { path: "/journal", title: "Jurnal", icon: History },
   { path: "/settings", title: "Sozlamalar", icon: Settings },
@@ -84,7 +86,7 @@ function Menu({ login }: { login: string }) {
           <nav aria-label="Bo'limlar">
             <SidebarMenu>
               {sections.map(({ path, title, icon: Icon }) => {
-                // Dars muharriri ham «Darslar» ichida.
+                // Muharrirlar ham o'z bo'limi ichida.
                 const active = `/${pathname.split("/")[1]}` === path
                 return (
                   <SidebarMenuItem key={path}>

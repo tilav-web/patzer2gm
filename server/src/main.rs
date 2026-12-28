@@ -17,6 +17,7 @@ mod lessons;
 mod media;
 mod posts;
 mod push;
+mod puzzles;
 mod releases;
 mod telemetry;
 #[cfg(test)]
@@ -69,11 +70,23 @@ async fn main() -> anyhow::Result<()> {
     match args.iter().map(String::as_str).collect::<Vec<_>>()[..] {
         [] => {}
         ["add-admin", login] => return auth::add_admin_from_terminal(&db, login).await,
-        _ => anyhow::bail!("Noma'lum buyruq. Mavjudi: add-admin <login>"),
+        // Fayl o'rniga `-`: standart kirishdan o'qiydi.
+        ["import-puzzles", file, each] => {
+            puzzles::seed(&db).await?;
+            let each = each.parse().context("Oxirgisi: har mavzudan nechtadan")?;
+            return match file {
+                "-" => puzzles::import(&db, std::io::stdin().lock(), each).await,
+                _ => puzzles::import(&db, std::fs::File::open(file)?, each).await,
+            };
+        }
+        _ => anyhow::bail!(
+            "Noma'lum buyruq. Mavjudi: add-admin <login>, import-puzzles <fayl.csv> <nechtadan>"
+        ),
     }
 
     posts::finish_interrupted(&db).await?;
     lessons::seed(&db).await?;
+    puzzles::seed(&db).await?;
     tokio::spawn(telemetry::keep_clean(db.clone()));
     let app = App {
         db,
@@ -143,6 +156,12 @@ fn router(app: App, admin_dir: &std::path::Path) -> Router {
             "/lessons/{id}",
             put(lessons::update).delete(lessons::remove),
         )
+        .route("/puzzles", get(puzzles::list))
+        .route("/puzzles/changes", get(puzzles::changes))
+        .route("/puzzles/publish", post(puzzles::publish))
+        .route("/puzzles/{slug}", get(puzzles::get).put(puzzles::update))
+        .route("/daily", get(puzzles::days))
+        .route("/daily/{day}", put(puzzles::set_day))
         .route("/releases/{kind}", get(releases::list))
         .route(
             "/releases/{kind}/{version}/restore",
@@ -156,6 +175,7 @@ fn router(app: App, admin_dir: &std::path::Path) -> Router {
         .route("/api/posts", get(posts::feed))
         .route("/api/config", get(app_config::get))
         .route("/api/content/{kind}/{version}", get(releases::get))
+        .route("/api/daily", get(puzzles::daily))
         .route("/api/events", post(telemetry::add))
         .route("/api/installs/{id}", delete(telemetry::forget))
         .route("/api/crashes", post(crashes::add))

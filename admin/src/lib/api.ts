@@ -59,6 +59,8 @@ export type AuditEntry = {
     minimum?: number
     /** Nashr raqami va u qaysi eski nashrdan olingani. */
     version?: number
+    kind?: ReleaseKind
+    day?: string
     from?: number
   }
 }
@@ -206,6 +208,37 @@ export type LessonList = {
   reordered: boolean
 }
 
+/** Lichess'ning ochiq bazasidan: server/src/puzzles.rs */
+export type Puzzle = {
+  id: string
+  fen: string
+  /** UCI, birinchisi raqibniki. */
+  moves: string
+  rating: number
+  themes: string[]
+  hint?: LocalText
+  why?: LocalText
+}
+export type PuzzleEntry = { hidden: boolean; puzzle: Puzzle }
+export type PuzzleList = {
+  puzzles: PuzzleEntry[]
+  total: number
+  page_size: number
+}
+export type PuzzleDraft = {
+  hidden: boolean
+  hint: LocalText | null
+  why: LocalText | null
+}
+export type PuzzleChanges = {
+  version: number
+  added: number
+  changed: number
+  removed: number
+}
+export type DailyPuzzle = { day: string; puzzle: Puzzle }
+
+export type ReleaseKind = "lessons" | "puzzles"
 /** Chop etilgan nusxa. */
 export type Published = { version: number; note: string; created_at: number }
 
@@ -292,11 +325,34 @@ export const api = {
     send<null>("PUT", `/lessons/${id}`, { hidden, lesson }),
   deleteLesson: (id: number) => remove(`/lessons/${id}`),
   orderLessons: (ids: number[]) => send<null>("PUT", "/lessons/order", ids),
-  publishLessons: (note: string) =>
-    send<{ version: number }>("POST", "/lessons/publish", { note }),
-  lessonReleases: () => request<Published[]>("/releases/lessons"),
-  restoreLessons: (version: number) =>
-    request<null>(`/releases/lessons/${version}/restore`, { method: "POST" }),
+
+  puzzles: (filter: {
+    theme: string
+    min?: number
+    max?: number
+    page: number
+  }) => {
+    const query = new URLSearchParams({ page: String(filter.page) })
+    if (filter.theme) query.set("theme", filter.theme)
+    if (filter.min !== undefined) query.set("min", String(filter.min))
+    if (filter.max !== undefined) query.set("max", String(filter.max))
+    return request<PuzzleList>(`/puzzles?${query}`)
+  },
+  puzzle: (id: string) =>
+    request<PuzzleEntry>(`/puzzles/${encodeURIComponent(id)}`),
+  savePuzzle: (id: string, draft: PuzzleDraft) =>
+    send<null>("PUT", `/puzzles/${id}`, draft),
+  puzzleChanges: () => request<PuzzleChanges>("/puzzles/changes"),
+  daily: () => request<DailyPuzzle[]>("/daily"),
+  /** `null`: server o'zi boshqasini tanlaydi. */
+  setDaily: (day: string, puzzle: string | null) =>
+    send<null>("PUT", `/daily/${day}`, { puzzle }),
+
+  publish: (kind: ReleaseKind, note: string) =>
+    send<{ version: number }>("POST", `/${kind}/publish`, { note }),
+  releases: (kind: ReleaseKind) => request<Published[]>(`/releases/${kind}`),
+  restore: (kind: ReleaseKind, version: number) =>
+    request<null>(`/releases/${kind}/${version}/restore`, { method: "POST" }),
 
   audit: (last: number | null) =>
     request<AuditEntry[]>(`/audit${before(last)}`),

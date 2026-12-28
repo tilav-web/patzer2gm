@@ -10,10 +10,10 @@ import { Confirm } from "@/components/confirm"
 import { LanguageTabs } from "@/components/language-tabs"
 import { Page } from "@/components/layout"
 import { Loaded } from "@/components/list"
+import { TextInput } from "@/components/text-input"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Textarea } from "@/components/ui/textarea"
 import { UnsavedGuard } from "@/components/unsaved-guard"
 import {
   type Language,
@@ -108,6 +108,7 @@ function Editor({ entry, saved }: { entry?: LessonEntry; saved: Lesson }) {
         label={label}
         hint={hint}
         short={name === "name"}
+        limit={name === "name" ? 60 : 600}
         value={text[language]}
         onChange={(value) =>
           setDraft({
@@ -209,6 +210,7 @@ function Editor({ entry, saved }: { entry?: LessonEntry; saved: Lesson }) {
                     key={step}
                     id="move"
                     label={`${playLine(lesson)[step].title} yurishining izohi`}
+                    limit={600}
                     value={move.text[language]}
                     onChange={(value) =>
                       setDraft({
@@ -294,45 +296,5 @@ function Editor({ entry, saved }: { entry?: LessonEntry; saved: Lesson }) {
       </form>
       <UnsavedGuard when={!!draft} />
     </Page>
-  )
-}
-
-function TextInput(props: {
-  id: string
-  label: string
-  hint?: string
-  /** Bir qatorli. */
-  short?: boolean
-  value: string
-  onChange: (value: string) => void
-}) {
-  // Chegaralar: server/src/lessons.rs
-  const limit = props.short ? 60 : 600
-  const common = {
-    id: props.id,
-    value: props.value,
-    maxLength: limit,
-    "aria-describedby": `${props.id}-hint`,
-  }
-  return (
-    <div className="grid gap-2">
-      <Label htmlFor={props.id}>{props.label}</Label>
-      {props.short ? (
-        <Input
-          {...common}
-          onChange={(event) => props.onChange(event.target.value)}
-        />
-      ) : (
-        <Textarea
-          {...common}
-          rows={5}
-          onChange={(event) => props.onChange(event.target.value)}
-        />
-      )}
-      <p id={`${props.id}-hint`} className="text-sm text-muted-foreground">
-        {props.hint && `${props.hint}. `}
-        {props.value.length}/{limit}
-      </p>
-    </div>
   )
 }

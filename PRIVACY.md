@@ -14,7 +14,7 @@ Patzer2GM is published by TILAV MCHJ (TILAV LLC). This policy explains what the 
 
 **News notifications.** So that news about the app can reach you, the app sends our server a notification address for your device, the platform (iPhone, Android or Windows) and the app language. On iPhone and Android the address is issued by Apple or Google, who also deliver the notifications. On Windows it is a random identifier created by the app. The address is removed after Apple or Google tell us that the app is no longer installed. You can turn notifications off in your device settings.
 
-**App settings.** When it opens, the app asks our server which features are available and whether there is a newer version. The request contains only the platform.
+**App settings.** When it opens, the app asks our server which features are available and whether there is a newer version. The request contains only the platform. If there are newer lessons or puzzles, including the puzzle of the day, the app downloads them. These requests contain nothing about you.
 
 **Statistics and errors, only if you agree.** The app asks once, and nothing is sent before you agree. If you agree, the app creates a random identifier that is not linked to your username or your notification address, and sends:
 

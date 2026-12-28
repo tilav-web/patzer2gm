@@ -12,18 +12,24 @@ type Props = {
   lastMove?: Move
   side: "white" | "black"
   /** "e4d5" */
-  arrows: string[]
+  arrows?: string[]
   /** Yurish tanlangan. Berilmasa, donalar qimirlamaydi. */
   onMove?: (from: string, to: string) => void
   /** Chiziq chizilgan yoki borining ustidan qayta chizilgan. */
-  onArrow: (arrow: string) => void
+  onArrow?: (arrow: string) => void
   /** Chap tugma ham chiziq chizadi: telefonda o'ng tugma yo'q. */
-  drawing: boolean
+  drawing?: boolean
 }
 
 /** Doska. Chiziq o'ng tugma bilan sudrab, [drawing] da ikki katakka bosib
  * ham chiziladi. */
-export function Board({ chess, side, arrows, drawing, ...props }: Props) {
+export function Board({
+  chess,
+  side,
+  arrows = [],
+  drawing = false,
+  ...props
+}: Props) {
   const element = useRef<HTMLDivElement>(null)
   const board = useRef<Api>(null)
   // Chiziq boshlangan katak.
@@ -91,10 +97,10 @@ export function Board({ chess, side, arrows, drawing, ...props }: Props) {
     if (!start || !end) return
     if (start !== end) {
       setFrom(undefined)
-      onArrow(start + end)
+      onArrow?.(start + end)
     } else if (drawing) {
       setFrom(from ? undefined : end)
-      if (from && from !== end) onArrow(from + end)
+      if (from && from !== end) onArrow?.(from + end)
     }
   }
 

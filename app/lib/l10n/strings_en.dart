@@ -21,6 +21,7 @@ import '../formatting.dart';
 import '../game_analysis.dart' show AnalysisLevel;
 import '../endgames/endgame_lessons.dart';
 import '../remote/telemetry.dart' show FeedbackKind;
+import '../puzzles/puzzle.dart';
 import '../theme.dart' show BoardTheme;
 import 'language.dart';
 import 'coach_strings.dart';
@@ -1585,6 +1586,88 @@ class EnStrings implements Strings {
   @override
   String feedbackIncludes(String system, int build) =>
       "The app language, version and system name are sent with your message: $system, version $build.";
+
+  // Boshqotirmalar
+
+  @override
+  String get puzzles => 'Puzzles';
+  @override
+  String get puzzlesHint => 'Forks, mates, pins: by topic and at your level.';
+  @override
+  String get puzzleTopics => 'Topics';
+  @override
+  String get dailyPuzzle => 'Puzzle of the day';
+  @override
+  String get dailyPuzzleDone => 'Done for today. A new one comes tomorrow.';
+  @override
+  String get findWinning => 'Find the strongest move';
+  @override
+  String get puzzleWrong => 'Not this move';
+  @override
+  String get puzzleWrongText =>
+      'Think about how your opponent would reply and look for another move.';
+  @override
+  String puzzlesSolved(int solved, int total) => '$solved of $total solved';
+  @override
+  String puzzleRating(int rating) => 'Rating: $rating';
+  @override
+  String sideToMove(Side side) =>
+      side == Side.white ? 'White to move' : 'Black to move';
+  @override
+  String puzzleLevel(PuzzleLevel level) => switch (level) {
+    PuzzleLevel.easy => 'Easy',
+    PuzzleLevel.medium => 'Medium',
+    PuzzleLevel.hard => 'Hard',
+  };
+  @override
+  (String, String) puzzleTheme(PuzzleTheme theme) => switch (theme) {
+    PuzzleTheme.mateIn1 => ('Mate in one', 'Checkmate right away.'),
+    PuzzleTheme.mateIn2 => (
+      'Mate in two',
+      'Whatever the reply to your first move, the second one is checkmate.',
+    ),
+    PuzzleTheme.mateIn3 => (
+      'Mate in three',
+      'Checkmate comes on your third move and there is no escape.',
+    ),
+    PuzzleTheme.backRankMate => (
+      'Back-rank mate',
+      'The king is shut in by its own pawns and gets mated on the last rank.',
+    ),
+    PuzzleTheme.hangingPiece => (
+      'Hanging piece',
+      'Take a piece that nothing protects.',
+    ),
+    PuzzleTheme.fork => (
+      'Fork',
+      'One piece attacks two or more at the same time.',
+    ),
+    PuzzleTheme.pin => (
+      'Pin',
+      'If the piece moves, a more valuable one behind it is exposed.',
+    ),
+    PuzzleTheme.skewer => (
+      'Skewer',
+      'The valuable piece in front moves away and you take the one behind it.',
+    ),
+    PuzzleTheme.discoveredAttack => (
+      'Discovered attack',
+      'One piece steps aside and opens the attack of another.',
+    ),
+    PuzzleTheme.deflection => (
+      'Deflection',
+      'A defender is forced to leave its post.',
+    ),
+    PuzzleTheme.trappedPiece => (
+      'Trapped piece',
+      'The piece has no safe square left.',
+    ),
+    PuzzleTheme.promotion => ('Promotion', 'Bring your pawn to the last rank.'),
+    PuzzleTheme.sacrifice => (
+      'Sacrifice',
+      'Give up a piece to get more in return.',
+    ),
+  };
 
   // O'yinni boshlash
 

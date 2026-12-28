@@ -54,7 +54,7 @@ class LessonInfo extends StatelessWidget {
 class LessonActions extends StatelessWidget {
   const LessonActions({super.key, this.secondary, required this.primary});
 
-  final (String, VoidCallback)? secondary;
+  final (String, VoidCallback?)? secondary;
   final (String, VoidCallback?) primary;
 
   @override

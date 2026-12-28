@@ -100,6 +100,7 @@ async fn start(db: PgPool) -> Server {
 
     auth::add_admin(&db, "admin", PASSWORD).await.unwrap();
     crate::lessons::seed(&db).await.unwrap();
+    crate::puzzles::seed(&db).await.unwrap();
 
     let http = reqwest::Client::new();
     let rsa = String::from_utf8(new_key(&["genrsa", "2048"])).unwrap();
@@ -508,7 +509,7 @@ async fn ilova_sozlamalari_platforma_boyicha_ozgaradi(db: PgPool) {
     let cookie = server.cookie().await;
     let on = json!({ "enabled": true, "min_build": 0, "percent": 100 });
     let config = server.get("/api/config?platform=android", "").await;
-    assert_eq!(config["features"].as_object().unwrap().len(), 6);
+    assert_eq!(config["features"].as_object().unwrap().len(), 7);
     assert_eq!(config["features"]["video"], on);
     assert_eq!(config["release"]["latest"], 0);
 
@@ -731,6 +732,7 @@ async fn darslar_chop_etiladi_va_qaytariladi(db: PgPool) {
     let cookie = server.cookie().await;
     // Qayta ishga tushganda ikkinchi marta to'ldirilmaydi.
     crate::lessons::seed(&db).await.unwrap();
+    crate::puzzles::seed(&db).await.unwrap();
     let latest = async || {
         let config = server.get("/api/config?platform=ios", "").await;
         config["content"]["lessons"].clone()
@@ -859,4 +861,136 @@ async fn darslar_chop_etiladi_va_qaytariladi(db: PgPool) {
     let history = server.get("/api/admin/releases/lessons", &cookie).await;
     assert_eq!(history[0]["note"], "1-nashr qaytarildi");
     assert_eq!(history[1]["note"], "Sinov");
+}
+
+#[sqlx::test]
+async fn boshqotirmalar_va_kun_boshqotirmasi(db: PgPool) {
+    let server = start(db.clone()).await;
+    let cookie = server.cookie().await;
+    let daily = async || {
+        let url = format!("{}/api/daily", server.url);
+        let response = server.http.get(url).send().await.unwrap();
+        response.json::<Value>().await.unwrap()
+    };
+
+    // Kecha, bugun va 14 kun oldinga. Qayta so'ralganda almashmaydi.
+    let days = daily().await;
+    assert_eq!(days.as_array().unwrap().len(), 16);
+    assert_eq!(daily().await, days);
+    let ids: std::collections::HashSet<_> = days
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|day| day["puzzle"]["id"].as_str().unwrap())
+        .collect();
+    assert_eq!(ids.len(), 16);
+
+    let found = server
+        .get("/api/admin/puzzles?theme=fork&min=1000&max=1200", &cookie)
+        .await;
+    let forks = found["puzzles"].as_array().unwrap();
+    assert!(found["total"].as_u64().unwrap() as usize >= forks.len());
+    for entry in forks {
+        let puzzle = &entry["puzzle"];
+        assert!(
+            puzzle["themes"]
+                .as_array()
+                .unwrap()
+                .contains(&json!("fork"))
+        );
+        assert!((1000..=1200).contains(&puzzle["rating"].as_i64().unwrap()));
+    }
+
+    // Kunni admin belgilaydi, bugungisini esa almashtirolmaydi.
+    let fork = forks[0]["puzzle"]["id"].as_str().unwrap();
+    let day = |index: usize| format!("daily/{}", days[index]["day"].as_str().unwrap());
+    let choose = |id: Value| json!({ "puzzle": id });
+    assert_eq!(server.put(&day(5), "", choose(json!(fork))).await, 401);
+    assert_eq!(server.put(&day(5), &cookie, choose(json!(fork))).await, 204);
+    assert_eq!(server.put(&day(1), &cookie, choose(json!(fork))).await, 400);
+    assert_eq!(
+        server.put("daily/kun", &cookie, choose(json!(fork))).await,
+        400
+    );
+    assert_eq!(
+        server.put(&day(6), &cookie, choose(json!("yoq"))).await,
+        400
+    );
+    assert_eq!(daily().await[5]["puzzle"]["id"], fork);
+    assert_eq!(server.put(&day(4), &cookie, choose(Value::Null)).await, 204);
+    assert_eq!(daily().await.as_array().unwrap().len(), 16);
+
+    // Izoh uchala tilda bo'lishi shart. Yashirilgani kundan ham tushadi.
+    let path = format!("puzzles/{fork}");
+    let text = |ru: &str| json!({ "uz": "Vilka", "ru": ru, "en": "Fork" });
+    let save = |hidden: bool, why: Value| json!({ "hidden": hidden, "hint": null, "why": why });
+    assert_eq!(server.put(&path, &cookie, save(false, text(""))).await, 400);
+    assert_eq!(
+        server.put(&path, &cookie, save(false, text("Вилка"))).await,
+        204
+    );
+    let other = format!("puzzles/{}", forks[1]["puzzle"]["id"].as_str().unwrap());
+    assert_eq!(
+        server.put(&other, &cookie, save(true, Value::Null)).await,
+        204
+    );
+    let changes = server.get("/api/admin/puzzles/changes", &cookie).await;
+    assert_eq!(
+        (&changes["added"], &changes["changed"], &changes["removed"]),
+        (&json!(0), &json!(1), &json!(1))
+    );
+    let publish = async || {
+        let body = json!({ "note": "" });
+        let response = server.admin_post("puzzles/publish", &cookie, body).await;
+        response.status().as_u16()
+    };
+    assert_eq!(publish().await, 200);
+    assert_eq!(publish().await, 400);
+    let url = format!("{}/api/content/puzzles/2", server.url);
+    let published: Value = server
+        .http
+        .get(url)
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    let puzzles = published["puzzles"].as_array().unwrap();
+    assert_eq!(puzzles.len() as u64, changes["count"].as_u64().unwrap() - 1);
+    let edited = puzzles.iter().find(|puzzle| puzzle["id"] == fork).unwrap();
+    assert_eq!(edited["why"]["ru"], "Вилка");
+    assert_eq!(
+        server.put(&path, &cookie, save(true, Value::Null)).await,
+        204
+    );
+    assert_ne!(daily().await[5]["puzzle"]["id"], fork);
+
+    // CSV'dan faqat yaxshi, qoidali va yangilari olinadi.
+    sqlx::query("TRUNCATE puzzles CASCADE")
+        .execute(&db)
+        .await
+        .unwrap();
+    let good = "6k1/5ppp/8/8/8/8/5PPP/R5K1 b - - 0 1,g8h8 a1a8,900,70,97,5000,backRankMate mateIn1 short,,";
+    let csv = [
+        "PuzzleId,FEN,Moves,Rating,RatingDeviation,Popularity,NbPlays,Themes,GameUrl,OpeningTags",
+        &format!("yaxsh,{good}"),
+        &format!("takro,{good}").replace("5000", "4000"),
+        &format!("yomon,{good}").replace(",97,", ",60,"),
+        &format!("xatoo,{good}")
+            .replace("a1a8", "a1b8")
+            .replace("5000", "9000"),
+    ]
+    .join("\n");
+    crate::puzzles::import(&db, csv.as_bytes(), 1)
+        .await
+        .unwrap();
+    crate::puzzles::import(&db, csv.as_bytes(), 1)
+        .await
+        .unwrap();
+    let left: Vec<String> = sqlx::query_scalar("SELECT slug FROM puzzles")
+        .fetch_all(&db)
+        .await
+        .unwrap();
+    assert_eq!(left, ["yaxsh"]);
 }

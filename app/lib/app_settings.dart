@@ -7,6 +7,7 @@ import 'app_store.dart';
 import 'engine_factory.dart';
 import 'game_analysis.dart';
 import 'l10n/language.dart';
+import 'puzzles/puzzle.dart';
 import 'theme.dart';
 
 /// Foydalanuvchi tanlovlari, barcha profillar uchun bitta.
@@ -62,6 +63,10 @@ class AppSettings extends ChangeNotifier {
   /// Ustoz bilan o'yinda doska kim nazorat qilishiga qarab bo'yaladi.
   bool get showTerritory => _values['showTerritory'] == true;
   set showTerritory(bool value) => _set('showTerritory', value);
+
+  PuzzleLevel get puzzleLevel =>
+      _choice('puzzleLevel', PuzzleLevel.values) ?? PuzzleLevel.easy;
+  set puzzleLevel(PuzzleLevel value) => _set('puzzleLevel', value.name);
 
   /// Faqat kompyuterda.
   EnginePower get enginePower =>

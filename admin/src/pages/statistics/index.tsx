@@ -230,8 +230,11 @@ function Analyses({ events }: { events: EventCount[] }) {
     ["deep", "Chuqur tahlil"],
     ["batch", "Bir nechta o'yin"],
   ]
-  const clean = count("exercise_solved", "clean")
-  const solved = clean + count("exercise_solved", "helped")
+  const solvedKinds = [
+    ["O'z xatolaridan mashq", "clean", "helped"],
+    ["Boshqotirma", "puzzleClean", "puzzleHelped"],
+    ["Kun boshqotirmasi", "dailyClean", "dailyHelped"],
+  ]
   return (
     <Section title="Tahlil va mashq" hint="Necha marta">
       <Table
@@ -243,10 +246,14 @@ function Analyses({ events }: { events: EventCount[] }) {
           count("analysis_stopped", kind),
         ])}
       />
-      <p>
-        Yechilgan mashq: {solved}
-        {solved > 0 && `, ${percent(clean, solved)} yordamsiz`}
-      </p>
+      <Table
+        head={["Yechilgan", "Jami", "Yordamsiz"]}
+        rows={solvedKinds.map(([title, clean, helped]) => {
+          const alone = count("exercise_solved", clean)
+          const solved = alone + count("exercise_solved", helped)
+          return [title, solved, solved ? percent(alone, solved) : ""]
+        })}
+      />
     </Section>
   )
 }

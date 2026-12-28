@@ -21,6 +21,7 @@ import '../formatting.dart';
 import '../game_analysis.dart' show AnalysisLevel;
 import '../endgames/endgame_lessons.dart';
 import '../remote/telemetry.dart' show FeedbackKind;
+import '../puzzles/puzzle.dart';
 import '../theme.dart' show BoardTheme;
 import 'language.dart';
 import 'coach_strings.dart';
@@ -1622,6 +1623,91 @@ class RuStrings implements Strings {
   @override
   String feedbackIncludes(String system, int build) =>
       "Вместе с сообщением отправятся язык и версия приложения и название системы: $system, версия $build.";
+
+  // Boshqotirmalar
+
+  @override
+  String get puzzles => 'Задачи';
+  @override
+  String get puzzlesHint => 'Вилка, мат, связка: по теме и по вашему уровню.';
+  @override
+  String get puzzleTopics => 'Темы';
+  @override
+  String get dailyPuzzle => 'Задача дня';
+  @override
+  String get dailyPuzzleDone => 'На сегодня всё. Завтра будет новая.';
+  @override
+  String get findWinning => 'Найдите сильнейший ход';
+  @override
+  String get puzzleWrong => 'Не этот ход';
+  @override
+  String get puzzleWrongText =>
+      'Подумайте, как ответит соперник, и поищите другой ход.';
+  @override
+  String puzzlesSolved(int solved, int total) => 'Решено: $solved из $total';
+  @override
+  String puzzleRating(int rating) => 'Рейтинг: $rating';
+  @override
+  String sideToMove(Side side) =>
+      side == Side.white ? 'Ход белых' : 'Ход чёрных';
+  @override
+  String puzzleLevel(PuzzleLevel level) => switch (level) {
+    PuzzleLevel.easy => 'Лёгкие',
+    PuzzleLevel.medium => 'Средние',
+    PuzzleLevel.hard => 'Трудные',
+  };
+  @override
+  (String, String) puzzleTheme(PuzzleTheme theme) => switch (theme) {
+    PuzzleTheme.mateIn1 => ('Мат в один ход', 'Поставьте мат сразу.'),
+    PuzzleTheme.mateIn2 => (
+      'Мат в два хода',
+      'Что бы соперник ни ответил на первый ход, вторым вы ставите мат.',
+    ),
+    PuzzleTheme.mateIn3 => (
+      'Мат в три хода',
+      'Мат будет на третьем ходу, спастись соперник не может.',
+    ),
+    PuzzleTheme.backRankMate => (
+      'Мат по последней горизонтали',
+      'Короля заперли собственные пешки, и мат приходит по последней горизонтали.',
+    ),
+    PuzzleTheme.hangingPiece => (
+      'Незащищённая фигура',
+      'Заберите фигуру соперника, которую никто не защищает.',
+    ),
+    PuzzleTheme.fork => (
+      'Вилка',
+      'Одна фигура нападает сразу на две или больше.',
+    ),
+    PuzzleTheme.pin => (
+      'Связка',
+      'Если фигура уйдёт, откроется более ценная за ней.',
+    ),
+    PuzzleTheme.skewer => (
+      'Сквозной удар',
+      'Ценная фигура впереди уходит, и вы берёте ту, что за ней.',
+    ),
+    PuzzleTheme.discoveredAttack => (
+      'Вскрытое нападение',
+      'Одна фигура отходит и открывает линию атаки другой.',
+    ),
+    PuzzleTheme.deflection => (
+      'Отвлечение',
+      'Защитника заставляют уйти со своего места.',
+    ),
+    PuzzleTheme.trappedPiece => (
+      'Пойманная фигура',
+      'Фигуре некуда отступить: все поля под боем.',
+    ),
+    PuzzleTheme.promotion => (
+      'Превращение пешки',
+      'Доведите пешку до последней горизонтали.',
+    ),
+    PuzzleTheme.sacrifice => (
+      'Жертва',
+      'Отдайте фигуру, чтобы получить больше.',
+    ),
+  };
 
   // O'yinni boshlash
 

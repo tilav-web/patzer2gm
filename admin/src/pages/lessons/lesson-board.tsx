@@ -4,6 +4,7 @@ import { useState } from "react"
 
 import { Board } from "@/components/board"
 import { Confirm } from "@/components/confirm"
+import { StepButtons } from "@/components/step-buttons"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -111,26 +112,16 @@ export function LessonBoard({ lesson, step, onStep, onChange }: Props) {
         onMove={lesson.kind === "rule" || isPlan ? undefined : play}
       />
       {lesson.kind !== "rule" && (
-        <div
-          role="group"
-          aria-label="Darsning qadamlari"
-          className="flex flex-wrap gap-1"
-        >
-          {["Boshi", ...line.slice(1).map(({ title }) => title!), "Yakuni"].map(
-            (title, index) => (
-              <Button
-                key={index}
-                type="button"
-                size="sm"
-                variant={index === step ? "default" : "outline"}
-                aria-pressed={index === step}
-                onClick={() => onStep(index)}
-              >
-                {title}
-              </Button>
-            )
-          )}
-        </div>
+        <StepButtons
+          label="Darsning qadamlari"
+          titles={[
+            "Boshi",
+            ...line.slice(1).map(({ title }) => title!),
+            "Yakuni",
+          ]}
+          step={step}
+          onStep={onStep}
+        />
       )}
       <div className="flex flex-wrap items-center gap-2">
         {arrows && (

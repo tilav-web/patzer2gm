@@ -14,6 +14,8 @@ import { LessonPage } from "@/pages/lessons/editor"
 import { MediaPage } from "@/pages/media"
 import { NewsPage } from "@/pages/news"
 import { OverviewPage } from "@/pages/overview"
+import { PuzzlesPage } from "@/pages/puzzles"
+import { PuzzlePage } from "@/pages/puzzles/editor"
 import { SettingsPage } from "@/pages/settings"
 import { StatisticsPage } from "@/pages/statistics"
 
@@ -29,6 +31,8 @@ const router = createBrowserRouter([
       { path: "feedback", Component: FeedbackPage },
       { path: "lessons", Component: LessonsPage },
       { path: "lessons/:id", Component: LessonPage },
+      { path: "puzzles", Component: PuzzlesPage },
+      { path: "puzzles/:id", Component: PuzzlePage },
       { path: "media", Component: MediaPage },
       { path: "journal", Component: JournalPage },
       { path: "settings", Component: SettingsPage },

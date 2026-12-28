@@ -32,6 +32,9 @@ pub enum Action {
     LessonDeleted,
     LessonsPublished,
     ReleaseRestored,
+    PuzzleChanged,
+    PuzzlesPublished,
+    DailyChanged,
 }
 
 /// O'zgarish bilan bitta tranzaksiyada chaqirilsa, jurnal undan ortda qolmaydi.

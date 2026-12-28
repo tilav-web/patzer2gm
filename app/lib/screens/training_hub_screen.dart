@@ -10,6 +10,7 @@ import '../widgets/empty_page.dart';
 import '../widgets/mistake_charts.dart';
 import 'endgames_screen.dart';
 import 'openings_screen.dart';
+import 'puzzles_screen.dart';
 import 'training_screen.dart';
 
 /// Mashqlar bosh sahifasi: bugungi ish, keyingi kunlar va mavzu tanlash.
@@ -116,7 +117,7 @@ class TrainingHubScreen extends StatelessWidget {
     );
   }
 
-  /// Boshlash va yakunlash darslariga kirish.
+  /// Boshqotirmalar, boshlash va yakunlash darslariga kirish.
   Widget _buildLessons(BuildContext context) {
     final strings = context.strings;
     final settings = services.settings;
@@ -125,6 +126,7 @@ class TrainingHubScreen extends StatelessWidget {
         settings,
         services.config,
         services.lessonStore,
+        services.puzzles,
       ]),
       builder: (context, _) {
         final lessons = services.lessonStore.lessons;
@@ -134,11 +136,23 @@ class TrainingHubScreen extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: 12,
           children: [
+            if (services.config.isOn(Feature.puzzles) &&
+                services.puzzles.content.isNotEmpty)
+              _LessonsCard(
+                icon: Icons.extension_outlined,
+                title: strings.puzzles,
+                hint: strings.puzzlesHint,
+                done: services.puzzles.solvedCount,
+                total: services.puzzles.content.length,
+                progress: strings.puzzlesSolved,
+                screen: () => PuzzlesScreen(services: services),
+              ),
             _LessonsCard(
               icon: Icons.school_outlined,
               title: strings.startOfGame,
               hint: strings.startOfGameHint,
-              learned: openings.where(settings.learnedOpenings.contains).length,
+              progress: strings.startOfGameProgress,
+              done: openings.where(settings.learnedOpenings.contains).length,
               total: openings.length,
               screen: () => OpeningsScreen(services: services),
             ),
@@ -147,9 +161,8 @@ class TrainingHubScreen extends StatelessWidget {
                 icon: Icons.flag_outlined,
                 title: strings.endgames,
                 hint: strings.endgamesCardHint,
-                learned: endgames
-                    .where(settings.learnedEndgames.contains)
-                    .length,
+                progress: strings.startOfGameProgress,
+                done: endgames.where(settings.learnedEndgames.contains).length,
                 total: endgames.length,
                 screen: () => EndgamesScreen(services: services),
               ),
@@ -373,16 +386,18 @@ class _LessonsCard extends StatelessWidget {
     required this.icon,
     required this.title,
     required this.hint,
-    required this.learned,
+    required this.done,
     required this.total,
+    required this.progress,
     required this.screen,
   });
 
   final IconData icon;
   final String title;
   final String hint;
-  final int learned;
+  final int done;
   final int total;
+  final String Function(int done, int total) progress;
   final Widget Function() screen;
 
   @override
@@ -410,11 +425,7 @@ class _LessonsCard extends StatelessWidget {
                   children: [
                     Text(title, style: theme.textTheme.titleMedium),
                     Text(hint, style: muted),
-                    if (learned > 0)
-                      Text(
-                        context.strings.startOfGameProgress(learned, total),
-                        style: muted,
-                      ),
+                    if (done > 0) Text(progress(done, total), style: muted),
                   ],
                 ),
               ),

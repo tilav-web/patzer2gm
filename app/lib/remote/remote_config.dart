@@ -12,7 +12,15 @@ import 'server_api.dart';
 
 /// Serverdan o'chirib qo'yish mumkin bo'lgan funksiyalar. Nomlari serverdagi
 /// `features` jadvalidagi kalitlar bilan bir xil.
-enum Feature { coach, friends, video, endgames, strongEngine, pgnImport }
+enum Feature {
+  coach,
+  friends,
+  video,
+  endgames,
+  strongEngine,
+  pgnImport,
+  puzzles,
+}
 
 /// Do'kondagi yangi versiya.
 class AppUpdate {
@@ -61,7 +69,7 @@ class RemoteConfig extends ChangeNotifier {
 
   Map<Feature, _Rule> _rules = const {};
   AppUpdate? _update;
-  ContentRelease? _lessons;
+  Map<String, ContentRelease> _releases = const {};
 
   /// Shu qurilmaning tasodifiy raqami, hech qayerga yuborilmaydi. Foiz bo'yicha
   /// yoqilgan funksiya har ochilganda goh chiqib, goh yo'qolmasin.
@@ -72,8 +80,8 @@ class RemoteConfig extends ChangeNotifier {
   /// Yangi versiya chiqqan bo'lsa.
   AppUpdate? get update => _update;
 
-  /// Darslarning oxirgi nashri.
-  ContentRelease? get lessons => _lessons;
+  /// Kontentning oxirgi nashri. [name]: "lessons" yoki "puzzles".
+  ContentRelease? release(String name) => _releases[name];
 
   bool isOn(Feature feature) {
     final rule = _rules[feature];
@@ -148,21 +156,22 @@ class RemoteConfig extends ChangeNotifier {
           feature: _Rule.fromJson(rule),
     };
     final update = _readUpdate(json['release'] as Map<String, dynamic>?);
-    final content = _readContent(json['content'] as Map<String, dynamic>?);
+    final releases = _readReleases(json['content'] as Map<String, dynamic>?);
     _rules = rules;
     _update = update;
-    _lessons = content;
+    _releases = releases;
   }
 
-  static ContentRelease? _readContent(Map<String, dynamic>? json) =>
-      switch (json?['lessons']) {
-        final Map<String, dynamic> release => (
-          version: release['version'] as int,
-          format: release['format'] as int,
-          sha256: release['sha256'] as String,
-        ),
-        _ => null,
-      };
+  static Map<String, ContentRelease> _readReleases(
+    Map<String, dynamic>? json,
+  ) => {
+    for (final MapEntry(:key, :value) in (json ?? const {}).entries)
+      key: (
+        version: value['version'] as int,
+        format: value['format'] as int,
+        sha256: value['sha256'] as String,
+      ),
+  };
 
   AppUpdate? _readUpdate(Map<String, dynamic>? json) {
     if (json == null || _current == 0) return null;

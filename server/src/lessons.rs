@@ -49,6 +49,15 @@ pub struct Text {
     en: String,
 }
 
+impl Text {
+    /// Uchala tilda ham yozilgan va uzun emas.
+    pub fn is_complete(&self, max: usize) -> bool {
+        [&self.uz, &self.ru, &self.en]
+            .iter()
+            .all(|text| !text.trim().is_empty() && text.chars().count() <= max)
+    }
+}
+
 #[derive(Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "lowercase")]
 pub enum Lesson {
@@ -503,16 +512,11 @@ pub async fn reorder(State(app): State<App>, Json(ids): Json<Vec<i64>>) -> Resul
     Ok(StatusCode::NO_CONTENT)
 }
 
-#[derive(Deserialize)]
-pub struct Publish {
-    note: String,
-}
-
 /// `POST /api/admin/lessons/publish`
 pub async fn publish(
     admin: Admin,
     State(app): State<App>,
-    Json(publish): Json<Publish>,
+    Json(publish): Json<releases::Publish>,
 ) -> Result<Json<Value>> {
     let note = releases::check_note(&publish.note)?;
     let mut lessons = Vec::new();

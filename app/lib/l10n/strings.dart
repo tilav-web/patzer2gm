@@ -21,6 +21,7 @@ import '../formatting.dart';
 import '../game_analysis.dart' show AnalysisLevel;
 import '../endgames/endgame_lessons.dart';
 import '../remote/telemetry.dart' show FeedbackKind;
+import '../puzzles/puzzle.dart';
 import '../theme.dart' show BoardTheme;
 import 'language.dart';
 import 'coach_strings.dart';
@@ -1109,6 +1110,82 @@ class Strings {
   };
   String feedbackIncludes(String system, int build) =>
       "Xabar bilan birga ilova tili, versiyasi va tizim nomi yuboriladi: $system, versiya $build.";
+
+  // Boshqotirmalar
+
+  String get puzzles => 'Boshqotirmalar';
+  String get puzzlesHint =>
+      "Vilka, mat, bog'lash: mavzu va darajangizga qarab.";
+  String get puzzleTopics => 'Mavzular';
+  String get dailyPuzzle => 'Kun boshqotirmasi';
+  String get dailyPuzzleDone => 'Bugungisi tugadi. Ertaga yangisi chiqadi.';
+  String get findWinning => 'Eng kuchli yurishni toping';
+  String get puzzleWrong => 'Bu yurish emas';
+  String get puzzleWrongText =>
+      "Raqib bunga qanday javob berishini o'ylab, boshqasini qidiring.";
+  String puzzlesSolved(int solved, int total) =>
+      '$total tadan $solved tasi yechildi';
+  String puzzleRating(int rating) => 'Reyting: $rating';
+  String sideToMove(Side side) =>
+      side == Side.white ? 'Oqlar yuradi' : 'Qoralar yuradi';
+  String puzzleLevel(PuzzleLevel level) => switch (level) {
+    PuzzleLevel.easy => 'Oson',
+    PuzzleLevel.medium => "O'rta",
+    PuzzleLevel.hard => 'Qiyin',
+  };
+
+  /// Mavzuning nomi va bir gapda nimaligi.
+  (String, String) puzzleTheme(PuzzleTheme theme) => switch (theme) {
+    PuzzleTheme.mateIn1 => ('Bir yurishda mat', "Shohga darhol mat qo'ying."),
+    PuzzleTheme.mateIn2 => (
+      'Ikki yurishda mat',
+      'Birinchi yurishingizdan keyin raqib nima qilsa ham, ikkinchisi mat.',
+    ),
+    PuzzleTheme.mateIn3 => (
+      'Uch yurishda mat',
+      "Mat uchinchi yurishingizda keladi, raqibda najot yo'q.",
+    ),
+    PuzzleTheme.backRankMate => (
+      'Oxirgi qatorda mat',
+      "Shohni o'z piyodalari to'sib qo'ygan, oxirgi qatordan mat keladi.",
+    ),
+    PuzzleTheme.hangingPiece => (
+      'Himoyasiz dona',
+      'Raqibning himoyasiz qolgan donasini oling.',
+    ),
+    PuzzleTheme.fork => (
+      'Vilka',
+      "Bitta dona birdan ikki yoki undan ko'p donaga hujum qiladi.",
+    ),
+    PuzzleTheme.pin => (
+      "Bog'lash",
+      "Dona qimirlasa, orqasidagi qimmatrog'i ochilib qoladi.",
+    ),
+    PuzzleTheme.skewer => (
+      'Orqadagini olish',
+      'Oldindagi qimmat dona qochadi, orqasidagisi sizniki.',
+    ),
+    PuzzleTheme.discoveredAttack => (
+      'Ochilgan hujum',
+      "Bir dona chetlanadi va orqasidagisiga hujum yo'li ochiladi.",
+    ),
+    PuzzleTheme.deflection => (
+      "Chalg'itish",
+      "Himoyachi o'z joyidan ketishga majbur qilinadi.",
+    ),
+    PuzzleTheme.trappedPiece => (
+      'Tuzoqqa tushgan dona',
+      'Dona qochadigan xavfsiz katak qolmaydi.',
+    ),
+    PuzzleTheme.promotion => (
+      'Piyodani aylantirish',
+      'Piyodani oxirgi qatorga yetkazing.',
+    ),
+    PuzzleTheme.sacrifice => (
+      'Qurbon',
+      "Dona berib, evaziga ko'prog'ini oling.",
+    ),
+  };
 
   // O'yinni boshlash
 

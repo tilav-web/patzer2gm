@@ -227,6 +227,17 @@ impl Server {
             .status()
     }
 
+    /// Ilovadan, cookie'siz.
+    async fn post(&self, path: &str, body: Value) -> StatusCode {
+        self.http
+            .post(format!("{}/api/{path}", self.url))
+            .json(&body)
+            .send()
+            .await
+            .unwrap()
+            .status()
+    }
+
     async fn change_password(&self, cookie: &str, current: &str, new: &str) -> StatusCode {
         let body = json!({ "current": current, "new": new });
         self.put("password", cookie, body).await
@@ -409,7 +420,17 @@ async fn kirmagan_odam_hech_narsa_qila_olmaydi(db: PgPool) {
     assert_eq!(server.publish(soxta, texts, None).await.status(), 401);
     assert_eq!(server.upload(soxta, PNG).await.status(), 401);
     for path in [
-        "me", "stats", "posts", "media", "audit", "sessions", "config",
+        "me",
+        "stats",
+        "posts",
+        "media",
+        "audit",
+        "sessions",
+        "config",
+        "statistics?days=7",
+        "crashes",
+        "crashes/1",
+        "feedback",
     ] {
         let url = format!("{}/api/admin/{path}", server.url);
         assert_eq!(server.http.get(url).send().await.unwrap().status(), 401);
@@ -516,4 +537,176 @@ async fn ilova_sozlamalari_platforma_boyicha_ozgaradi(db: PgPool) {
     let journal = server.get("/api/admin/audit", &cookie).await;
     assert_eq!(journal[0]["action"], "version_changed");
     assert_eq!(journal[1]["details"]["percent"], 30);
+}
+
+fn install(id: char, platform: &str, build: i32) -> Value {
+    json!({
+        "id": id.to_string().repeat(32), "platform": platform, "build": build, "language": "uz",
+    })
+}
+
+#[sqlx::test]
+async fn statistika_yigiladi_va_ochiriladi(db: PgPool) {
+    let server = start(db.clone()).await;
+    let cookie = server.cookie().await;
+    let send = |install: Value, events: Value| {
+        server.post("events", json!({ "install": install, "events": events }))
+    };
+    let phone = install('a', "android", 7);
+    let events = json!([
+        { "name": "open", "ago": 0 },
+        { "name": "analysis_started", "detail": "game", "ago": 0 },
+        { "name": "lesson_left", "detail": "italian", "value": 3, "ago": 5 },
+        { "name": "lesson_left", "detail": "italian", "value": 5, "ago": 0 },
+    ]);
+    assert_eq!(send(phone.clone(), events).await, 204);
+    // Qurilma soati adashgan bo'lsa ham ikki kundan oshmaydi.
+    let late = json!([{ "name": "open", "ago": i32::MAX }]);
+    assert_eq!(send(install('b', "ios", 3), late).await, 204);
+
+    // Ro'yxatda yo'q narsa saqlanmaydi.
+    let wrong = json!([{ "name": "username", "detail": "magnus", "ago": 0 }]);
+    assert_eq!(send(phone.clone(), wrong).await, 422);
+    let wrong = json!([{ "name": "section", "detail": "a b", "ago": 0 }]);
+    assert_eq!(send(phone.clone(), wrong).await, 400);
+    let many = vec![json!({ "name": "open", "ago": 0 }); 51];
+    assert_eq!(send(phone.clone(), json!(many)).await, 400);
+    let mut wrong = phone.clone();
+    wrong["id"] = json!("magnus");
+    assert_eq!(send(wrong, json!([])).await, 400);
+
+    let stats = server.get("/api/admin/statistics?days=30", &cookie).await;
+    assert_eq!(stats["active"], json!({ "day": 1, "week": 2, "month": 2 }));
+    let daily = stats["daily"].as_array().unwrap();
+    assert_eq!(daily.len(), 30);
+    let users = |day: &Value| day["users"].as_i64().unwrap();
+    assert_eq!(users(&daily[29]), 1);
+    assert_eq!(users(&daily[27]), 1);
+    assert_eq!(daily.iter().map(users).sum::<i64>(), 2);
+    let left = stats["events"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|event| event["name"] == "lesson_left")
+        .unwrap();
+    assert_eq!(
+        *left,
+        json!({ "name": "lesson_left", "detail": "italian", "count": 2, "users": 1, "average": 4.0 })
+    );
+    let funnel = json!({ "opened": 2, "analysed": 1, "exercised": 0, "older": 0, "returned": 0 });
+    assert_eq!(stats["funnel"], funnel);
+    let ios = server
+        .get("/api/admin/statistics?days=30&platform=ios", &cookie)
+        .await;
+    assert_eq!(ios["funnel"]["opened"], 1);
+    assert_eq!(ios["installs"][0]["build"], 3);
+
+    // Rozilik qaytarib olindi: undan hech narsa qolmaydi.
+    let crash = json!({
+        "install": phone, "os": "Android 15", "kind": "StateError",
+        "message": "xato", "stack": "#0 a (package:patzer2gm/a.dart:1:2)",
+    });
+    assert_eq!(server.post("crashes", crash).await, 204);
+    let forget = format!("/api/installs/{}", "a".repeat(32));
+    assert_eq!(server.delete(&forget, "").await, 204);
+    for table in ["events", "crash_reports"] {
+        let query = format!("SELECT COUNT(*) FROM {table} WHERE install_id LIKE 'a%'");
+        let (count,): (i64,) = sqlx::query_as(sqlx::AssertSqlSafe(query))
+            .fetch_one(&db)
+            .await
+            .unwrap();
+        assert_eq!(count, 0, "{table}");
+    }
+
+    // Eskirgani o'chadi, kunlik yig'indi qoladi.
+    for query in [
+        "UPDATE events SET at = now() - interval '91 days'",
+        "UPDATE installs SET seen_at = now() - interval '91 days'",
+    ] {
+        sqlx::query(query).execute(&db).await.unwrap();
+    }
+    crate::telemetry::clean(&db).await.unwrap();
+    let (installs, events, groups, days): (i64, i64, i64, i64) = sqlx::query_as(
+        "SELECT (SELECT COUNT(*) FROM installs), (SELECT COUNT(*) FROM events),
+                (SELECT COUNT(*) FROM crash_groups), (SELECT COUNT(*) FROM daily_stats)",
+    )
+    .fetch_one(&db)
+    .await
+    .unwrap();
+    assert_eq!((installs, events, groups, days), (0, 0, 0, 2));
+}
+
+#[sqlx::test]
+async fn tuzatilgan_xatolik_yangi_versiyada_qaytsa_ochiladi(db: PgPool) {
+    let server = start(db).await;
+    let cookie = server.cookie().await;
+    let crash = |build: i32, line: i32| {
+        let stack = format!("#0      Board.move (package:patzer2gm/board.dart:{line}:7)");
+        let body = json!({
+            "install": install('a', "ios", build), "os": "iOS 26.1", "kind": "RangeError",
+            "message": format!("index {line}\nikkinchi qator"), "stack": stack,
+        });
+        server.post("crashes", body)
+    };
+    assert_eq!(crash(5, 10).await, 204);
+    assert_eq!(crash(5, 20).await, 204);
+    let groups = server.get("/api/admin/crashes", &cookie).await;
+    assert_eq!(groups.as_array().unwrap().len(), 1);
+    assert_eq!(groups[0]["title"], "RangeError: index 10");
+    assert_eq!(
+        (&groups[0]["count"], &groups[0]["users"]),
+        (&json!(2), &json!(1))
+    );
+    assert_eq!(groups[0]["platforms"], json!(["ios"]));
+    let id = groups[0]["id"].as_i64().unwrap();
+    let reports = server
+        .get(&format!("/api/admin/crashes/{id}"), &cookie)
+        .await;
+    assert_eq!(reports[0]["message"], "index 20\nikkinchi qator");
+
+    let path = format!("crashes/{id}");
+    let fixed = json!({ "fixed": true });
+    assert_eq!(server.put(&path, "", fixed.clone()).await, 401);
+    assert_eq!(server.put("crashes/99", &cookie, fixed.clone()).await, 404);
+    assert_eq!(server.put(&path, &cookie, fixed).await, 204);
+    let open = async || server.get("/api/admin/stats", &cookie).await["open_crashes"].clone();
+    // Eski versiyadagilar hali yangilamagan, bu kutilgan hol.
+    assert_eq!(crash(5, 10).await, 204);
+    assert_eq!(open().await, 0);
+    assert_eq!(crash(6, 11).await, 204);
+    assert_eq!(open().await, 1);
+}
+
+#[sqlx::test]
+async fn fikr_panelga_tushadi(db: PgPool) {
+    let server = start(db).await;
+    let cookie = server.cookie().await;
+    let message = |text: &str| {
+        json!({
+            "kind": "idea", "text": text, "contact": " @ali ", "platform": "windows",
+            "build": 4, "language": "ru", "os": "Windows 11",
+        })
+    };
+    assert_eq!(server.post("feedback", message("  ")).await, 400);
+    let long = "a".repeat(2001);
+    assert_eq!(server.post("feedback", message(&long)).await, 400);
+    assert_eq!(server.post("feedback", message(" Zo'r ilova ")).await, 204);
+
+    let list = server.get("/api/admin/feedback", &cookie).await;
+    assert_eq!(list[0]["text"], "Zo'r ilova");
+    assert_eq!(list[0]["contact"], "@ali");
+    assert_eq!(list[0]["done"], false);
+    let stats = server.get("/api/admin/stats", &cookie).await;
+    assert_eq!(stats["new_feedback"], 1);
+
+    let path = format!("feedback/{}", list[0]["id"]);
+    let mark = json!({ "done": true, "note": "Javob yozdim" });
+    assert_eq!(server.put(&path, "", mark.clone()).await, 401);
+    assert_eq!(server.put(&path, &cookie, mark).await, 204);
+    let list = server.get("/api/admin/feedback", &cookie).await;
+    assert_eq!(list[0]["note"], "Javob yozdim");
+    let path = format!("/api/admin/{path}");
+    assert_eq!(server.delete(&path, "").await, 401);
+    assert_eq!(server.delete(&path, &cookie).await, 204);
+    assert_eq!(server.get("/api/admin/feedback", &cookie).await, json!([]));
 }

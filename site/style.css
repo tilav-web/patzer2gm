@@ -135,6 +135,14 @@ details p { padding-bottom: 20px; max-width: 38em; color: var(--muted); }
 footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px 48px; padding-block: 28px 36px; border-top: 1px solid #2f5b4a; font-size: 15px; color: var(--muted-on-pine); }
 footer .links { display: flex; flex-wrap: wrap; gap: 10px 24px; }
 
+/* Maxfiylik sahifasi */
+.legal article { max-width: 44em; }
+.legal h2 { margin: 40px 0 12px; font-size: 24px; font-weight: 800; }
+.legal p, .legal ul { margin-top: 14px; }
+.legal ul { padding-left: 1.3em; }
+.legal li + li { margin-top: 8px; }
+.legal article a { overflow-wrap: anywhere; color: #1f6b4f; }
+
 @media (max-width: 900px) {
   .intro { grid-template-columns: minmax(0, 1fr); }
   .puzzle { width: min(100%, 500px); margin-inline: auto; }

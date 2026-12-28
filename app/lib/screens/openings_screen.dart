@@ -1,7 +1,7 @@
 import 'package:dartchess/dartchess.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../app_settings.dart';
+import '../app_services.dart';
 import '../l10n/strings.dart';
 import '../openings/opening_lessons.dart';
 import '../theme.dart';
@@ -12,16 +12,16 @@ import 'opening_rules_screen.dart';
 
 /// O'yinni qanday boshlash: asosiy qoidalar va mashhur debyutlar.
 class OpeningsScreen extends StatelessWidget {
-  const OpeningsScreen({super.key, required this.settings});
+  const OpeningsScreen({super.key, required this.services});
 
-  final AppSettings settings;
+  final AppServices services;
 
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: Text(context.strings.startOfGame)),
     body: SafeArea(
       child: ListenableBuilder(
-        listenable: settings,
+        listenable: services.settings,
         builder: (context, _) => LayoutBuilder(
           builder: (context, box) =>
               _buildPage(context, wide: box.maxWidth >= wideBreakpoint),
@@ -82,10 +82,10 @@ class OpeningsScreen extends StatelessWidget {
               side: lesson.side,
               name: context.strings.openingTexts[lesson]!.name,
               text: context.strings.openingTexts[lesson]!.why,
-              isLearned: settings.learnedOpenings.contains(lesson),
+              isLearned: services.settings.learnedOpenings.contains(lesson),
               onTap: () => _open(
                 context,
-                OpeningLessonScreen(lesson: lesson, settings: settings),
+                OpeningLessonScreen(lesson: lesson, services: services),
               ),
             ),
       ],

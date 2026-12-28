@@ -2,14 +2,17 @@ import 'package:dartchess/dartchess.dart';
 import 'package:chessground/chessground.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:patzer2gm/app_services.dart';
 import 'package:patzer2gm/app_settings.dart';
 import 'package:patzer2gm/app_store.dart';
+import 'package:patzer2gm/device_status.dart';
 import 'package:patzer2gm/l10n/language.dart';
 import 'package:patzer2gm/l10n/strings.dart';
 import 'package:patzer2gm/openings/lesson_controller.dart';
 import 'package:patzer2gm/openings/opening_lessons.dart';
 import 'package:patzer2gm/screens/opening_lesson_screen.dart';
 import 'package:patzer2gm/screens/openings_screen.dart';
+import 'package:patzer2gm/strong_net.dart';
 import 'package:patzer2gm/theme.dart';
 
 void main() {
@@ -94,14 +97,27 @@ void main() {
 
   Future<AppSettings> open(
     WidgetTester tester,
-    Widget Function(AppSettings) of,
+    Widget Function(AppServices) of,
   ) async {
     tester.view.physicalSize = const Size(360, 640);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     final settings = AppSettings(MemoryStorage());
+    final services = AppServices(
+      clients: const [],
+      engineFactory: ({netPath, gentle = false}) async => null,
+      store: AppStore(MemoryStorage()),
+      strongNet: StrongNet(
+        directory: null,
+        sources: const [],
+        size: 1,
+        sha256Hex: '',
+      ),
+      readDevice: () async => const DeviceStatus(),
+      settings: settings,
+    );
     await tester.pumpWidget(
-      MaterialApp(theme: buildTheme(Brightness.light), home: of(settings)),
+      MaterialApp(theme: buildTheme(Brightness.light), home: of(services)),
     );
     return settings;
   }
@@ -109,7 +125,7 @@ void main() {
   testWidgets("darsni o'qib, o'zi o'ynab, o'rganildi belgisini oladi", (
     tester,
   ) async {
-    final settings = await open(tester, (s) => OpeningsScreen(settings: s));
+    final settings = await open(tester, (s) => OpeningsScreen(services: s));
     const strings = Strings();
     const lesson = OpeningLesson.italian;
     final text = strings.openingTexts[lesson]!;
@@ -141,7 +157,7 @@ void main() {
   });
 
   testWidgets('qoidalar bittalab ochiladi', (tester) async {
-    await open(tester, (s) => OpeningsScreen(settings: s));
+    await open(tester, (s) => OpeningsScreen(services: s));
     const strings = Strings();
     await tester.tap(find.text(strings.openingRulesOpen));
     await tester.pumpAndSettle();
@@ -160,7 +176,7 @@ void main() {
   testWidgets('dars ekrani keng oynada ham sig\'adi', (tester) async {
     await open(
       tester,
-      (s) => OpeningLessonScreen(lesson: OpeningLesson.sicilian, settings: s),
+      (s) => OpeningLessonScreen(lesson: OpeningLesson.sicilian, services: s),
     );
     for (final size in const [Size(320, 568), Size(1280, 800)]) {
       tester.view.physicalSize = size;

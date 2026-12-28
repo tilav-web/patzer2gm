@@ -21,6 +21,12 @@ export function describe({ action, details }: AuditEntry): string {
       return `${featureNames[details.feature!] ?? details.feature}, ${platformNames[details.platform!]}: ${describeRule(details)}`
     case "version_changed":
       return `${platformNames[details.platform!]} versiyasi: oxirgisi ${details.latest}, eng pasti ${details.minimum}`
+    case "crash_fixed":
+      return `Xatolikni tuzatilgan deb belgiladi: «${details.title}»`
+    case "crash_reopened":
+      return `Xatolikni qayta ochdi: «${details.title}»`
+    case "feedback_deleted":
+      return "Foydalanuvchi fikrini o'chirdi"
     default:
       return action
   }

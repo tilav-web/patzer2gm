@@ -3,7 +3,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app_services.dart';
 import '../l10n/strings.dart';
+import '../remote/telemetry.dart';
 import '../theme.dart';
+import '../widgets/telemetry_consent.dart';
 import '../widgets/update_notice.dart';
 import 'games_screen.dart';
 import 'play_screen.dart';
@@ -35,10 +37,25 @@ class _MainScreenState extends State<MainScreen> {
   /// O'yinlar belgilanayotganda pastda o'sha ishning tugmalari turadi.
   bool _selecting = false;
 
-  void _show(MainTab tab) => setState(() {
-    _tab = tab;
-    _visited.add(tab);
-  });
+  @override
+  void initState() {
+    super.initState();
+    final telemetry = widget.services.telemetry;
+    if (!telemetry.shouldAsk) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) askTelemetryConsent(context, telemetry);
+    });
+  }
+
+  void _show(MainTab tab) {
+    if (tab != _tab) {
+      widget.services.telemetry.add(TelemetryEvent.section, detail: tab.name);
+    }
+    setState(() {
+      _tab = tab;
+      _visited.add(tab);
+    });
+  }
 
   void _chooseGames() {
     _show(MainTab.home);

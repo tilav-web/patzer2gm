@@ -1,3 +1,4 @@
+import { chooseLanguage, firstLanguage } from "./language.js";
 import { showPuzzle } from "./puzzle.js";
 
 // Yuklab olish havolalari. Bo'sh bo'lsa, tugma o'rnida "Tez orada" chiqadi.
@@ -16,14 +17,6 @@ const $$ = (selector) => document.querySelectorAll(selector);
 
 for (const node of $$("[data-t]")) TEXTS.uz[node.dataset.t] = node.textContent;
 
-/** Havoladagi til, oldin tanlangani, qurilmaniki, bo'lmasa o'zbekcha. */
-function firstLanguage() {
-  let saved = null;
-  try { saved = localStorage.getItem("lang"); } catch { /* yopiq bo'lishi mumkin */ }
-  const wanted = [new URLSearchParams(location.search).get("lang"), saved, navigator.language.slice(0, 2)];
-  return wanted.find((code) => Object.hasOwn(TEXTS, code)) ?? "uz";
-}
-
 let language = firstLanguage();
 const t = (key) => TEXTS[language][key];
 
@@ -34,18 +27,12 @@ function setLanguage(code) {
   for (const node of $$("[data-t]")) node.textContent = t(node.dataset.t);
   for (const image of $$("[data-shot]")) image.src = `img/${image.dataset.shot}-${code}.webp`;
   for (const button of $$("[data-lang]")) button.setAttribute("aria-pressed", button.dataset.lang === code);
+  $("[data-t=privacy]").href = `privacy.html?lang=${code}`;
   showLinks();
   showPuzzle(t, code);
 }
 
-for (const button of $$("[data-lang]")) {
-  button.addEventListener("click", () => {
-    const code = button.dataset.lang;
-    try { localStorage.setItem("lang", code); } catch { /* saqlanmasa ham ishlaydi */ }
-    history.replaceState(null, "", code === "uz" ? location.pathname : `?lang=${code}`);
-    setLanguage(code);
-  });
-}
+chooseLanguage(setLanguage);
 
 // ---------- Yuklab olish ----------
 

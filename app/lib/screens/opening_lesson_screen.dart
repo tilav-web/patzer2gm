@@ -2,11 +2,12 @@ import 'package:chessground/chessground.dart';
 import 'package:dartchess/dartchess.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../app_settings.dart';
+import '../app_services.dart';
 import '../l10n/strings.dart';
 import '../openings/lesson_controller.dart';
 import '../openings/opening_lessons.dart';
 import '../openings/opening_text.dart';
+import '../remote/telemetry.dart';
 import '../theme.dart';
 import '../widgets/board_layout.dart';
 import '../widgets/game_board.dart';
@@ -18,11 +19,11 @@ class OpeningLessonScreen extends StatefulWidget {
   const OpeningLessonScreen({
     super.key,
     required this.lesson,
-    required this.settings,
+    required this.services,
   });
 
   final OpeningLesson lesson;
-  final AppSettings settings;
+  final AppServices services;
 
   @override
   State<OpeningLessonScreen> createState() => _OpeningLessonScreenState();
@@ -30,16 +31,25 @@ class OpeningLessonScreen extends StatefulWidget {
 
 class _OpeningLessonScreenState extends State<OpeningLessonScreen> {
   late final _c = LessonController(widget.lesson);
+  late final _visit = LessonVisit(widget.services.telemetry, widget.lesson);
   late final _board = ChessboardController(game: _game());
 
   @override
   void initState() {
     super.initState();
     _c.addListener(_update);
+    _visit;
   }
 
   @override
   void dispose() {
+    _visit.leave(
+      step: switch (_c.phase) {
+        LessonPhase.intro => 0,
+        LessonPhase.study => _c.index + 1,
+        _ => _c.steps.length + 1,
+      },
+    );
     _c.dispose();
     _board.dispose();
     super.dispose();
@@ -48,7 +58,8 @@ class _OpeningLessonScreenState extends State<OpeningLessonScreen> {
   void _update() {
     _board.updatePosition(_game());
     if (_c.phase == LessonPhase.finished) {
-      widget.settings.addLearnedOpening(widget.lesson);
+      widget.services.settings.addLearnedOpening(widget.lesson);
+      _visit.finish();
     }
   }
 

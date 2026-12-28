@@ -23,6 +23,7 @@ import '../endgames/endgame_lessons.dart';
 import '../endgames/endgame_text.dart';
 import '../openings/opening_lessons.dart';
 import '../openings/opening_text.dart';
+import '../remote/telemetry.dart' show FeedbackKind;
 import '../theme.dart' show BoardTheme;
 import 'coach_strings.dart';
 import 'endgame_texts_ru.dart';
@@ -1572,6 +1573,56 @@ class RuStrings implements Strings {
   String get featureOffTitle => "Временно недоступно";
   @override
   String get featureOffText => "Мы чиним этот раздел. Скоро он вернётся.";
+
+  // Statistika va fikrlar
+
+  @override
+  String get consentTitle => "Поможете улучшить приложение?";
+  @override
+  String get consentText =>
+      "Если вы согласны, приложение будет сообщать, какие разделы открывают, завершены ли разборы и уроки и какие ошибки произошли. Так мы поймём, что нужно исправить.";
+  @override
+  String get consentNever =>
+      "Имя пользователя, ваши партии и сведения о том, кто вы, никогда не отправляются.";
+  @override
+  String get consentLater =>
+      "Это можно изменить в настройках в любой момент. Если отключить, уже отправленное будет удалено.";
+  @override
+  String get consentAccept => "Согласен";
+  @override
+  String get consentDecline => "Нет";
+  @override
+  String get statisticsSwitch => "Отправлять статистику и ошибки";
+  @override
+  String get statisticsSwitchHint =>
+      "Без имени пользователя и партий. Если отключить, данные на сервере тоже удалятся";
+  @override
+  String get feedback => "Обратная связь";
+  @override
+  String get feedbackHint => "Напишите нам о проблеме или идее";
+  @override
+  String get feedbackText => "Сообщение";
+  @override
+  String get feedbackContact => "Контакт (необязательно)";
+  @override
+  String get feedbackContactHint =>
+      "Если ждёте ответа, укажите email или Telegram";
+  @override
+  String get feedbackSend => "Отправить";
+  @override
+  String get feedbackSent => "Спасибо, сообщение получено";
+  @override
+  String get feedbackFailed =>
+      "Не отправлено. Проверьте интернет и попробуйте ещё раз.";
+  @override
+  String feedbackKind(FeedbackKind kind) => switch (kind) {
+    FeedbackKind.problem => "Проблема",
+    FeedbackKind.idea => "Идея",
+    FeedbackKind.other => "Другое",
+  };
+  @override
+  String feedbackIncludes(String system, int build) =>
+      "Вместе с сообщением отправятся язык и версия приложения и название системы: $system, версия $build.";
 
   // O'yinni boshlash
 

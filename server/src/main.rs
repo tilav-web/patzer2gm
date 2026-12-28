@@ -1,5 +1,6 @@
 //! Patzer2GM serveri: qurilmalar tokenini saqlaydi, admin yozgan postni
-//! hammaga bildirishnoma qilib yuboradi.
+//! hammaga bildirishnoma qilib yuboradi, ilovadan statistika, xatolik va fikrlarni
+//! qabul qiladi.
 //!
 //! O'qishni shu fayldan boshlang, keyin: config -> devices -> posts -> push.
 
@@ -7,12 +8,15 @@ mod app_config;
 mod audit;
 mod auth;
 mod config;
+mod crashes;
 mod devices;
 mod error;
+mod feedback;
 mod language;
 mod media;
 mod posts;
 mod push;
+mod telemetry;
 #[cfg(test)]
 mod tests;
 
@@ -67,6 +71,7 @@ async fn main() -> anyhow::Result<()> {
     }
 
     posts::finish_interrupted(&db).await?;
+    tokio::spawn(telemetry::keep_clean(db.clone()));
     let app = App {
         db,
         push: Arc::new(Push::new(&config)?),
@@ -120,6 +125,14 @@ fn router(app: App, admin_dir: &std::path::Path) -> Router {
         .route("/config", get(app_config::list))
         .route("/features/{key}/{platform}", put(app_config::set_feature))
         .route("/versions/{platform}", put(app_config::set_version))
+        .route("/statistics", get(telemetry::statistics))
+        .route("/crashes", get(crashes::list))
+        .route("/crashes/{id}", get(crashes::reports).put(crashes::mark))
+        .route("/feedback", get(feedback::list))
+        .route(
+            "/feedback/{id}",
+            put(feedback::mark).delete(feedback::remove),
+        )
         .route_layer(from_extractor_with_state::<Admin, App>(app.clone()));
 
     Router::new()
@@ -127,6 +140,10 @@ fn router(app: App, admin_dir: &std::path::Path) -> Router {
         .route("/api/devices", put(devices::register))
         .route("/api/posts", get(posts::feed))
         .route("/api/config", get(app_config::get))
+        .route("/api/events", post(telemetry::add))
+        .route("/api/installs/{id}", delete(telemetry::forget))
+        .route("/api/crashes", post(crashes::add))
+        .route("/api/feedback", post(feedback::add))
         .route("/api/admin/login", post(auth::login))
         .nest("/api/admin", panel)
         .layer(DefaultBodyLimit::max(2 * 1024 * 1024))

@@ -23,6 +23,7 @@ import '../endgames/endgame_lessons.dart';
 import '../endgames/endgame_text.dart';
 import '../openings/opening_lessons.dart';
 import '../openings/opening_text.dart';
+import '../remote/telemetry.dart' show FeedbackKind;
 import '../theme.dart' show BoardTheme;
 import 'coach_strings.dart';
 import 'endgame_texts_en.dart';
@@ -1535,6 +1536,56 @@ class EnStrings implements Strings {
   @override
   String get featureOffText =>
       "We are fixing this section. It will be back soon.";
+
+  // Statistika va fikrlar
+
+  @override
+  String get consentTitle => "Help improve the app?";
+  @override
+  String get consentText =>
+      "If you agree, the app will report which sections are opened, whether analyses and lessons are finished, and errors that happen. This tells us what to fix.";
+  @override
+  String get consentNever =>
+      "Your username, your games and who you are are never sent.";
+  @override
+  String get consentLater =>
+      "You can change this in settings at any time. If you turn it off, what was sent is deleted too.";
+  @override
+  String get consentAccept => "I agree";
+  @override
+  String get consentDecline => "No";
+  @override
+  String get statisticsSwitch => "Send statistics and errors";
+  @override
+  String get statisticsSwitchHint =>
+      "Never your username or games. Turning this off also deletes what is on the server";
+  @override
+  String get feedback => "Send feedback";
+  @override
+  String get feedbackHint => "Tell us about a problem or an idea";
+  @override
+  String get feedbackText => "Your message";
+  @override
+  String get feedbackContact => "Contact (optional)";
+  @override
+  String get feedbackContactHint =>
+      "If you would like a reply, leave an email or Telegram";
+  @override
+  String get feedbackSend => "Send";
+  @override
+  String get feedbackSent => "Thank you, we got your message";
+  @override
+  String get feedbackFailed =>
+      "Not sent. Check your internet connection and try again.";
+  @override
+  String feedbackKind(FeedbackKind kind) => switch (kind) {
+    FeedbackKind.problem => "Problem",
+    FeedbackKind.idea => "Idea",
+    FeedbackKind.other => "Other",
+  };
+  @override
+  String feedbackIncludes(String system, int build) =>
+      "The app language, version and system name are sent with your message: $system, version $build.";
 
   // O'yinni boshlash
 

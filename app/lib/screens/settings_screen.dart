@@ -10,6 +10,8 @@ import '../l10n/language.dart';
 import '../l10n/strings.dart';
 import '../theme.dart';
 import '../widgets/open_link.dart';
+import '../widgets/telemetry_consent.dart';
+import 'feedback_screen.dart';
 import 'news_screen.dart';
 import 'storage_screen.dart';
 
@@ -17,23 +19,17 @@ import 'storage_screen.dart';
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key, required this.services});
 
-  /// Do'konlar bu havola ilovaning o'zida ham bo'lishini talab qiladi.
-  static final privacyPolicy = Uri.https(
-    'github.com',
-    '/tilav-web/patzer2gm/blob/main/PRIVACY.md',
-  );
-
   final AppServices services;
 
   @override
   Widget build(BuildContext context) {
     final strings = context.strings;
-    final settings = services.settings;
+    final settings = services.settings, telemetry = services.telemetry;
     return Scaffold(
       appBar: AppBar(title: Text(strings.settings)),
       body: SafeArea(
         child: ListenableBuilder(
-          listenable: settings,
+          listenable: Listenable.merge([settings, telemetry]),
           builder: (context, _) => SingleChildScrollView(
             padding: const EdgeInsets.all(16),
             child: Center(
@@ -107,6 +103,36 @@ class SettingsScreen extends StatelessWidget {
                         ),
                       ),
                     ),
+                    if (telemetry.isEnabled) ...[
+                      Card(
+                        clipBehavior: Clip.antiAlias,
+                        child: ListTile(
+                          leading: const Icon(Icons.chat_bubble_outline),
+                          title: Text(strings.feedback),
+                          subtitle: Text(strings.feedbackHint),
+                          trailing: const Icon(Icons.chevron_right),
+                          onTap: () => Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) =>
+                                  FeedbackScreen(telemetry: telemetry),
+                            ),
+                          ),
+                        ),
+                      ),
+                      Card(
+                        clipBehavior: Clip.antiAlias,
+                        child: SwitchListTile(
+                          secondary: const Icon(Icons.insights_outlined),
+                          title: Text(strings.statisticsSwitch),
+                          subtitle: Text(strings.statisticsSwitchHint),
+                          value: telemetry.isAllowed,
+                          onChanged: (allowed) =>
+                              telemetry.choose(allowed: allowed),
+                        ),
+                      ),
+                    ],
+                    // Do'konlar bu havola ilovaning o'zida ham bo'lishini
+                    // talab qiladi.
                     Card(
                       clipBehavior: Clip.antiAlias,
                       child: ListTile(
@@ -114,7 +140,8 @@ class SettingsScreen extends StatelessWidget {
                         title: Text(strings.privacyPolicy),
                         subtitle: Text(strings.privacyPolicyHint),
                         trailing: const Icon(Icons.open_in_new),
-                        onTap: () => openLink(context, privacyPolicy),
+                        onTap: () =>
+                            openLink(context, privacyPolicy(settings.language)),
                       ),
                     ),
                   ],

@@ -19,7 +19,25 @@ export function OverviewPage() {
     <Page title="Umumiy">
       <section className="grid gap-3">
         <h2 className="font-bold">Bildirishnoma oladigan qurilmalar</h2>
-        <Loaded query={stats}>{(stats) => <Audience stats={stats} />}</Loaded>
+        <Loaded query={stats}>
+          {(stats) => (
+            <>
+              <Audience stats={stats} />
+              <div className="flex flex-wrap gap-2">
+                <Button asChild variant="outline">
+                  <Link to="/crashes">
+                    Ochiq xatoliklar: {stats.open_crashes}
+                  </Link>
+                </Button>
+                <Button asChild variant="outline">
+                  <Link to="/feedback">
+                    Yangi fikrlar: {stats.new_feedback}
+                  </Link>
+                </Button>
+              </div>
+            </>
+          )}
+        </Loaded>
       </section>
       <div className="grid items-start gap-6 lg:grid-cols-2">
         <Section title="Oxirgi postlar" to="/news">

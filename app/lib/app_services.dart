@@ -10,6 +10,7 @@ import 'friend_studies.dart';
 import 'news.dart';
 import 'remote/remote_config.dart';
 import 'remote/server_api.dart';
+import 'remote/telemetry.dart';
 import 'strong_net.dart';
 
 /// Ekranlar uchun umumiy xizmatlar.
@@ -22,9 +23,12 @@ class AppServices {
     required this.readDevice,
     AppSettings? settings,
     RemoteConfig? config,
-  }) : settings = settings ?? AppSettings(MemoryStorage()),
+    Telemetry? telemetry,
+  }) : settings = settings ??= AppSettings(MemoryStorage()),
        _clients = {for (final client in clients) client.site: client},
        config = config ?? RemoteConfig(MemoryStorage(), ServerApi()),
+       telemetry =
+           telemetry ?? Telemetry(MemoryStorage(), ServerApi(), settings),
        engines = EngineHost(engineFactory);
 
   final Map<ChessSite, SiteClient> _clients;
@@ -33,6 +37,7 @@ class AppServices {
   final AppSettings settings;
   final StrongNet strongNet;
   final RemoteConfig config;
+  final Telemetry telemetry;
   late final news = News(settings, ServerApi());
   final DeviceStatusReader readDevice;
   late final background = BackgroundWork(() => settings.language.strings);

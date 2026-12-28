@@ -12,6 +12,7 @@ import 'device_status.dart';
 import 'formatting.dart';
 import 'game_analysis.dart';
 import 'remote/remote_config.dart';
+import 'remote/telemetry.dart';
 import 'strong_net.dart';
 
 /// Tahlil nega ishlamayapti.
@@ -671,6 +672,7 @@ class GameController extends ChangeNotifier {
       asks: _deep,
     );
     BackgroundNote? note;
+    var started = false;
     try {
       final engine = await _openEngine(
         usesStrongEngine ? strongNet.path : null,
@@ -682,6 +684,8 @@ class GameController extends ChangeNotifier {
         notifyListeners();
         return;
       }
+      started = true;
+      _track(TelemetryEvent.analysisStarted);
       final sinceSave = Stopwatch()..start();
       final parts = _deep
           ? [analyzer.runDeep(engine, _deepTime)]
@@ -721,8 +725,18 @@ class GameController extends ChangeNotifier {
       _fail();
     } finally {
       job.end(note);
+      if (started) {
+        _track(
+          note == null
+              ? TelemetryEvent.analysisStopped
+              : TelemetryEvent.analysisFinished,
+        );
+      }
     }
   }
+
+  void _track(TelemetryEvent event) =>
+      services.telemetry.add(event, detail: _deep ? 'deep' : 'game');
 
   /// Yengil va kuchli dvijok bir vaqtda ochiq turmaydi: xotira tejaladi.
   Future<ChessEngine?> _openEngine(String? netPath) async {

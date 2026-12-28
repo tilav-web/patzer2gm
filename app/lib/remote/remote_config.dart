@@ -39,15 +39,16 @@ class AppUpdate {
 /// fonda so'raladi. Server jim bo'lsa yoki tushunarsiz javob bersa, ilova
 /// bundan bexabar ishlayveradi: hech narsa olinmaguncha hammasi yoqiq.
 class RemoteConfig extends ChangeNotifier {
-  RemoteConfig(this._storage, this._api, {String? platform, int build = _build})
-    : _platform = platform ?? Platform.operatingSystem,
-      _current = build;
+  RemoteConfig(
+    this._storage,
+    this._api, {
+    String? platform,
+    int build = appBuild,
+  }) : _platform = platform ?? Platform.operatingSystem,
+       _current = build;
 
   static const _name = 'remote_config';
 
-  /// GitHub Actions'dagi yig'ish raqami. 0: mahalliy yig'ish, u eng yangi
-  /// hisoblanadi.
-  static const _build = int.fromEnvironment('BUILD');
   static const _checkEvery = Duration(hours: 6);
 
   final TextStorage _storage;

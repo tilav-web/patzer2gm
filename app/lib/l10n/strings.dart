@@ -23,6 +23,7 @@ import '../endgames/endgame_lessons.dart';
 import '../endgames/endgame_text.dart';
 import '../openings/opening_lessons.dart';
 import '../openings/opening_text.dart';
+import '../remote/telemetry.dart' show FeedbackKind;
 import '../theme.dart' show BoardTheme;
 import 'coach_strings.dart';
 import 'endgame_texts_uz.dart';
@@ -1078,6 +1079,38 @@ class Strings {
       "Ilovaning bu versiyasi endi ishlamaydi. Yangisini o'rnating: tahlillaringiz va mashqlaringiz joyida qoladi.";
   String get featureOffTitle => "Vaqtincha ishlamayapti";
   String get featureOffText => "Bu bo'limni tuzatyapmiz. Tez orada qaytadi.";
+
+  // Statistika va fikrlar
+
+  String get consentTitle => "Ilovani yaxshilashga yordam berasizmi?";
+  String get consentText =>
+      "Rozi bo'lsangiz, ilova qaysi bo'limlar ochilgani, tahlil va darslar tugatilgani hamda yuz bergan xatoliklarni yuboradi. Shunda nimani tuzatish kerakligini bilamiz.";
+  String get consentNever =>
+      "Username, o'yinlaringiz va kimligingiz hech qachon yuborilmaydi.";
+  String get consentLater =>
+      "Istalgan payt sozlamalarda o'zgartirasiz. O'chirsangiz, yuborilganlari ham o'chiriladi.";
+  String get consentAccept => "Roziman";
+  String get consentDecline => "Yo'q";
+  String get statisticsSwitch => "Statistika va xatoliklarni yuborish";
+  String get statisticsSwitchHint =>
+      "Username va o'yinlaringiz yuborilmaydi. O'chirsangiz, serverdagilari ham o'chadi";
+  String get feedback => "Fikr bildirish";
+  String get feedbackHint => "Taklif yoki muammoni bizga yozing";
+  String get feedbackText => "Xabaringiz";
+  String get feedbackContact => "Aloqa uchun (ixtiyoriy)";
+  String get feedbackContactHint =>
+      "Javob kutsangiz, email yoki Telegram yozing";
+  String get feedbackSend => "Yuborish";
+  String get feedbackSent => "Rahmat, xabaringiz yetib keldi";
+  String get feedbackFailed =>
+      "Yuborilmadi. Internetni tekshirib, qayta urinib ko'ring.";
+  String feedbackKind(FeedbackKind kind) => switch (kind) {
+    FeedbackKind.problem => "Muammo",
+    FeedbackKind.idea => "Taklif",
+    FeedbackKind.other => "Boshqa",
+  };
+  String feedbackIncludes(String system, int build) =>
+      "Xabar bilan birga ilova tili, versiyasi va tizim nomi yuboriladi: $system, versiya $build.";
 
   // O'yinni boshlash
 

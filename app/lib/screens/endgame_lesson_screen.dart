@@ -6,6 +6,7 @@ import '../app_services.dart';
 import '../endgames/endgame_controller.dart';
 import '../endgames/endgame_lessons.dart';
 import '../l10n/strings.dart';
+import '../remote/telemetry.dart';
 import '../theme.dart';
 import '../widgets/board_layout.dart';
 import '../widgets/game_board.dart';
@@ -35,16 +36,25 @@ class _EndgameLessonScreenState extends State<EndgameLessonScreen> {
     engines: widget.services.engines,
     times: widget.times,
   );
+  late final _visit = LessonVisit(widget.services.telemetry, widget.lesson);
   late final _board = ChessboardController(game: _game());
 
   @override
   void initState() {
     super.initState();
     _c.addListener(_update);
+    _visit;
   }
 
   @override
   void dispose() {
+    _visit.leave(
+      step: switch (_c.phase) {
+        EndgamePhase.intro => 0,
+        EndgamePhase.study => _c.index + 1,
+        _ => _c.steps.length + 1,
+      },
+    );
     _c.dispose();
     _board.dispose();
     super.dispose();
@@ -54,6 +64,7 @@ class _EndgameLessonScreenState extends State<EndgameLessonScreen> {
     _board.updatePosition(_game());
     if (_c.phase == EndgamePhase.finished) {
       widget.services.settings.addLearnedEndgame(widget.lesson);
+      _visit.finish();
     }
   }
 

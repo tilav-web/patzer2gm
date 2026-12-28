@@ -12,6 +12,7 @@ import 'engine_factory.dart';
 import 'l10n/language.dart';
 import 'remote/remote_config.dart';
 import 'remote/server_api.dart';
+import 'remote/telemetry.dart';
 import 'screens/home_screen.dart';
 import 'screens/main_screen.dart';
 import 'screens/news_screen.dart';
@@ -30,7 +31,19 @@ Future<void> main() async {
     deviceLanguage: AppLanguage.of(PlatformDispatcher.instance.locale),
   );
   final config = RemoteConfig(storage, ServerApi());
-  await Future.wait([store.loadProfiles(), settings.load(), config.load()]);
+  final telemetry = Telemetry(
+    storage,
+    ServerApi(),
+    settings,
+    usernames: () => [for (final user in store.users) user.username],
+  );
+  await Future.wait([
+    store.loadProfiles(),
+    settings.load(),
+    config.load(),
+    telemetry.load(),
+  ]);
+  _watchErrors(telemetry);
   final services = AppServices(
     clients: [LichessClient(), ChessComClient()],
     engineFactory: ({netPath, gentle = false}) => createEngine(
@@ -43,16 +56,34 @@ Future<void> main() async {
     readDevice: readDeviceStatus,
     settings: settings,
     config: config,
+    telemetry: telemetry,
   );
   await services.background.load();
   final navigator = GlobalKey<NavigatorState>();
   runApp(Patzer2GmApp(services: services, navigatorKey: navigator));
   unawaited(config.start());
+  unawaited(telemetry.start());
   await services.news.start(
     onOpen: () => navigator.currentState?.push(
       MaterialPageRoute<void>(builder: (_) => NewsScreen(news: services.news)),
     ),
   );
+}
+
+/// Xatolik odatdagidek konsolga ham chiqadi, yuborilishini [Telemetry] hal
+/// qiladi: rozilik bo'lmasa, hech qayerga ketmaydi.
+void _watchErrors(Telemetry telemetry) {
+  FlutterError.onError = (details) {
+    FlutterError.presentError(details);
+    // Rasm yuklanmagani kabilar xatolik emas.
+    if (!details.silent) {
+      unawaited(telemetry.addCrash(details.exception, details.stack));
+    }
+  };
+  PlatformDispatcher.instance.onError = (error, stack) {
+    unawaited(telemetry.addCrash(error, stack));
+    return false;
+  };
 }
 
 class Patzer2GmApp extends StatelessWidget {

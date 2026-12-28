@@ -63,6 +63,9 @@ pub struct Stats {
     /// Kalitlar sozlanganmi. Yo'q bo'lsa, panel ogohlantiradi.
     ios_ready: bool,
     android_ready: bool,
+    /// Hali ko'rilmagan ishlar.
+    open_crashes: i64,
+    new_feedback: i64,
 }
 
 /// `GET /api/admin/stats`
@@ -71,6 +74,12 @@ pub async fn stats(State(app): State<App>) -> Result<Json<Stats>> {
         sqlx::query_as("SELECT platform, COUNT(*) FROM devices GROUP BY platform")
             .fetch_all(&app.db)
             .await?;
+    let (open_crashes, new_feedback) = sqlx::query_as(
+        "SELECT (SELECT COUNT(*) FROM crash_groups WHERE fixed IS NULL),
+                (SELECT COUNT(*) FROM feedback WHERE NOT done)",
+    )
+    .fetch_one(&app.db)
+    .await?;
     let count = |platform| {
         rows.iter()
             .find(|(found, _)| *found == platform)
@@ -82,5 +91,7 @@ pub async fn stats(State(app): State<App>) -> Result<Json<Stats>> {
         windows: count(Platform::Windows),
         ios_ready: app.push.apns.is_some(),
         android_ready: app.push.fcm.is_some(),
+        open_crashes,
+        new_feedback,
     }))
 }

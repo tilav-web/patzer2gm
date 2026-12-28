@@ -24,6 +24,9 @@ pub enum Action {
     MediaDeleted,
     FeatureChanged,
     VersionChanged,
+    CrashFixed,
+    CrashReopened,
+    FeedbackDeleted,
 }
 
 /// O'zgarish bilan bitta tranzaksiyada chaqirilsa, jurnal undan ortda qolmaydi.

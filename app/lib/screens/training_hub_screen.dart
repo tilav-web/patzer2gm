@@ -134,7 +134,7 @@ class TrainingHubScreen extends StatelessWidget {
             hint: strings.startOfGameHint,
             learned: settings.learnedOpenings.length,
             total: OpeningLesson.values.length,
-            screen: () => OpeningsScreen(settings: settings),
+            screen: () => OpeningsScreen(services: services),
           ),
           if (services.config.isOn(Feature.endgames))
             _LessonsCard(

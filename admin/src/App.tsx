@@ -6,11 +6,14 @@ import { LoginPage } from "@/components/login-page"
 import { Button } from "@/components/ui/button"
 import { sessionQuery } from "@/lib/query"
 import { AppPage } from "@/pages/app"
+import { CrashesPage } from "@/pages/crashes"
+import { FeedbackPage } from "@/pages/feedback"
 import { JournalPage } from "@/pages/journal"
 import { MediaPage } from "@/pages/media"
 import { NewsPage } from "@/pages/news"
 import { OverviewPage } from "@/pages/overview"
 import { SettingsPage } from "@/pages/settings"
+import { StatisticsPage } from "@/pages/statistics"
 
 const router = createBrowserRouter([
   {
@@ -19,6 +22,9 @@ const router = createBrowserRouter([
       { index: true, Component: OverviewPage },
       { path: "news", Component: NewsPage },
       { path: "app", Component: AppPage },
+      { path: "statistics", Component: StatisticsPage },
+      { path: "crashes", Component: CrashesPage },
+      { path: "feedback", Component: FeedbackPage },
       { path: "media", Component: MediaPage },
       { path: "journal", Component: JournalPage },
       { path: "settings", Component: SettingsPage },

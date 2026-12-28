@@ -63,9 +63,7 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(row);
         await tester.pumpAndSettle();
-        expect(opened, [
-          'https://github.com/tilav-web/patzer2gm/blob/main/PRIVACY.md',
-        ]);
+        expect(opened, ['https://patzer2gm.uz/privacy.html?lang=uz']);
         expect(find.byType(SnackBar), findsNothing);
       });
     }
@@ -82,6 +80,6 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(row);
     await tester.pumpAndSettle();
-    expect(find.textContaining('PRIVACY.md'), findsOneWidget);
+    expect(find.textContaining('privacy.html'), findsOneWidget);
   });
 }

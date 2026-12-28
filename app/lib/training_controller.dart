@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'app_services.dart';
 import 'game_analysis.dart';
+import 'remote/telemetry.dart';
 
 /// Oldin tahlil qilingan, lekin hali mashqqa aylantirilmagan o'yinlardan
 /// mashq yasaydi. Yurishlar saytdan olinadi: tahlilda ular yo'q. PGN'dan
@@ -265,6 +266,10 @@ class TrainingController extends ChangeNotifier {
   void _solve() {
     _phase = TrainingPhase.solved;
     final clean = !_helped;
+    services.telemetry.add(
+      TelemetryEvent.exerciseSolved,
+      detail: clean ? 'clean' : 'helped',
+    );
     if (!isRepeat && !_unverified) {
       if (clean) _foundFirst++;
       _counted = clean;

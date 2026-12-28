@@ -1,10 +1,13 @@
 import { useMutation } from "@tanstack/react-query"
 import {
+  Bug,
+  ChartLine,
   History,
   House,
   Images,
   LogOut,
   Megaphone,
+  MessageSquare,
   Settings,
   Smartphone,
 } from "lucide-react"
@@ -34,6 +37,9 @@ const sections = [
   { path: "/", title: "Umumiy", icon: House },
   { path: "/news", title: "Yangiliklar", icon: Megaphone },
   { path: "/app", title: "Ilova", icon: Smartphone },
+  { path: "/statistics", title: "Statistika", icon: ChartLine },
+  { path: "/crashes", title: "Xatoliklar", icon: Bug },
+  { path: "/feedback", title: "Fikrlar", icon: MessageSquare },
   { path: "/media", title: "Rasmlar", icon: Images },
   { path: "/journal", title: "Jurnal", icon: History },
   { path: "/settings", title: "Sozlamalar", icon: Settings },

@@ -6,6 +6,9 @@ export function formatTime(seconds: number) {
   })
 }
 
+/** "2026-12-28" -> "28.12.2026" */
+export const formatDay = (day: string) => day.split("-").reverse().join(".")
+
 export function formatSize(bytes: number) {
   return bytes < 1024 * 1024
     ? `${Math.ceil(bytes / 1024)} KB`

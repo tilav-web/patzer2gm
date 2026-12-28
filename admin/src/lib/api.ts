@@ -91,6 +91,71 @@ export type Stats = {
   windows: number
   ios_ready: boolean
   android_ready: boolean
+  open_crashes: number
+  new_feedback: number
+}
+
+export type EventCount = {
+  /** server/src/telemetry.rs dagi EventName */
+  name: string
+  detail: string | null
+  count: number
+  users: number
+  average: number | null
+}
+
+export type Statistics = {
+  active: { day: number; week: number; month: number }
+  daily: { day: string; users: number }[]
+  events: EventCount[]
+  installs: {
+    platform: Platform
+    build: number
+    language: Language
+    users: number
+  }[]
+  funnel: {
+    opened: number
+    analysed: number
+    exercised: number
+    /** Kelganiga 7 kundan oshganlar va ulardan keyin qaytganlari. */
+    older: number
+    returned: number
+  }
+}
+
+export type CrashGroup = {
+  id: number
+  title: string
+  count: number
+  users: number
+  platforms: Platform[]
+  first_at: number
+  last_at: number
+  fixed: boolean
+}
+
+export type CrashReport = {
+  id: number
+  platform: Platform
+  build: number
+  os: string
+  message: string
+  stack: string
+  at: number
+}
+
+export type FeedbackMark = { done: boolean; note: string }
+export type Feedback = FeedbackMark & {
+  id: number
+  at: number
+  kind: "problem" | "idea" | "other"
+  text: string
+  contact: string
+  platform: Platform
+  build: number
+  language: Language
+  os: string
 }
 
 export class ApiError extends Error {
@@ -154,6 +219,20 @@ export const api = {
     send<null>("PUT", `/features/${key}/${platform}`, rule),
   setVersion: (platform: Platform, release: Release) =>
     send<null>("PUT", `/versions/${platform}`, release),
+
+  statistics: (days: number, platform: Platform | null) =>
+    request<Statistics>(
+      `/statistics?days=${days}${platform ? `&platform=${platform}` : ""}`
+    ),
+  crashes: () => request<CrashGroup[]>("/crashes"),
+  crashReports: (id: number) => request<CrashReport[]>(`/crashes/${id}`),
+  markCrash: (id: number, fixed: boolean) =>
+    send<null>("PUT", `/crashes/${id}`, { fixed }),
+  feedback: (last: number | null) =>
+    request<Feedback[]>(`/feedback${before(last)}`),
+  markFeedback: (id: number, mark: FeedbackMark) =>
+    send<null>("PUT", `/feedback/${id}`, mark),
+  deleteFeedback: (id: number) => remove(`/feedback/${id}`),
 
   audit: (last: number | null) =>
     request<AuditEntry[]>(`/audit${before(last)}`),

@@ -8,6 +8,7 @@ import 'background_work.dart';
 import 'device_status.dart';
 import 'formatting.dart';
 import 'game_analysis.dart';
+import 'remote/telemetry.dart';
 
 enum BatchState {
   idle,
@@ -147,12 +148,20 @@ class BatchAnalysis extends ChangeNotifier {
     _state = BatchState.running;
     final running = _running = Completer();
     notifyListeners();
+    final telemetry = services.telemetry
+      ..add(TelemetryEvent.analysisStarted, detail: 'batch');
     var result = BatchState.paused;
     try {
       result = await _checkDevice(lowBattery) ?? await _analyseAll();
     } on Exception {
       result = BatchState.engineFailed;
     }
+    telemetry.add(
+      result == BatchState.finished
+          ? TelemetryEvent.analysisFinished
+          : TelemetryEvent.analysisStopped,
+      detail: 'batch',
+    );
     await _closeEngine();
     _endJob(_noteFor(result));
     services.engines.background = null;

@@ -14,10 +14,18 @@ PRACTISE YOUR OWN MISTAKES
 • Solved exercises come back later, so the lesson sticks
 • Work on one kind of mistake at a time
 
+PUZZLES
+• A new puzzle of the day, every day
+• Forks, pins, checkmates and more, by topic and at your level
+
 LEARN HOW TO START A GAME
 • 6 simple rules that work in any opening
 • 14 famous openings, with the reason for every move
 • Then play the moves yourself on the board
+
+LEARN HOW TO FINISH A GAME
+• 9 endgame lessons: give mate, promote a pawn, hold a draw
+• Every lesson ends with a game against Stockfish
 
 PLAY WITH A COACH
 • The computer warns you before it punishes a mistake
@@ -26,6 +34,7 @@ PLAY WITH A COACH
 
 KNOW YOUR GAME
 • Statistics show where you lose points: opening, middlegame or endgame
+• See how your thinking time affects your mistakes
 • Analyse several games in one go
 • Keep favourite games close at hand
 

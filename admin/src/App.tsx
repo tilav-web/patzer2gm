@@ -9,6 +9,8 @@ import { AppPage } from "@/pages/app"
 import { CrashesPage } from "@/pages/crashes"
 import { FeedbackPage } from "@/pages/feedback"
 import { JournalPage } from "@/pages/journal"
+import { LessonsPage } from "@/pages/lessons"
+import { LessonPage } from "@/pages/lessons/editor"
 import { MediaPage } from "@/pages/media"
 import { NewsPage } from "@/pages/news"
 import { OverviewPage } from "@/pages/overview"
@@ -25,6 +27,8 @@ const router = createBrowserRouter([
       { path: "statistics", Component: StatisticsPage },
       { path: "crashes", Component: CrashesPage },
       { path: "feedback", Component: FeedbackPage },
+      { path: "lessons", Component: LessonsPage },
+      { path: "lessons/:id", Component: LessonPage },
       { path: "media", Component: MediaPage },
       { path: "journal", Component: JournalPage },
       { path: "settings", Component: SettingsPage },

@@ -9,21 +9,22 @@ import 'package:patzer2gm/device_status.dart';
 import 'package:patzer2gm/l10n/language.dart';
 import 'package:patzer2gm/l10n/strings.dart';
 import 'package:patzer2gm/openings/lesson_controller.dart';
-import 'package:patzer2gm/openings/opening_lessons.dart';
 import 'package:patzer2gm/screens/opening_lesson_screen.dart';
 import 'package:patzer2gm/screens/openings_screen.dart';
 import 'package:patzer2gm/strong_net.dart';
 import 'package:patzer2gm/theme.dart';
 
+import 'bundled_lessons.dart';
+
 void main() {
   test('har debyutning yurishlari qoidali, chiziqlari haqiqiy', () {
-    for (final lesson in OpeningLesson.values) {
+    for (final lesson in bundled.openings) {
       final steps = lesson.steps;
-      expect(steps.length, inInclusiveRange(10, 18), reason: lesson.name);
+      expect(steps.length, inInclusiveRange(10, 18), reason: lesson.id);
       for (final step in steps) {
         for (final (from, to) in step.arrows) {
           final piece = step.after.board.pieceAt(from);
-          expect(piece, isNotNull, reason: '${lesson.name} ${step.title}');
+          expect(piece, isNotNull, reason: '${lesson.id} ${step.title}');
           final reached = attacks(
             piece!,
             from,
@@ -34,12 +35,12 @@ void main() {
           expect(
             reached || moves || next.isLegal(NormalMove(from: from, to: to)),
             isTrue,
-            reason: '${lesson.name} ${step.title} ${from.name}${to.name}',
+            reason: '${lesson.id} ${step.title} ${from.name}${to.name}',
           );
         }
       }
     }
-    for (final rule in OpeningRule.values) {
+    for (final rule in bundled.rules) {
       expect(() => Chess.fromSetup(Setup.parseFen(rule.fen)), returnsNormally);
       expect(rule.arrows, isNotEmpty);
     }
@@ -48,29 +49,26 @@ void main() {
   test('har tilda hamma darsning har yurishi izohlangan', () {
     for (final language in AppLanguage.values) {
       final strings = language.strings;
-      expect(strings.openingRules.keys, containsAll(OpeningRule.values));
-      for (final lesson in OpeningLesson.values) {
-        final text = strings.openingTexts[lesson]!;
-        expect(
-          text.moves.length,
-          lesson.steps.length,
-          reason: '${language.name} ${lesson.name}',
-        );
+      for (final rule in bundled.rules) {
+        expect(rule.name.of(strings).trim(), isNotEmpty);
+        expect(rule.text.of(strings).trim(), isNotEmpty);
+      }
+      for (final lesson in bundled.openings) {
         for (final part in [
-          text.name,
-          text.why,
-          text.plan,
-          text.careful,
-          ...text.moves,
+          lesson.name,
+          lesson.why,
+          lesson.plan,
+          lesson.careful,
+          for (final step in lesson.steps) step.text!,
         ]) {
-          expect(part.trim(), isNotEmpty);
+          expect(part.of(strings).trim(), isNotEmpty, reason: lesson.id);
         }
       }
     }
   });
 
   test("dars: noto'g'ri yurish qabul qilinmaydi, raqib o'zi yuradi", () async {
-    final c = LessonController(OpeningLesson.caroKann)..startPractice();
+    final c = LessonController(opening('caroKann'))..startPractice();
     addTearDown(c.dispose);
     // Oqlar birinchi yuradi, foydalanuvchi qoralarda.
     expect(c.isMyTurn, isFalse);
@@ -88,11 +86,11 @@ void main() {
 
   test("o'rganilgan debyutlar saqlanadi", () async {
     final storage = MemoryStorage();
-    AppSettings(storage).addLearnedOpening(OpeningLesson.london);
+    AppSettings(storage).addLearnedOpening('london');
     await Future<void>.delayed(Duration.zero);
     final again = AppSettings(storage);
     await again.load();
-    expect(again.learnedOpenings, {OpeningLesson.london});
+    expect(again.learnedOpenings, {'london'});
   });
 
   Future<AppSettings> open(
@@ -115,6 +113,7 @@ void main() {
       ),
       readDevice: () async => const DeviceStatus(),
       settings: settings,
+      lessons: bundledStore(),
     );
     await tester.pumpWidget(
       MaterialApp(theme: buildTheme(Brightness.light), home: of(services)),
@@ -127,20 +126,20 @@ void main() {
   ) async {
     final settings = await open(tester, (s) => OpeningsScreen(services: s));
     const strings = Strings();
-    const lesson = OpeningLesson.italian;
-    final text = strings.openingTexts[lesson]!;
-    await tester.ensureVisible(find.text(text.name));
-    await tester.tap(find.text(text.name));
+    final lesson = opening('italian');
+    final name = lesson.name.of(strings);
+    await tester.ensureVisible(find.text(name));
+    await tester.tap(find.text(name));
     await tester.pumpAndSettle();
-    expect(find.text(text.why), findsOneWidget);
+    expect(find.text(lesson.why.of(strings)), findsOneWidget);
     await tester.tap(find.text(strings.startLesson));
     await tester.pumpAndSettle();
-    for (final move in text.moves) {
-      expect(find.text(move), findsOneWidget);
+    for (final step in lesson.steps) {
+      expect(find.text(step.text!.of(strings)), findsOneWidget);
       await tester.tap(find.text(strings.next));
       await tester.pumpAndSettle();
     }
-    expect(find.text(text.careful), findsOneWidget);
+    expect(find.text(lesson.careful.of(strings)), findsOneWidget);
     await tester.tap(find.text(strings.tryYourself));
     await tester.pumpAndSettle();
     for (final (i, step) in lesson.steps.indexed) {
@@ -150,7 +149,7 @@ void main() {
       await tester.pumpAndSettle();
     }
     expect(find.text(strings.openingDone), findsOneWidget);
-    expect(settings.learnedOpenings, {lesson});
+    expect(settings.learnedOpenings, {lesson.id});
     await tester.tap(find.text(strings.finish));
     await tester.pumpAndSettle();
     expect(find.byIcon(Icons.check_circle), findsOneWidget);
@@ -161,12 +160,10 @@ void main() {
     const strings = Strings();
     await tester.tap(find.text(strings.openingRulesOpen));
     await tester.pumpAndSettle();
-    for (final rule in OpeningRule.values) {
-      expect(find.text(strings.openingRules[rule]!.text), findsOneWidget);
+    for (final rule in bundled.rules) {
+      expect(find.text(rule.text.of(strings)), findsOneWidget);
       await tester.tap(
-        find.text(
-          rule == OpeningRule.values.last ? strings.finish : strings.next,
-        ),
+        find.text(rule == bundled.rules.last ? strings.finish : strings.next),
       );
       await tester.pumpAndSettle();
     }
@@ -176,7 +173,7 @@ void main() {
   testWidgets('dars ekrani keng oynada ham sig\'adi', (tester) async {
     await open(
       tester,
-      (s) => OpeningLessonScreen(lesson: OpeningLesson.sicilian, services: s),
+      (s) => OpeningLessonScreen(lesson: opening('sicilian'), services: s),
     );
     for (final size in const [Size(320, 568), Size(1280, 800)]) {
       tester.view.physicalSize = size;

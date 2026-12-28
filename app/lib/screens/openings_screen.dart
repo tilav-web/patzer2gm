@@ -21,7 +21,7 @@ class OpeningsScreen extends StatelessWidget {
     appBar: AppBar(title: Text(context.strings.startOfGame)),
     body: SafeArea(
       child: ListenableBuilder(
-        listenable: services.settings,
+        listenable: Listenable.merge([services.settings, services.lessonStore]),
         builder: (context, _) => LayoutBuilder(
           builder: (context, box) =>
               _buildPage(context, wide: box.maxWidth >= wideBreakpoint),
@@ -32,8 +32,10 @@ class OpeningsScreen extends StatelessWidget {
 
   Widget _buildPage(BuildContext context, {required bool wide}) {
     final strings = context.strings;
+    final lessons = services.lessonStore.lessons;
     final rules = _RulesCard(
-      onOpen: () => _open(context, const OpeningRulesScreen()),
+      rules: lessons.rules,
+      onOpen: () => _open(context, OpeningRulesScreen(rules: lessons.rules)),
     );
     final white = _lessons(context, strings.withWhite, Side.white);
     final black = _lessons(context, strings.withBlack, Side.black);
@@ -46,7 +48,7 @@ class OpeningsScreen extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: 12,
             children: [
-              rules,
+              if (lessons.rules.isNotEmpty) rules,
               if (wide)
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -75,14 +77,14 @@ class OpeningsScreen extends StatelessWidget {
     title: title,
     child: Column(
       children: [
-        for (final lesson in OpeningLesson.values)
+        for (final lesson in services.lessonStore.lessons.openings)
           if (lesson.side == side)
             LessonRow(
               fen: lesson.face.fen,
               side: lesson.side,
-              name: context.strings.openingTexts[lesson]!.name,
-              text: context.strings.openingTexts[lesson]!.why,
-              isLearned: services.settings.learnedOpenings.contains(lesson),
+              name: lesson.name.of(context.strings),
+              text: lesson.why.of(context.strings),
+              isLearned: services.settings.learnedOpenings.contains(lesson.id),
               onTap: () => _open(
                 context,
                 OpeningLessonScreen(lesson: lesson, services: services),
@@ -94,8 +96,9 @@ class OpeningsScreen extends StatelessWidget {
 }
 
 class _RulesCard extends StatelessWidget {
-  const _RulesCard({required this.onOpen});
+  const _RulesCard({required this.rules, required this.onOpen});
 
+  final List<OpeningRule> rules;
   final VoidCallback onOpen;
 
   @override
@@ -124,11 +127,11 @@ class _RulesCard extends StatelessWidget {
               style: const TextStyle(color: creamMuted, fontSize: 14),
             ),
             const SizedBox(height: 12),
-            for (final rule in OpeningRule.values)
+            for (final (i, rule) in rules.indexed)
               Padding(
                 padding: const EdgeInsets.only(bottom: 4),
                 child: Text(
-                  '${rule.index + 1}. ${strings.openingRules[rule]!.title}',
+                  '${i + 1}. ${rule.name.of(strings)}',
                   style: const TextStyle(color: cream, fontSize: 15),
                 ),
               ),

@@ -6,8 +6,6 @@ import '../formatting.dart';
 import '../l10n/strings.dart';
 import '../remote/remote_config.dart';
 import '../theme.dart';
-import '../endgames/endgame_lessons.dart';
-import '../openings/opening_lessons.dart';
 import '../widgets/empty_page.dart';
 import '../widgets/mistake_charts.dart';
 import 'endgames_screen.dart';
@@ -123,30 +121,41 @@ class TrainingHubScreen extends StatelessWidget {
     final strings = context.strings;
     final settings = services.settings;
     return ListenableBuilder(
-      listenable: Listenable.merge([settings, services.config]),
-      builder: (context, _) => Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 12,
-        children: [
-          _LessonsCard(
-            icon: Icons.school_outlined,
-            title: strings.startOfGame,
-            hint: strings.startOfGameHint,
-            learned: settings.learnedOpenings.length,
-            total: OpeningLesson.values.length,
-            screen: () => OpeningsScreen(services: services),
-          ),
-          if (services.config.isOn(Feature.endgames))
+      listenable: Listenable.merge([
+        settings,
+        services.config,
+        services.lessonStore,
+      ]),
+      builder: (context, _) {
+        final lessons = services.lessonStore.lessons;
+        final openings = [for (final lesson in lessons.openings) lesson.id];
+        final endgames = [for (final lesson in lessons.endgames) lesson.id];
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 12,
+          children: [
             _LessonsCard(
-              icon: Icons.flag_outlined,
-              title: strings.endgames,
-              hint: strings.endgamesCardHint,
-              learned: settings.learnedEndgames.length,
-              total: EndgameLesson.values.length,
-              screen: () => EndgamesScreen(services: services),
+              icon: Icons.school_outlined,
+              title: strings.startOfGame,
+              hint: strings.startOfGameHint,
+              learned: openings.where(settings.learnedOpenings.contains).length,
+              total: openings.length,
+              screen: () => OpeningsScreen(services: services),
             ),
-        ],
-      ),
+            if (services.config.isOn(Feature.endgames))
+              _LessonsCard(
+                icon: Icons.flag_outlined,
+                title: strings.endgames,
+                hint: strings.endgamesCardHint,
+                learned: endgames
+                    .where(settings.learnedEndgames.contains)
+                    .length,
+                total: endgames.length,
+                screen: () => EndgamesScreen(services: services),
+              ),
+          ],
+        );
+      },
     );
   }
 

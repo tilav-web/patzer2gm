@@ -2,6 +2,7 @@ import { useMutation } from "@tanstack/react-query"
 import {
   Bug,
   ChartLine,
+  GraduationCap,
   History,
   House,
   Images,
@@ -40,6 +41,7 @@ const sections = [
   { path: "/statistics", title: "Statistika", icon: ChartLine },
   { path: "/crashes", title: "Xatoliklar", icon: Bug },
   { path: "/feedback", title: "Fikrlar", icon: MessageSquare },
+  { path: "/lessons", title: "Darslar", icon: GraduationCap },
   { path: "/media", title: "Rasmlar", icon: Images },
   { path: "/journal", title: "Jurnal", icon: History },
   { path: "/settings", title: "Sozlamalar", icon: Settings },
@@ -81,19 +83,23 @@ function Menu({ login }: { login: string }) {
         <SidebarGroup>
           <nav aria-label="Bo'limlar">
             <SidebarMenu>
-              {sections.map(({ path, title, icon: Icon }) => (
-                <SidebarMenuItem key={path}>
-                  <SidebarMenuButton asChild isActive={pathname === path}>
-                    <Link
-                      to={path}
-                      aria-current={pathname === path ? "page" : undefined}
-                      onClick={() => setOpenMobile(false)}
-                    >
-                      <Icon /> <span>{title}</span>
-                    </Link>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              ))}
+              {sections.map(({ path, title, icon: Icon }) => {
+                // Dars muharriri ham «Darslar» ichida.
+                const active = `/${pathname.split("/")[1]}` === path
+                return (
+                  <SidebarMenuItem key={path}>
+                    <SidebarMenuButton asChild isActive={active}>
+                      <Link
+                        to={path}
+                        aria-current={active ? "page" : undefined}
+                        onClick={() => setOpenMobile(false)}
+                      >
+                        <Icon /> <span>{title}</span>
+                      </Link>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                )
+              })}
             </SidebarMenu>
           </nav>
         </SidebarGroup>

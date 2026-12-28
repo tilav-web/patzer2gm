@@ -1,10 +1,10 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query"
 import { type ReactNode, useState } from "react"
 
+import { Choice } from "@/components/choice"
 import { Page } from "@/components/layout"
 import { Empty, Loaded } from "@/components/list"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import {
   type EventCount,
   type Platform,
@@ -15,7 +15,8 @@ import {
   platforms,
 } from "@/lib/api"
 import { formatDay } from "@/lib/format"
-import { lessonNames } from "@/lib/lessons"
+import { lessonName } from "@/lib/lessons"
+import { lessonsQuery } from "@/lib/query"
 import { BarList } from "@/pages/statistics/bar-list"
 import { LineChart } from "@/pages/statistics/line-chart"
 
@@ -34,13 +35,13 @@ export function StatisticsPage() {
   return (
     <Page title="Statistika">
       <div className="flex flex-wrap gap-3">
-        <Filter
+        <Choice
           label="Davr"
           value={days}
           options={periods}
           onChange={setDays}
         />
-        <Filter
+        <Choice
           label="Platforma"
           value={platform}
           options={{ all: "Hammasi", ...platformNames }}
@@ -63,25 +64,6 @@ export function StatisticsPage() {
         )}
       </Loaded>
     </Page>
-  )
-}
-
-function Filter(props: {
-  label: string
-  value: string
-  options: Record<string, string>
-  onChange: (value: string) => void
-}) {
-  return (
-    <Tabs value={props.value} onValueChange={props.onChange}>
-      <TabsList aria-label={props.label}>
-        {Object.entries(props.options).map(([value, title]) => (
-          <TabsTrigger key={value} value={value}>
-            {title}
-          </TabsTrigger>
-        ))}
-      </TabsList>
-    </Tabs>
   )
 }
 
@@ -300,6 +282,12 @@ function Versions({ installs }: { installs: Statistics["installs"] }) {
 function Lessons({ events }: { events: EventCount[] }) {
   const find = finder(events)
   const started = events.filter((event) => event.name === "lesson_started")
+  const lessons = useQuery(lessonsQuery).data?.lessons
+  const name = (id: string) => {
+    const found = lessons?.find(({ lesson }) => lesson.id === id)
+    // O'chirilgan darsning faqat kaliti qoladi.
+    return found ? lessonName(found.lesson) : id
+  }
   return (
     <Section
       title="Darslar"
@@ -314,7 +302,7 @@ function Lessons({ events }: { events: EventCount[] }) {
             const finished = find("lesson_finished", detail!)?.users ?? 0
             const step = find("lesson_left", detail!)?.average
             return [
-              lessonNames[detail!] ?? detail!,
+              name(detail!),
               users,
               `${finished} (${percent(finished, users)})`,
               step == null ? "" : Math.round(step),

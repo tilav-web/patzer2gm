@@ -20,14 +20,10 @@ import '../game_controller.dart' show ReviewPage;
 import '../formatting.dart';
 import '../game_analysis.dart' show AnalysisLevel;
 import '../endgames/endgame_lessons.dart';
-import '../endgames/endgame_text.dart';
-import '../openings/opening_lessons.dart';
-import '../openings/opening_text.dart';
 import '../remote/telemetry.dart' show FeedbackKind;
 import '../theme.dart' show BoardTheme;
+import 'language.dart';
 import 'coach_strings.dart';
-import 'endgame_texts_ru.dart';
-import 'opening_texts_ru.dart';
 import 'coach_strings_ru.dart';
 import 'strings.dart';
 
@@ -49,6 +45,9 @@ String ruPlural(int count, String one, String few, String many) {
 /// Ekranlardagi barcha matnlar, ruscha.
 class RuStrings implements Strings {
   const RuStrings();
+
+  @override
+  AppLanguage get language => AppLanguage.ru;
 
   @override
   CoachStrings get coach => const RuCoachStrings();
@@ -1627,10 +1626,6 @@ class RuStrings implements Strings {
   // O'yinni boshlash
 
   @override
-  Map<OpeningRule, RuleText> get openingRules => openingRulesRu;
-  @override
-  Map<OpeningLesson, OpeningText> get openingTexts => openingTextsRu;
-  @override
   String get startOfGame => 'Начало партии';
   @override
   String get startOfGameHint =>
@@ -1685,8 +1680,6 @@ class RuStrings implements Strings {
 
   // Endshpil darslari
 
-  @override
-  Map<EndgameLesson, EndgameText> get endgameTexts => endgameTextsRu;
   @override
   String get endgames => 'Окончание партии';
   @override

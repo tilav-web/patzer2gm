@@ -4,11 +4,9 @@ import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 
 import 'app_store.dart';
-import 'endgames/endgame_lessons.dart';
 import 'engine_factory.dart';
 import 'game_analysis.dart';
 import 'l10n/language.dart';
-import 'openings/opening_lessons.dart';
 import 'theme.dart';
 
 /// Foydalanuvchi tanlovlari, barcha profillar uchun bitta.
@@ -81,30 +79,23 @@ class AppSettings extends ChangeNotifier {
   };
   set updateDismissed(int? value) => _set('updateDismissed', value);
 
-  /// Mashqi oxirigacha bajarilgan debyutlar.
-  Set<OpeningLesson> get learnedOpenings =>
-      _learned('learnedOpenings', OpeningLesson.values);
-  void addLearnedOpening(OpeningLesson lesson) =>
-      _addLearned('learnedOpenings', lesson);
+  /// Mashqi oxirigacha bajarilgan debyutlar. Serverda o'chirilgan dars nomi
+  /// ham bo'lishi mumkin.
+  Set<String> get learnedOpenings => _learned('learnedOpenings');
+  void addLearnedOpening(String id) => _addLearned('learnedOpenings', id);
 
   /// Mashqida maqsadga erishilgan endshpillar.
-  Set<EndgameLesson> get learnedEndgames =>
-      _learned('learnedEndgames', EndgameLesson.values);
-  void addLearnedEndgame(EndgameLesson lesson) =>
-      _addLearned('learnedEndgames', lesson);
+  Set<String> get learnedEndgames => _learned('learnedEndgames');
+  void addLearnedEndgame(String id) => _addLearned('learnedEndgames', id);
 
-  Set<T> _learned<T extends Enum>(String key, List<T> values) {
-    final names = _values[key];
-    return {
-      for (final lesson in values)
-        if (names is List && names.contains(lesson.name)) lesson,
-    };
-  }
+  Set<String> _learned(String key) => switch (_values[key]) {
+    final List<dynamic> ids => ids.whereType<String>().toSet(),
+    _ => const {},
+  };
 
-  void _addLearned(String key, Enum lesson) {
-    final names = _values[key];
-    if (names is List && names.contains(lesson.name)) return;
-    _set(key, [if (names is List) ...names, lesson.name]);
+  void _addLearned(String key, String id) {
+    final ids = _learned(key);
+    if (!ids.contains(id)) _set(key, [...ids, id]);
   }
 
   /// Oxirgi o'yin oynasining joyi. Ko'rinishga ta'siri yo'q, shuning uchun

@@ -25,7 +25,7 @@ class LessonController extends ChangeNotifier {
   LessonController(this.lesson) : steps = lesson.steps;
 
   final OpeningLesson lesson;
-  final List<OpeningStep> steps;
+  final List<LessonStep> steps;
 
   /// Raqib javobidan oldingi tanaffus.
   static const replyDelay = Duration(milliseconds: 600);
@@ -37,10 +37,10 @@ class LessonController extends ChangeNotifier {
   /// kerak bo'lgan yurish.
   int _index = 0;
   int get index => _index;
-  OpeningStep get step => steps[_index];
+  LessonStep get step => steps[_index];
 
   /// Mashqda oxirgi to'g'ri yurish.
-  OpeningStep? get done => _index == 0 ? null : steps[_index - 1];
+  LessonStep? get done => _index == 0 ? null : steps[_index - 1];
 
   /// Oxirgi urinish darsdagi yurish emas edi.
   bool _isWrong = false;

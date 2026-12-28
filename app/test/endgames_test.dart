@@ -17,6 +17,8 @@ import 'package:patzer2gm/screens/endgames_screen.dart';
 import 'package:patzer2gm/strong_net.dart';
 import 'package:patzer2gm/theme.dart';
 
+import 'bundled_lessons.dart';
+
 const _times = EndgameTimes(
   check: Duration(milliseconds: 1),
   recheck: Duration(milliseconds: 9),
@@ -91,20 +93,20 @@ void main() {
   }
 
   test("namuna yo'llar qoidali va maqsadga olib boradi", () {
-    for (final lesson in EndgameLesson.values) {
+    for (final lesson in bundled.endgames) {
       final steps = lesson.steps;
       expect(steps.first.before.turn, lesson.side);
       for (final step in steps) {
         // Yozuv aniq bo'lsin: shoh va mat belgilari bilan.
-        expect(step.before.makeSan(step.move).$2, step.san, reason: '$lesson');
+        expect(step.before.makeSan(step.move).$2, step.san, reason: lesson.id);
         for (final (from, _) in step.arrows) {
-          expect(step.after.board.pieceAt(from), isNotNull, reason: '$lesson');
+          expect(step.after.board.pieceAt(from), isNotNull, reason: lesson.id);
         }
       }
       final last = steps.last.after;
       switch (lesson.goal) {
         case EndgameGoal.mate:
-          expect(last.isCheckmate, isTrue, reason: '$lesson');
+          expect(last.isCheckmate, isTrue, reason: lesson.id);
         case EndgameGoal.win:
           expect(last.board.queens, isNot(SquareSet.empty));
         case EndgameGoal.draw:
@@ -115,12 +117,15 @@ void main() {
 
   test("har tilda har darsning o'z yurishlari izohlangan", () {
     for (final language in AppLanguage.values) {
-      for (final lesson in EndgameLesson.values) {
-        final text = language.strings.endgameTexts[lesson]!;
+      for (final lesson in bundled.endgames) {
         final own = lesson.steps.where((s) => s.before.turn == lesson.side);
-        expect(text.moves.length, own.length, reason: '$language $lesson');
-        for (final part in [text.name, text.why, text.careful, ...text.moves]) {
-          expect(part.trim(), isNotEmpty);
+        for (final part in [
+          lesson.name,
+          lesson.why,
+          lesson.careful,
+          for (final step in own) step.text!,
+        ]) {
+          expect(part.of(language.strings).trim(), isNotEmpty);
         }
       }
     }
@@ -129,7 +134,7 @@ void main() {
   test(
     "natijani boy bergan yurish qaytariladi, boshqasi qabul qilinadi",
     () async {
-      final c = start(EndgameLesson.pawnSquare, [
+      final c = start(endgame('pawnSquare'), [
         _Engine(
           (moves, _) => moves.first == 'g1f2'
               ? (const Score.cp(0), null)
@@ -139,7 +144,7 @@ void main() {
       await c.play(move('g1f2'));
       await settle(c);
       expect(c.state, PracticeState.wrong);
-      expect(c.board.$1.fen, EndgameLesson.pawnSquare.start.fen);
+      expect(c.board.$1.fen, endgame('pawnSquare').start.fen);
       expect(c.tried, move('g1f2'));
       await c.play(move('a4a5'));
       await settle(c);
@@ -151,7 +156,7 @@ void main() {
 
   test('farzin chiqib, tirik qolsa yutuq hisoblanadi', () async {
     final replies = {1: 'f5e6', 3: 'e6d7', 5: 'd7c7', 7: 'c7d7'};
-    final c = start(EndgameLesson.pawnSquare, [
+    final c = start(endgame('pawnSquare'), [
       _Engine((moves, _) => (const Score.mate(9), replies[moves.length])),
     ]);
     for (final uci in ['a4a5', 'a5a6', 'a6a7', 'a7a8q']) {
@@ -165,7 +170,7 @@ void main() {
 
   test("bahosi chegaradagi yurish uzoqroq tekshiriladi", () async {
     final asked = <Duration>[];
-    final c = start(EndgameLesson.pawnSquare, [
+    final c = start(endgame('pawnSquare'), [
       _Engine((_, time) {
         asked.add(time);
         return (Score.cp(time == _times.check ? 150 : 700), 'f5e6');
@@ -179,7 +184,7 @@ void main() {
 
   test('yutish darsida uch marta takror durang', () async {
     final replies = {1: 'g6h6', 3: 'h6g6', 5: 'g6h6', 7: 'h6g6'};
-    final c = start(EndgameLesson.queenMate, [
+    final c = start(endgame('queenMate'), [
       _Engine((moves, _) => (const Score.mate(9), replies[moves.length])),
     ]);
     for (final uci in ['e1e2', 'e2e1', 'e1e2', 'e2e1']) {
@@ -194,7 +199,7 @@ void main() {
   });
 
   test('durang darsida yetarlicha chidash kifoya', () async {
-    final c = start(EndgameLesson.philidor, [
+    final c = start(endgame('philidor'), [
       _Engine(
         (moves, _) =>
             (const Score.cp(0), moves.length % 4 == 1 ? 'h7b7' : 'b7h7'),
@@ -218,7 +223,7 @@ void main() {
   test("dvijok uzilsa, o'sha joydan davom etadi", () async {
     final good = _Engine((_, _) => (const Score.mate(9), 'f5e6'));
     final broken = _Engine((_, _) => throw const EngineException('uzildi'));
-    final c = start(EndgameLesson.pawnSquare, [broken, good, good]);
+    final c = start(endgame('pawnSquare'), [broken, good, good]);
     await c.play(move('a4a5'));
     expect(c.state, PracticeState.failed);
     expect(broken.disposed, isTrue);
@@ -233,7 +238,7 @@ void main() {
   });
 
   test("mashqdan chiqilsa, kechikkan javob tashlab yuboriladi", () async {
-    final c = start(EndgameLesson.pawnSquare, [
+    final c = start(endgame('pawnSquare'), [
       _Engine((_, _) => (const Score.mate(9), 'f5e6')),
     ]);
     final playing = c.play(move('a4a5'));
@@ -257,6 +262,7 @@ void main() {
       sha256Hex: '',
     ),
     readDevice: () async => const DeviceStatus(),
+    lessons: bundledStore(),
   );
 
   Future<void> open(
@@ -283,8 +289,7 @@ void main() {
     tester,
   ) async {
     const strings = Strings();
-    const lesson = EndgameLesson.ladder;
-    final text = strings.endgameTexts[lesson]!;
+    final lesson = endgame('ladder');
     final steps = lesson.steps;
     final all = services(
       _Engine(
@@ -295,16 +300,18 @@ void main() {
       ),
     );
     await open(tester, EndgamesScreen(services: all));
-    await tester.tap(find.text(text.name));
+    await tester.tap(find.text(lesson.name.of(strings)));
     await tester.pumpAndSettle();
     await tester.tap(find.text(strings.startLesson));
     await tester.pumpAndSettle();
-    for (final (i, _) in steps.indexed) {
-      if (i.isEven) expect(find.text(text.moves[i ~/ 2]), findsOneWidget);
+    for (final step in steps) {
+      if (step.text case final text?) {
+        expect(find.text(text.of(strings)), findsOneWidget);
+      }
       await tester.tap(find.text(strings.next));
       await tester.pumpAndSettle();
     }
-    expect(find.text(text.careful), findsOneWidget);
+    expect(find.text(lesson.careful.of(strings)), findsOneWidget);
     await tester.tap(find.text(strings.tryYourself));
     await tester.pumpAndSettle();
     for (final (i, step) in steps.indexed) {
@@ -314,7 +321,7 @@ void main() {
       await tester.pumpAndSettle();
     }
     expect(find.text(strings.endgameDone(EndgameGoal.mate)), findsOneWidget);
-    expect(all.settings.learnedEndgames, {lesson});
+    expect(all.settings.learnedEndgames, {lesson.id});
     expect(all.settings.learnedOpenings, isEmpty);
     await tester.tap(find.text(strings.finish));
     await tester.pumpAndSettle();
@@ -326,7 +333,7 @@ void main() {
       await open(
         tester,
         EndgameLessonScreen(
-          lesson: EndgameLesson.queenMate,
+          lesson: endgame('queenMate'),
           services: services(_Engine((_, _) => (const Score.cp(0), null))),
           times: _times,
         ),
@@ -334,7 +341,7 @@ void main() {
       );
       final strings = language.strings;
       await tester.tap(find.text(strings.startLesson));
-      for (var i = 0; i < EndgameLesson.queenMate.steps.length; i++) {
+      for (var i = 0; i < endgame('queenMate').steps.length; i++) {
         await tester.pumpAndSettle();
         await tester.tap(find.text(strings.next));
       }
@@ -362,10 +369,10 @@ void main() {
 
   test("o'rganilgan endshpillar saqlanadi", () async {
     final storage = MemoryStorage();
-    AppSettings(storage).addLearnedEndgame(EndgameLesson.lucena);
+    AppSettings(storage).addLearnedEndgame('lucena');
     await Future<void>.delayed(Duration.zero);
     final again = AppSettings(storage);
     await again.load();
-    expect(again.learnedEndgames, {EndgameLesson.lucena});
+    expect(again.learnedEndgames, {'lucena'});
   });
 }

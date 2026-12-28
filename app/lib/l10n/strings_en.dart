@@ -20,14 +20,10 @@ import '../game_controller.dart' show ReviewPage;
 import '../formatting.dart';
 import '../game_analysis.dart' show AnalysisLevel;
 import '../endgames/endgame_lessons.dart';
-import '../endgames/endgame_text.dart';
-import '../openings/opening_lessons.dart';
-import '../openings/opening_text.dart';
 import '../remote/telemetry.dart' show FeedbackKind;
 import '../theme.dart' show BoardTheme;
+import 'language.dart';
 import 'coach_strings.dart';
-import 'endgame_texts_en.dart';
-import 'opening_texts_en.dart';
 import 'coach_strings_en.dart';
 import 'strings.dart';
 
@@ -38,6 +34,9 @@ String enCount(int count, String one, [String? many]) =>
 /// Ekranlardagi barcha matnlar, inglizcha.
 class EnStrings implements Strings {
   const EnStrings();
+
+  @override
+  AppLanguage get language => AppLanguage.en;
 
   @override
   CoachStrings get coach => const EnCoachStrings();
@@ -1590,10 +1589,6 @@ class EnStrings implements Strings {
   // O'yinni boshlash
 
   @override
-  Map<OpeningRule, RuleText> get openingRules => openingRulesEn;
-  @override
-  Map<OpeningLesson, OpeningText> get openingTexts => openingTextsEn;
-  @override
   String get startOfGame => 'Starting the game';
   @override
   String get startOfGameHint =>
@@ -1648,8 +1643,6 @@ class EnStrings implements Strings {
 
   // Endshpil darslari
 
-  @override
-  Map<EndgameLesson, EndgameText> get endgameTexts => endgameTextsEn;
   @override
   String get endgames => 'Finishing the game';
   @override

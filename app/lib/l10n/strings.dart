@@ -20,14 +20,10 @@ import '../game_controller.dart' show ReviewPage;
 import '../formatting.dart';
 import '../game_analysis.dart' show AnalysisLevel;
 import '../endgames/endgame_lessons.dart';
-import '../endgames/endgame_text.dart';
-import '../openings/opening_lessons.dart';
-import '../openings/opening_text.dart';
 import '../remote/telemetry.dart' show FeedbackKind;
 import '../theme.dart' show BoardTheme;
+import 'language.dart';
 import 'coach_strings.dart';
-import 'endgame_texts_uz.dart';
-import 'opening_texts_uz.dart';
 import 'coach_strings_uz.dart';
 
 extension StringsContext on BuildContext {
@@ -54,6 +50,8 @@ class StringsScope extends InheritedWidget {
 /// funksiya, chunki har tilda ular boshqacha tuziladi.
 class Strings {
   const Strings();
+
+  AppLanguage get language => AppLanguage.uz;
 
   /// Yurishlar va xatolar haqidagi gaplar.
   CoachStrings get coach => const UzCoachStrings();
@@ -1114,8 +1112,6 @@ class Strings {
 
   // O'yinni boshlash
 
-  Map<OpeningRule, RuleText> get openingRules => openingRulesUz;
-  Map<OpeningLesson, OpeningText> get openingTexts => openingTextsUz;
   String get startOfGame => "O'yinni boshlash";
   String get startOfGameHint =>
       "Asosiy qoidalar va mashhur debyutlar: har yurish nega qilinishi bilan.";
@@ -1148,7 +1144,6 @@ class Strings {
 
   // Endshpil darslari
 
-  Map<EndgameLesson, EndgameText> get endgameTexts => endgameTextsUz;
   String get endgames => "O'yinni yakunlash";
   String get endgamesHint =>
       "Yutuqni oxiriga yetkazish va yomon holatni durangga olib chiqish. Har dars oxirida Stockfish'ga qarshi o'ynaysiz.";

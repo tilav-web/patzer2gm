@@ -36,7 +36,7 @@ class _EndgameLessonScreenState extends State<EndgameLessonScreen> {
     engines: widget.services.engines,
     times: widget.times,
   );
-  late final _visit = LessonVisit(widget.services.telemetry, widget.lesson);
+  late final _visit = LessonVisit(widget.services.telemetry, widget.lesson.id);
   late final _board = ChessboardController(game: _game());
 
   @override
@@ -63,7 +63,7 @@ class _EndgameLessonScreenState extends State<EndgameLessonScreen> {
   void _update() {
     _board.updatePosition(_game());
     if (_c.phase == EndgamePhase.finished) {
-      widget.services.settings.addLearnedEndgame(widget.lesson);
+      widget.services.settings.addLearnedEndgame(widget.lesson.id);
       _visit.finish();
     }
   }
@@ -102,9 +102,7 @@ class _EndgameLessonScreenState extends State<EndgameLessonScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      title: Text(context.strings.endgameTexts[widget.lesson]!.name),
-    ),
+    appBar: AppBar(title: Text(widget.lesson.name.of(context.strings))),
     body: SafeArea(
       child: ListenableBuilder(
         listenable: _c,
@@ -160,7 +158,8 @@ class _EndgameLessonScreenState extends State<EndgameLessonScreen> {
   }
 
   List<(String, String)> _sections(Strings strings) {
-    final text = strings.endgameTexts[widget.lesson]!;
+    final why = widget.lesson.why.of(strings);
+    final careful = widget.lesson.careful.of(strings);
     final goal = widget.lesson.goal;
     final side = widget.lesson.side == Side.white
         ? strings.youWhite
@@ -168,21 +167,20 @@ class _EndgameLessonScreenState extends State<EndgameLessonScreen> {
     final task = '${strings.endgameGoal(goal)}. $side.';
     return switch (_c.phase) {
       EndgamePhase.intro => [
-        (strings.mainIdea, text.why),
+        (strings.mainIdea, why),
         (strings.endgameGoal(goal), '$side.'),
       ],
       EndgamePhase.study => [
         (
           _c.step.title,
-          _c.isOwnStep
-              ? text.moves[_c.textIndex]
-              : strings.endgameReplied(
-                  strings.coach.describeMove(_c.step.before, _c.step.move),
-                ),
+          _c.step.text?.of(strings) ??
+              strings.endgameReplied(
+                strings.coach.describeMove(_c.step.before, _c.step.move),
+              ),
         ),
       ],
       EndgamePhase.careful => [
-        (strings.openingCareful, text.careful),
+        (strings.openingCareful, careful),
         (strings.playEngine, strings.endgameFreeMoves),
       ],
       EndgamePhase.finished => [
@@ -191,18 +189,18 @@ class _EndgameLessonScreenState extends State<EndgameLessonScreen> {
       EndgamePhase.practice => switch (_c.state) {
         PracticeState.wrong => [
           (strings.findBetter, _slip(strings)),
-          (strings.openingCareful, text.careful),
+          (strings.openingCareful, careful),
         ],
         PracticeState.drawn => [
           (strings.endgameDrawn, strings.endgameDrawnText),
-          (strings.mainIdea, text.why),
+          (strings.mainIdea, why),
         ],
         PracticeState.failed => [(strings.engineFailed, strings.coachFailed)],
         PracticeState.checking => [(strings.checkingMove, task)],
         PracticeState.replying => [(strings.opponentReplies, task)],
         PracticeState.thinking when _c.hint != null => [
           (strings.hint, strings.coach.suggestMove(_c.position, _c.hint!)),
-          (strings.mainIdea, text.why),
+          (strings.mainIdea, why),
         ],
         PracticeState.thinking => [
           (
@@ -211,7 +209,7 @@ class _EndgameLessonScreenState extends State<EndgameLessonScreen> {
                 ? '$task ${strings.endgameHold(_c.played, EndgameController.holdMoves)}'
                 : task,
           ),
-          (strings.mainIdea, text.why),
+          (strings.mainIdea, why),
         ],
       },
     };

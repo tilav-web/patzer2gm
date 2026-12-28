@@ -70,6 +70,7 @@ flutter:
   uses-material-design: true
   assets:
     - assets/opening_book.txt
+    - assets/content/lessons.json
     - assets/mark.png
     - assets/fonts/OFL.txt
   fonts:

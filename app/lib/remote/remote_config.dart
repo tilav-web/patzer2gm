@@ -33,6 +33,9 @@ class AppUpdate {
   final Map<AppLanguage, String> messages;
 }
 
+/// Serverda chop etilgan oxirgi nusxa.
+typedef ContentRelease = ({int version, int format, String sha256});
+
 /// Masofaviy sozlamalar: funksiyalar va versiya.
 ///
 /// Oxirgi olingan nusxa saqlanadi va ishga tushganda darhol ishlaydi, yangisi
@@ -58,6 +61,7 @@ class RemoteConfig extends ChangeNotifier {
 
   Map<Feature, _Rule> _rules = const {};
   AppUpdate? _update;
+  ContentRelease? _lessons;
 
   /// Shu qurilmaning tasodifiy raqami, hech qayerga yuborilmaydi. Foiz bo'yicha
   /// yoqilgan funksiya har ochilganda goh chiqib, goh yo'qolmasin.
@@ -67,6 +71,9 @@ class RemoteConfig extends ChangeNotifier {
 
   /// Yangi versiya chiqqan bo'lsa.
   AppUpdate? get update => _update;
+
+  /// Darslarning oxirgi nashri.
+  ContentRelease? get lessons => _lessons;
 
   bool isOn(Feature feature) {
     final rule = _rules[feature];
@@ -141,9 +148,21 @@ class RemoteConfig extends ChangeNotifier {
           feature: _Rule.fromJson(rule),
     };
     final update = _readUpdate(json['release'] as Map<String, dynamic>?);
+    final content = _readContent(json['content'] as Map<String, dynamic>?);
     _rules = rules;
     _update = update;
+    _lessons = content;
   }
+
+  static ContentRelease? _readContent(Map<String, dynamic>? json) =>
+      switch (json?['lessons']) {
+        final Map<String, dynamic> release => (
+          version: release['version'] as int,
+          format: release['format'] as int,
+          sha256: release['sha256'] as String,
+        ),
+        _ => null,
+      };
 
   AppUpdate? _readUpdate(Map<String, dynamic>? json) {
     if (json == null || _current == 0) return null;

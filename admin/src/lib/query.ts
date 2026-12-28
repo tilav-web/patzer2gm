@@ -13,6 +13,8 @@ export const sessionQuery = {
     }),
 }
 
+export const lessonsQuery = { queryKey: ["lessons"], queryFn: api.lessons }
+
 /** Boshqa odam kirsa, oldingisining ma'lumoti ko'rinib qolmasin. */
 export function signOut() {
   queryClient.removeQueries({

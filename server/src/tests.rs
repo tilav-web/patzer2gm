@@ -17,6 +17,7 @@ use axum::{
     routing::post,
 };
 use serde_json::{Value, json};
+use sha2::{Digest, Sha256};
 use sqlx::PgPool;
 use tokio::{net::TcpListener, sync::Semaphore};
 
@@ -98,6 +99,7 @@ async fn start(db: PgPool) -> Server {
     .await;
 
     auth::add_admin(&db, "admin", PASSWORD).await.unwrap();
+    crate::lessons::seed(&db).await.unwrap();
 
     let http = reqwest::Client::new();
     let rsa = String::from_utf8(new_key(&["genrsa", "2048"])).unwrap();
@@ -236,6 +238,16 @@ impl Server {
             .await
             .unwrap()
             .status()
+    }
+
+    async fn admin_post(&self, path: &str, cookie: &str, body: Value) -> reqwest::Response {
+        self.http
+            .post(format!("{}/api/admin/{path}", self.url))
+            .header("cookie", cookie)
+            .json(&body)
+            .send()
+            .await
+            .unwrap()
     }
 
     async fn change_password(&self, cookie: &str, current: &str, new: &str) -> StatusCode {
@@ -431,6 +443,8 @@ async fn kirmagan_odam_hech_narsa_qila_olmaydi(db: PgPool) {
         "crashes",
         "crashes/1",
         "feedback",
+        "lessons",
+        "releases/lessons",
     ] {
         let url = format!("{}/api/admin/{path}", server.url);
         assert_eq!(server.http.get(url).send().await.unwrap().status(), 401);
@@ -709,4 +723,140 @@ async fn fikr_panelga_tushadi(db: PgPool) {
     assert_eq!(server.delete(&path, "").await, 401);
     assert_eq!(server.delete(&path, &cookie).await, 204);
     assert_eq!(server.get("/api/admin/feedback", &cookie).await, json!([]));
+}
+
+#[sqlx::test]
+async fn darslar_chop_etiladi_va_qaytariladi(db: PgPool) {
+    let server = start(db.clone()).await;
+    let cookie = server.cookie().await;
+    // Qayta ishga tushganda ikkinchi marta to'ldirilmaydi.
+    crate::lessons::seed(&db).await.unwrap();
+    let latest = async || {
+        let config = server.get("/api/config?platform=ios", "").await;
+        config["content"]["lessons"].clone()
+    };
+    let first = latest().await;
+    assert_eq!(
+        (&first["version"], &first["format"]),
+        (&json!(1), &json!(1))
+    );
+    let content = async |version: &Value| {
+        let url = format!("{}/api/content/lessons/{version}", server.url);
+        server.http.get(url).send().await.unwrap()
+    };
+    let body = content(&json!(1)).await.bytes().await.unwrap();
+    assert_eq!(first["sha256"], auth::hex(&Sha256::digest(&body)));
+    assert_eq!(content(&json!(9)).await.status(), 404);
+
+    let list = async || server.get("/api/admin/lessons", &cookie).await;
+    let before = list().await;
+    let entries = before["lessons"].as_array().unwrap();
+    for entry in entries {
+        assert_eq!(
+            (&entry["state"], &entry["missing"]),
+            (&json!("same"), &json!([]))
+        );
+    }
+    let publish = async || {
+        let response = server
+            .admin_post("lessons/publish", &cookie, json!({ "note": "Sinov" }))
+            .await;
+        (
+            response.status().as_u16(),
+            response.json::<Value>().await.unwrap(),
+        )
+    };
+    assert_eq!(publish().await.0, 400);
+
+    // Matn tahriri qoralamada qoladi, chop etilgach ilovaga chiqadi.
+    let path = format!("lessons/{}", entries[0]["id"]);
+    let mut lesson = entries[0]["lesson"].clone();
+    lesson["why"]["uz"] = json!("Yangi sabab");
+    lesson["moves"][0]["text"]["ru"] = json!(" ");
+    let save = |lesson: &Value| json!({ "hidden": false, "lesson": lesson });
+    assert_eq!(server.put(&path, "", save(&lesson)).await, 401);
+    assert_eq!(server.put(&path, &cookie, save(&lesson)).await, 204);
+    let now = list().await;
+    assert_eq!(now["lessons"][0]["state"], "changed");
+    assert_eq!(
+        now["lessons"][0]["missing"],
+        json!(["1. e4: ruscha matni yo'q"])
+    );
+    let (status, answer) = publish().await;
+    assert_eq!(status, 400);
+    assert!(answer["error"].as_str().unwrap().contains("chala"));
+    lesson["moves"][0]["text"]["ru"] = json!("Ход в центр");
+    assert_eq!(server.put(&path, &cookie, save(&lesson)).await, 204);
+    assert_eq!(latest().await, first);
+    assert_eq!(publish().await, (200, json!({ "version": 2 })));
+    let second = latest().await;
+    let published = content(&second["version"])
+        .await
+        .json::<Value>()
+        .await
+        .unwrap();
+    assert_eq!(published["lessons"][0]["why"]["uz"], "Yangi sabab");
+
+    // Noto'g'ri yurish, begona kalit va tur saqlanmaydi.
+    let mut wrong = lesson.clone();
+    wrong["moves"][0]["san"] = json!("e5");
+    assert_eq!(server.put(&path, &cookie, save(&wrong)).await, 400);
+    let mut wrong = lesson.clone();
+    wrong["id"] = json!("boshqa");
+    assert_eq!(server.put(&path, &cookie, save(&wrong)).await, 404);
+    let again = server.admin_post("lessons", &cookie, save(&lesson)).await;
+    assert_eq!(again.status(), 400);
+
+    // Yangi dars, yashirish va tartib.
+    let mut rule = entries.last().unwrap()["lesson"].clone();
+    rule["id"] = json!("yangiQoida");
+    let response = server.admin_post("lessons", &cookie, save(&rule)).await;
+    assert_eq!(response.status(), 201);
+    let hidden = json!({ "hidden": true, "lesson": lesson });
+    assert_eq!(server.put(&path, &cookie, hidden).await, 204);
+    let ids: Vec<_> = entries
+        .iter()
+        .rev()
+        .map(|entry| entry["id"].clone())
+        .collect();
+    assert_eq!(server.put("lessons/order", &cookie, json!(ids)).await, 204);
+    let gone = format!("/api/admin/lessons/{}", entries[1]["id"]);
+    assert_eq!(server.delete(&gone, &cookie).await, 204);
+    let now = list().await;
+    assert_eq!(now["reordered"], true);
+    assert_eq!(now["removed"], json!([entries[1]["lesson"]["name"]["uz"]]));
+    let states: Vec<_> = now["lessons"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|entry| entry["state"].as_str().unwrap())
+        .filter(|state| *state != "same")
+        .collect();
+    assert_eq!(states, ["removed", "new"]);
+    assert_eq!(publish().await.0, 200);
+    let published = content(&json!(3)).await.json::<Value>().await.unwrap();
+    assert_eq!(
+        published["lessons"].as_array().unwrap().len(),
+        entries.len() - 1
+    );
+
+    // Orqaga qaytarish eski matnni yangi raqam bilan chiqaradi.
+    let restore = "releases/lessons/1/restore";
+    assert_eq!(
+        server.admin_post(restore, "", json!({})).await.status(),
+        401
+    );
+    assert_eq!(
+        server
+            .admin_post(restore, &cookie, json!({}))
+            .await
+            .status(),
+        204
+    );
+    let last = latest().await;
+    assert_eq!(last["version"], 4);
+    assert_eq!(last["sha256"], first["sha256"]);
+    let history = server.get("/api/admin/releases/lessons", &cookie).await;
+    assert_eq!(history[0]["note"], "1-nashr qaytarildi");
+    assert_eq!(history[1]["note"], "Sinov");
 }

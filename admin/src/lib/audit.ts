@@ -27,6 +27,16 @@ export function describe({ action, details }: AuditEntry): string {
       return `Xatolikni qayta ochdi: «${details.title}»`
     case "feedback_deleted":
       return "Foydalanuvchi fikrini o'chirdi"
+    case "lesson_created":
+      return `Dars qo'shdi: «${details.title}»`
+    case "lesson_changed":
+      return `Darsni o'zgartirdi: «${details.title}»`
+    case "lesson_deleted":
+      return `Darsni o'chirdi: «${details.title}»`
+    case "lessons_published":
+      return `Darslarni chop etdi, ${details.version}-nashr${details.title ? `: «${details.title}»` : ""}`
+    case "release_restored":
+      return `Darslarning ${details.from}-nashrini qaytardi (${details.version}-nashr)`
     default:
       return action
   }

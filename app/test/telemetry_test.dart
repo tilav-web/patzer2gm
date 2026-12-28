@@ -7,7 +7,6 @@ import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:patzer2gm/app_settings.dart';
 import 'package:patzer2gm/app_store.dart';
-import 'package:patzer2gm/openings/opening_lessons.dart';
 import 'package:patzer2gm/remote/server_api.dart';
 import 'package:patzer2gm/remote/telemetry.dart';
 import 'package:patzer2gm/screens/feedback_screen.dart';
@@ -118,7 +117,7 @@ void main() {
   ) async {
     final telemetry = await open(tester);
     await telemetry.choose(allowed: true);
-    final visit = LessonVisit(telemetry, OpeningLesson.italian);
+    final visit = LessonVisit(telemetry, 'italian');
     visit.leave(step: 3);
     server.status = null;
     await wait(tester);

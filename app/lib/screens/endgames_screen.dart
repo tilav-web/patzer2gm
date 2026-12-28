@@ -21,7 +21,10 @@ class EndgamesScreen extends StatelessWidget {
       appBar: AppBar(title: Text(strings.endgames)),
       body: SafeArea(
         child: ListenableBuilder(
-          listenable: services.settings,
+          listenable: Listenable.merge([
+            services.settings,
+            services.lessonStore,
+          ]),
           builder: (context, _) => LayoutBuilder(
             builder: (context, box) {
               final wide = box.maxWidth >= wideBreakpoint;
@@ -74,24 +77,23 @@ class EndgamesScreen extends StatelessWidget {
       title: strings.endgameGoal(goal),
       child: Column(
         children: [
-          for (final lesson in EndgameLesson.values)
+          for (final lesson in services.lessonStore.lessons.endgames)
             if (lesson.goal == goal)
-              if (strings.endgameTexts[lesson] case final text?)
-                LessonRow(
-                  fen: lesson.fen,
-                  side: lesson.side,
-                  name: text.name,
-                  text: text.why,
-                  isLearned: services.settings.learnedEndgames.contains(lesson),
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => EndgameLessonScreen(
-                        lesson: lesson,
-                        services: services,
-                      ),
-                    ),
+              LessonRow(
+                fen: lesson.fen,
+                side: lesson.side,
+                name: lesson.name.of(strings),
+                text: lesson.why.of(strings),
+                isLearned: services.settings.learnedEndgames.contains(
+                  lesson.id,
+                ),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) =>
+                        EndgameLessonScreen(lesson: lesson, services: services),
                   ),
                 ),
+              ),
         ],
       ),
     );

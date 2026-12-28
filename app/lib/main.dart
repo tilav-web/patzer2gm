@@ -10,6 +10,7 @@ import 'app_store.dart';
 import 'device_status.dart';
 import 'engine_factory.dart';
 import 'l10n/language.dart';
+import 'remote/lesson_store.dart';
 import 'remote/remote_config.dart';
 import 'remote/server_api.dart';
 import 'remote/telemetry.dart';
@@ -31,6 +32,7 @@ Future<void> main() async {
     deviceLanguage: AppLanguage.of(PlatformDispatcher.instance.locale),
   );
   final config = RemoteConfig(storage, ServerApi());
+  final lessons = LessonStore(storage, ServerApi(), config);
   final telemetry = Telemetry(
     storage,
     ServerApi(),
@@ -42,6 +44,7 @@ Future<void> main() async {
     settings.load(),
     config.load(),
     telemetry.load(),
+    lessons.load(),
   ]);
   _watchErrors(telemetry);
   final services = AppServices(
@@ -57,10 +60,12 @@ Future<void> main() async {
     settings: settings,
     config: config,
     telemetry: telemetry,
+    lessons: lessons,
   );
   await services.background.load();
   final navigator = GlobalKey<NavigatorState>();
   runApp(Patzer2GmApp(services: services, navigatorKey: navigator));
+  lessons.start();
   unawaited(config.start());
   unawaited(telemetry.start());
   await services.news.start(

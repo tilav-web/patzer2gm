@@ -16,6 +16,8 @@ COPY server/Cargo.toml server/Cargo.lock ./
 # Paketlar alohida qatlamda: kod o'zgarganda ular qayta yig'ilmaydi.
 RUN mkdir src && echo 'fn main() {}' > src/main.rs && cargo build --release --locked
 COPY server/ ./
+# Darslarning boshlang'ich nusxasi: src/lessons.rs.
+COPY app/assets/content /app/assets/content
 RUN touch src/main.rs && cargo build --release --locked
 
 FROM debian:bookworm-slim

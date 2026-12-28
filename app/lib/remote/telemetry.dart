@@ -343,25 +343,21 @@ class Telemetry extends ChangeNotifier {
 /// Bitta darsga kirish: tugatildimi yoki qaysi qadamda chiqib ketildi.
 class LessonVisit {
   LessonVisit(this._telemetry, this._lesson) {
-    _telemetry.add(TelemetryEvent.lessonStarted, detail: _lesson.name);
+    _telemetry.add(TelemetryEvent.lessonStarted, detail: _lesson);
   }
 
   final Telemetry _telemetry;
-  final Enum _lesson;
+  final String _lesson;
   bool _finished = false;
 
   void finish() {
     if (_finished) return;
     _finished = true;
-    _telemetry.add(TelemetryEvent.lessonFinished, detail: _lesson.name);
+    _telemetry.add(TelemetryEvent.lessonFinished, detail: _lesson);
   }
 
   void leave({required int step}) {
     if (_finished) return;
-    _telemetry.add(
-      TelemetryEvent.lessonLeft,
-      detail: _lesson.name,
-      value: step,
-    );
+    _telemetry.add(TelemetryEvent.lessonLeft, detail: _lesson, value: step);
   }
 }

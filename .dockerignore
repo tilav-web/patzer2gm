@@ -1,7 +1,8 @@
-# Obrazga faqat server va panel kodi kerak.
+# Obrazga server, panel kodi va ilovadagi darslar kerak.
 *
 !admin
 !server
+!app/assets/content
 admin/node_modules
 admin/dist
 server/target

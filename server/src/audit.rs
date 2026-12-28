@@ -27,6 +27,11 @@ pub enum Action {
     CrashFixed,
     CrashReopened,
     FeedbackDeleted,
+    LessonCreated,
+    LessonChanged,
+    LessonDeleted,
+    LessonsPublished,
+    ReleaseRestored,
 }
 
 /// O'zgarish bilan bitta tranzaksiyada chaqirilsa, jurnal undan ortda qolmaydi.

@@ -20,6 +20,7 @@ use crate::{
     devices::Platform,
     error::{AppError, Result},
     language::Language,
+    releases,
 };
 
 const MAX_MESSAGE: usize = 500;
@@ -89,7 +90,12 @@ pub async fn get(State(app): State<App>, Query(query): Query<ConfigQuery>) -> Re
         .into_iter()
         .find(|version| version.platform == query.platform)
         .map(|version| version.release);
-    Ok(Json(json!({ "features": features, "release": release })))
+    let content = releases::latest(&app.db).await?;
+    Ok(Json(json!({
+        "features": features,
+        "release": release,
+        "content": content,
+    })))
 }
 
 // ---------- Admin panel uchun ----------

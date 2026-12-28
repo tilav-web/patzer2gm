@@ -10,30 +10,30 @@ import '../widgets/glyph_badge.dart';
 
 /// Har qanday debyutga tegishli qoidalar, bittalab.
 class OpeningRulesScreen extends StatefulWidget {
-  const OpeningRulesScreen({super.key, this.start = OpeningRule.centre});
+  const OpeningRulesScreen({super.key, required this.rules});
 
-  final OpeningRule start;
+  final List<OpeningRule> rules;
 
   @override
   State<OpeningRulesScreen> createState() => _OpeningRulesScreenState();
 }
 
 class _OpeningRulesScreenState extends State<OpeningRulesScreen> {
-  static const _rules = OpeningRule.values;
-  late var _index = widget.start.index;
+  int _index = 0;
 
   void _go(int step) {
     final index = _index + step;
-    if (index >= 0 && index < _rules.length) setState(() => _index = index);
+    if (index >= 0 && index < widget.rules.length) {
+      setState(() => _index = index);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final strings = context.strings;
     final theme = Theme.of(context).textTheme;
-    final rule = _rules[_index];
-    final text = strings.openingRules[rule]!;
-    final isLast = _index == _rules.length - 1;
+    final rule = widget.rules[_index];
+    final isLast = _index == widget.rules.length - 1;
     return Scaffold(
       appBar: AppBar(title: Text(strings.openingRulesTitle)),
       body: SafeArea(
@@ -42,12 +42,12 @@ class _OpeningRulesScreenState extends State<OpeningRulesScreen> {
             children: [
               Expanded(
                 child: LinearProgressIndicator(
-                  value: (_index + 1) / _rules.length,
+                  value: (_index + 1) / widget.rules.length,
                 ),
               ),
               const SizedBox(width: 12),
               Text(
-                '${_index + 1}/${_rules.length}',
+                '${_index + 1}/${widget.rules.length}',
                 style: const TextStyle(fontWeight: FontWeight.w700),
               ),
             ],
@@ -83,8 +83,8 @@ class _OpeningRulesScreenState extends State<OpeningRulesScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 spacing: 6,
                 children: [
-                  Text(text.title, style: theme.titleLarge),
-                  Text(text.text, style: theme.bodyLarge),
+                  Text(rule.name.of(strings), style: theme.titleLarge),
+                  Text(rule.text.of(strings), style: theme.bodyLarge),
                 ],
               ),
             ),

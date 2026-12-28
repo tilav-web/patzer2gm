@@ -57,6 +57,9 @@ export type AuditEntry = {
     percent?: number
     latest?: number
     minimum?: number
+    /** Nashr raqami va u qaysi eski nashrdan olingani. */
+    version?: number
+    from?: number
   }
 }
 
@@ -158,6 +161,54 @@ export type Feedback = FeedbackMark & {
   os: string
 }
 
+export type LocalText = Record<Language, string>
+
+export type LessonStep = {
+  san: string
+  /** Yurishdan keyingi chiziqlar: "e4d5" */
+  arrows: string[]
+  text: LocalText | null
+}
+
+/** Tuzilishi: server/src/lessons.rs */
+export type Lesson = { id: string; name: LocalText } & (
+  | {
+      kind: "opening"
+      side: "white" | "black"
+      why: LocalText
+      plan: LocalText
+      careful: LocalText
+      moves: LessonStep[]
+    }
+  | {
+      kind: "endgame"
+      goal: "mate" | "win" | "draw"
+      fen: string
+      why: LocalText
+      careful: LocalText
+      moves: LessonStep[]
+    }
+  | { kind: "rule"; fen: string; arrows: string[]; text: LocalText }
+)
+
+export type LessonDraft = { hidden: boolean; lesson: Lesson }
+export type LessonEntry = LessonDraft & {
+  id: number
+  /** Oxirgi nashrdan farqi. */
+  state: "same" | "new" | "changed" | "removed"
+  /** Chop etishga nimasi yetishmaydi. */
+  missing: string[]
+}
+export type LessonList = {
+  version: number
+  lessons: LessonEntry[]
+  removed: string[]
+  reordered: boolean
+}
+
+/** Chop etilgan nusxa. */
+export type Published = { version: number; note: string; created_at: number }
+
 export class ApiError extends Error {
   status: number
 
@@ -233,6 +284,19 @@ export const api = {
   markFeedback: (id: number, mark: FeedbackMark) =>
     send<null>("PUT", `/feedback/${id}`, mark),
   deleteFeedback: (id: number) => remove(`/feedback/${id}`),
+
+  lessons: () => request<LessonList>("/lessons"),
+  createLesson: (draft: LessonDraft) =>
+    send<{ id: number }>("POST", "/lessons", draft),
+  saveLesson: (id: number, { hidden, lesson }: LessonDraft) =>
+    send<null>("PUT", `/lessons/${id}`, { hidden, lesson }),
+  deleteLesson: (id: number) => remove(`/lessons/${id}`),
+  orderLessons: (ids: number[]) => send<null>("PUT", "/lessons/order", ids),
+  publishLessons: (note: string) =>
+    send<{ version: number }>("POST", "/lessons/publish", { note }),
+  lessonReleases: () => request<Published[]>("/releases/lessons"),
+  restoreLessons: (version: number) =>
+    request<null>(`/releases/lessons/${version}/restore`, { method: "POST" }),
 
   audit: (last: number | null) =>
     request<AuditEntry[]>(`/audit${before(last)}`),

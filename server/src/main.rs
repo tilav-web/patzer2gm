@@ -1,6 +1,6 @@
 //! Patzer2GM serveri: qurilmalar tokenini saqlaydi, admin yozgan postni
 //! hammaga bildirishnoma qilib yuboradi, ilovadan statistika, xatolik va fikrlarni
-//! qabul qiladi.
+//! qabul qiladi, darslarni ilovaga chop etadi.
 //!
 //! O'qishni shu fayldan boshlang, keyin: config -> devices -> posts -> push.
 
@@ -13,9 +13,11 @@ mod devices;
 mod error;
 mod feedback;
 mod language;
+mod lessons;
 mod media;
 mod posts;
 mod push;
+mod releases;
 mod telemetry;
 #[cfg(test)]
 mod tests;
@@ -71,6 +73,7 @@ async fn main() -> anyhow::Result<()> {
     }
 
     posts::finish_interrupted(&db).await?;
+    lessons::seed(&db).await?;
     tokio::spawn(telemetry::keep_clean(db.clone()));
     let app = App {
         db,
@@ -133,6 +136,18 @@ fn router(app: App, admin_dir: &std::path::Path) -> Router {
             "/feedback/{id}",
             put(feedback::mark).delete(feedback::remove),
         )
+        .route("/lessons", get(lessons::list).post(lessons::create))
+        .route("/lessons/order", put(lessons::reorder))
+        .route("/lessons/publish", post(lessons::publish))
+        .route(
+            "/lessons/{id}",
+            put(lessons::update).delete(lessons::remove),
+        )
+        .route("/releases/{kind}", get(releases::list))
+        .route(
+            "/releases/{kind}/{version}/restore",
+            post(releases::restore),
+        )
         .route_layer(from_extractor_with_state::<Admin, App>(app.clone()));
 
     Router::new()
@@ -140,6 +155,7 @@ fn router(app: App, admin_dir: &std::path::Path) -> Router {
         .route("/api/devices", put(devices::register))
         .route("/api/posts", get(posts::feed))
         .route("/api/config", get(app_config::get))
+        .route("/api/content/{kind}/{version}", get(releases::get))
         .route("/api/events", post(telemetry::add))
         .route("/api/installs/{id}", delete(telemetry::forget))
         .route("/api/crashes", post(crashes::add))

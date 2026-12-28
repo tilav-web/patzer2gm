@@ -28,11 +28,14 @@ class ServerApi {
   bool get isEnabled => server.isNotEmpty;
 
   /// Xatolari doim [Exception]: internet yo'q, vaqt tugadi, kutilmagan javob.
-  Future<Object?> get(String path, [Map<String, String>? query]) async {
+  Future<Object?> get(String path, [Map<String, String>? query]) async =>
+      jsonDecode(await getText(path, query));
+
+  Future<String> getText(String path, [Map<String, String>? query]) async {
     final uri = Uri.parse('$server/api/$path').replace(queryParameters: query);
     final response = await _http.get(uri).timeout(_timeout);
     _check(path, response);
-    return jsonDecode(utf8.decode(response.bodyBytes));
+    return utf8.decode(response.bodyBytes);
   }
 
   Future<void> put(String path, Map<String, Object?> body) =>

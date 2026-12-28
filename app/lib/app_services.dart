@@ -8,6 +8,7 @@ import 'engine_factory.dart';
 import 'engine_host.dart';
 import 'friend_studies.dart';
 import 'news.dart';
+import 'remote/lesson_store.dart';
 import 'remote/remote_config.dart';
 import 'remote/server_api.dart';
 import 'remote/telemetry.dart';
@@ -24,9 +25,12 @@ class AppServices {
     AppSettings? settings,
     RemoteConfig? config,
     Telemetry? telemetry,
+    LessonStore? lessons,
   }) : settings = settings ??= AppSettings(MemoryStorage()),
        _clients = {for (final client in clients) client.site: client},
-       config = config ?? RemoteConfig(MemoryStorage(), ServerApi()),
+       config = config ??= RemoteConfig(MemoryStorage(), ServerApi()),
+       lessonStore =
+           lessons ?? LessonStore(MemoryStorage(), ServerApi(), config),
        telemetry =
            telemetry ?? Telemetry(MemoryStorage(), ServerApi(), settings),
        engines = EngineHost(engineFactory);
@@ -38,6 +42,7 @@ class AppServices {
   final StrongNet strongNet;
   final RemoteConfig config;
   final Telemetry telemetry;
+  final LessonStore lessonStore;
   late final news = News(settings, ServerApi());
   final DeviceStatusReader readDevice;
   late final background = BackgroundWork(() => settings.language.strings);

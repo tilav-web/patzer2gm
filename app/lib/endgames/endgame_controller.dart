@@ -78,7 +78,7 @@ class EndgameController extends ChangeNotifier {
   final EndgameLesson lesson;
   final EngineHost engines;
   final EndgameTimes times;
-  final List<OpeningStep> steps;
+  final List<LessonStep> steps;
 
   ChessEngine? _engine;
 
@@ -94,11 +94,7 @@ class EndgameController extends ChangeNotifier {
 
   int _index = 0;
   int get index => _index;
-  OpeningStep get step => steps[_index];
-  bool get isOwnStep => step.before.turn == lesson.side;
-
-  /// Ko'rsatilayotgan yurish izohining tartibi: izoh faqat o'z yurishida.
-  int get textIndex => _index ~/ 2;
+  LessonStep get step => steps[_index];
 
   var _state = PracticeState.thinking;
   PracticeState get state => _state;

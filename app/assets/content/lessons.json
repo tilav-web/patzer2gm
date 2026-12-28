@@ -1,0 +1,3578 @@
+{
+ "lessons": [
+  {
+   "id": "italian",
+   "kind": "opening",
+   "side": "white",
+   "name": {
+    "uz": "Italyancha o'yin",
+    "ru": "Итальянская партия",
+    "en": "Italian Game"
+   },
+   "why": {
+    "uz": "Boshlovchiga eng mos debyut: har yurish asosiy qoidalarga mos. Donalar tez chiqadi, shoh erta yashirinadi, fil esa raqibning eng zaif joyi f7 ga qaraydi.",
+    "ru": "Лучший первый дебют для новичка: каждый ход следует основным правилам. Фигуры выходят быстро, король рано прячется, а слон смотрит на f7, самое слабое место соперника.",
+    "en": "The best first opening for a beginner: every move follows the basic rules. The pieces come out fast, the king hides early, and the bishop aims at f7, the opponent's weakest point."
+   },
+   "plan": {
+    "uz": "Re1 va Nbd2 bilan qolgan donalarni chiqaring. Tayyor bo'lgach, d4 yurib markazni oching.",
+    "ru": "Выведите остальные фигуры ходами Re1 и Nbd2. Когда будете готовы, откройте центр ходом d4.",
+    "en": "Bring out the other pieces with Re1 and Nbd2. When you are ready, open the centre with d4."
+   },
+   "careful": {
+    "uz": "f3 dagi ot shohingizni himoya qiladi, uni o'ylamay ketkazmang. Donalaringiz chiqmasdan turib f7 ga hujum qilmang.",
+    "ru": "Конь f3 защищает вашего короля, не уводите его без нужды. Не нападайте на f7, пока не выведены остальные фигуры.",
+    "en": "The knight on f3 guards your king, so think before moving it away. Do not attack f7 alone before your pieces are out."
+   },
+   "moves": [
+    {
+     "san": "e4",
+     "arrows": [],
+     "text": {
+      "uz": "Markazni egallaydi, farzin va f1 dagi filga yo'l ochadi.",
+      "ru": "Занимает центр и открывает дорогу ферзю и слону f1.",
+      "en": "Takes the centre and opens the way for the queen and the f1 bishop."
+     }
+    },
+    {
+     "san": "e5",
+     "arrows": [],
+     "text": {
+      "uz": "Raqib ham markazdan o'z ulushini oladi.",
+      "ru": "Соперник тоже берёт свою долю центра.",
+      "en": "The opponent takes a share of the centre too."
+     }
+    },
+    {
+     "san": "Nf3",
+     "arrows": [
+      "f3e5"
+     ],
+     "text": {
+      "uz": "Ot chiqadi va darhol e5 dagi piyodaga hujum qiladi.",
+      "ru": "Конь выходит и сразу нападает на пешку e5.",
+      "en": "The knight comes out and attacks the e5 pawn at once."
+     }
+    },
+    {
+     "san": "Nc6",
+     "arrows": [],
+     "text": {
+      "uz": "Raqib piyodasini ot bilan himoya qiladi, yana bir donasi chiqdi.",
+      "ru": "Соперник защищает пешку конём и выводит фигуру.",
+      "en": "The opponent defends the pawn with a knight and brings out a piece."
+     }
+    },
+    {
+     "san": "Bc4",
+     "arrows": [
+      "c4f7"
+     ],
+     "text": {
+      "uz": "Fil f7 ga qaraydi. U yerni faqat shoh qo'riqlaydi, shuning uchun u raqibning eng zaif joyi.",
+      "ru": "Слон смотрит на f7. Это поле защищает только король, поэтому оно самое слабое у соперника.",
+      "en": "The bishop aims at f7. Only the king guards it, so it is the weakest point in the opponent's camp."
+     }
+    },
+    {
+     "san": "Bc5",
+     "arrows": [
+      "c5f2"
+     ],
+     "text": {
+      "uz": "Raqib ham xuddi shunday qiladi: uning fili sizning f2 ga qaraydi.",
+      "ru": "Соперник делает то же самое: его слон смотрит на ваше поле f2.",
+      "en": "The opponent does the same: their bishop aims at your f2."
+     }
+    },
+    {
+     "san": "c3",
+     "arrows": [
+      "c3d4"
+     ],
+     "text": {
+      "uz": "Kelajakda d4 yurib, markazda kuchli piyodalar qo'yishga tayyorlaydi.",
+      "ru": "Готовит ход d4, чтобы потом построить сильные пешки в центре.",
+      "en": "Prepares d4 later, to build strong pawns in the centre."
+     }
+    },
+    {
+     "san": "Nf6",
+     "arrows": [
+      "f6e4"
+     ],
+     "text": {
+      "uz": "Raqib ot chiqarib, e4 dagi piyodaga hujum qiladi.",
+      "ru": "Соперник выводит коня и нападает на пешку e4.",
+      "en": "The opponent brings out a knight and attacks the e4 pawn."
+     }
+    },
+    {
+     "san": "d3",
+     "arrows": [
+      "d3e4"
+     ],
+     "text": {
+      "uz": "e4 ni himoya qiladi va c1 dagi filga yo'l ochadi. Shoshilinch emas, lekin mustahkam yurish.",
+      "ru": "Защищает e4 и открывает дорогу слону c1. Неспешно, но надёжно.",
+      "en": "Defends e4 and opens the way for the c1 bishop. Unhurried but solid."
+     }
+    },
+    {
+     "san": "d6",
+     "arrows": [],
+     "text": {
+      "uz": "Raqib ham markazini mustahkamlaydi.",
+      "ru": "Соперник тоже укрепляет центр.",
+      "en": "The opponent supports their centre as well."
+     }
+    },
+    {
+     "san": "O-O",
+     "arrows": [],
+     "text": {
+      "uz": "Shoh xavfsiz joyga o'tdi, rux esa jangga qo'shildi.",
+      "ru": "Король в безопасности, а ладья вступает в игру.",
+      "en": "The king is safe and the rook joins the game."
+     }
+    },
+    {
+     "san": "O-O",
+     "arrows": [],
+     "text": {
+      "uz": "Raqib ham shohini yashirdi. Endi asosiy o'yin boshlanadi.",
+      "ru": "Соперник тоже рокировался. Теперь начинается основная игра.",
+      "en": "The opponent has castled too. Now the real game begins."
+     }
+    }
+   ]
+  },
+  {
+   "id": "spanish",
+   "kind": "opening",
+   "side": "white",
+   "name": {
+    "uz": "Ispancha partiya",
+    "ru": "Испанская партия",
+    "en": "Spanish Opening (Ruy Lopez)"
+   },
+   "why": {
+    "uz": "Eng mashhur debyutlardan biri, jahon chempionlari ham o'ynaydi. Oq darhol zarba bermaydi: e5 ni himoya qilayotgan otga bosim o'tkazib, asta-sekin ustunlik yig'adi.",
+    "ru": "Один из самых известных дебютов, его играют и чемпионы мира. Белые не бьют сразу: они давят на коня, который защищает e5, и шаг за шагом копят преимущество.",
+    "en": "One of the most famous openings, played by world champions. White does not strike at once: they put pressure on the knight that defends e5 and build an advantage step by step."
+   },
+   "plan": {
+    "uz": "h3 yurib, raqib filini g4 ga qo'ymang. Keyin d4 bilan markazni egallang.",
+    "ru": "Сыграйте h3, чтобы не пустить слона соперника на g4. Затем займите центр ходом d4.",
+    "en": "Play h3 to keep the opponent's bishop away from g4. Then take the centre with d4."
+   },
+   "careful": {
+    "uz": "Bxc6 dan keyin e5 ni olishga shoshilmang: 4.Bxc6 dxc6 5.Nxe5 bo'lsa, raqib Qd4 bilan ot va e4 ga birdan hujum qilib, piyodasini qaytaradi.",
+    "ru": "Не спешите брать e5 после Bxc6: на 4.Bxc6 dxc6 5.Nxe5 соперник играет Qd4, нападает сразу на коня и e4 и возвращает пешку.",
+    "en": "Do not rush to win e5 after Bxc6: on 4.Bxc6 dxc6 5.Nxe5 the opponent plays Qd4, attacks the knight and e4 at once and gets the pawn back."
+   },
+   "moves": [
+    {
+     "san": "e4",
+     "arrows": [],
+     "text": {
+      "uz": "Markazni egallaydi, farzin va filga yo'l ochadi.",
+      "ru": "Занимает центр и открывает дорогу ферзю и слону.",
+      "en": "Takes the centre and opens the way for the queen and bishop."
+     }
+    },
+    {
+     "san": "e5",
+     "arrows": [],
+     "text": {
+      "uz": "Raqib ham markazga piyoda chiqaradi.",
+      "ru": "Соперник тоже ставит пешку в центр.",
+      "en": "The opponent puts a pawn in the centre too."
+     }
+    },
+    {
+     "san": "Nf3",
+     "arrows": [
+      "f3e5"
+     ],
+     "text": {
+      "uz": "Ot chiqadi va e5 ga hujum qiladi.",
+      "ru": "Конь выходит и нападает на e5.",
+      "en": "The knight comes out and attacks e5."
+     }
+    },
+    {
+     "san": "Nc6",
+     "arrows": [
+      "c6e5"
+     ],
+     "text": {
+      "uz": "Raqib e5 ni oti bilan himoya qiladi.",
+      "ru": "Соперник защищает e5 конём.",
+      "en": "The opponent defends e5 with a knight."
+     }
+    },
+    {
+     "san": "Bb5",
+     "arrows": [
+      "b5c6",
+      "c6e5"
+     ],
+     "text": {
+      "uz": "Fil e5 ni qo'riqlayotgan otga bosim o'tkazadi. Himoyachi yo'qolsa, piyoda ham zaif bo'ladi.",
+      "ru": "Слон давит на коня, который защищает e5. Без защитника пешка станет слабой.",
+      "en": "The bishop presses the knight that guards e5. Without its defender the pawn becomes weak."
+     }
+    },
+    {
+     "san": "a6",
+     "arrows": [
+      "a6b5"
+     ],
+     "text": {
+      "uz": "Raqib fildan so'raydi: olasanmi yoki ketasanmi?",
+      "ru": "Соперник спрашивает слона: возьмёшь или уйдёшь?",
+      "en": "The opponent asks the bishop: will you take or leave?"
+     }
+    },
+    {
+     "san": "Ba4",
+     "arrows": [],
+     "text": {
+      "uz": "Fil chekinadi, lekin otga bosimni saqlab qoladi.",
+      "ru": "Слон отступает, но продолжает давить на коня.",
+      "en": "The bishop steps back but keeps the pressure on the knight."
+     }
+    },
+    {
+     "san": "Nf6",
+     "arrows": [
+      "f6e4"
+     ],
+     "text": {
+      "uz": "Raqib ot chiqarib, e4 ga hujum qiladi.",
+      "ru": "Соперник выводит коня и нападает на e4.",
+      "en": "The opponent brings out a knight and attacks e4."
+     }
+    },
+    {
+     "san": "O-O",
+     "arrows": [],
+     "text": {
+      "uz": "Avval shoh xavfsizligi. e4 ni raqib olsa ham, uni keyin rux yordamida qaytarib olish mumkin.",
+      "ru": "Сначала безопасность короля. Даже если соперник возьмёт e4, пешку можно отыграть с помощью ладьи.",
+      "en": "King safety first. Even if e4 is taken, White can win the pawn back with the help of the rook."
+     }
+    },
+    {
+     "san": "Be7",
+     "arrows": [],
+     "text": {
+      "uz": "Raqib filini chiqarib, rokirovkaga tayyorlanadi.",
+      "ru": "Соперник выводит слона и готовит рокировку.",
+      "en": "The opponent brings out a bishop and prepares to castle."
+     }
+    },
+    {
+     "san": "Re1",
+     "arrows": [
+      "e1e4"
+     ],
+     "text": {
+      "uz": "Rux e4 ni himoya qiladi. Endi raqib uni ololmaydi.",
+      "ru": "Ладья защищает e4. Теперь соперник не может её взять.",
+      "en": "The rook defends e4. Now the opponent cannot take it."
+     }
+    },
+    {
+     "san": "b5",
+     "arrows": [
+      "b5a4"
+     ],
+     "text": {
+      "uz": "Raqib piyoda bilan filni quvadi.",
+      "ru": "Соперник прогоняет слона пешкой.",
+      "en": "The opponent chases the bishop with a pawn."
+     }
+    },
+    {
+     "san": "Bb3",
+     "arrows": [
+      "b3f7"
+     ],
+     "text": {
+      "uz": "Fil yaxshi joyga chekindi: endi u f7 ga qaraydi.",
+      "ru": "Слон отступает на хорошее поле: теперь он смотрит на f7.",
+      "en": "The bishop retreats to a good square: now it aims at f7."
+     }
+    },
+    {
+     "san": "d6",
+     "arrows": [],
+     "text": {
+      "uz": "Raqib e5 ni mustahkamlaydi va filiga yo'l ochadi.",
+      "ru": "Соперник укрепляет e5 и открывает дорогу слону.",
+      "en": "The opponent supports e5 and opens the way for a bishop."
+     }
+    },
+    {
+     "san": "c3",
+     "arrows": [
+      "c3d4"
+     ],
+     "text": {
+      "uz": "Ikki foyda: d4 yurishni tayyorlaydi va filga c2 da joy ochadi.",
+      "ru": "Двойная польза: готовит d4 и освобождает слону поле c2.",
+      "en": "Two benefits: it prepares d4 and gives the bishop a home on c2."
+     }
+    }
+   ]
+  },
+  {
+   "id": "scotch",
+   "kind": "opening",
+   "side": "white",
+   "name": {
+    "uz": "Shotlandcha partiya",
+    "ru": "Шотландская партия",
+    "en": "Scotch Game"
+   },
+   "why": {
+    "uz": "Markaz uchinchi yurishdayoq ochiladi. Donalarga yo'l ko'p, reja sodda va yodlash kam: faol o'ynashni yoqtirganlarga mos.",
+    "ru": "Центр открывается уже на третьем ходу. У фигур много дорог, план простой, запоминать почти ничего не нужно: подходит тем, кто любит активную игру.",
+    "en": "The centre opens as early as move three. The pieces get open lines, the plan is simple and there is little to memorise: good for those who like active play."
+   },
+   "plan": {
+    "uz": "Rokirovka qiling, Bg5 yoki Bf4 bilan oxirgi filni chiqaring va markazda exd5 almashuviga tayyor turing.",
+    "ru": "Рокируйтесь, выведите последнего слона на g5 или f4 и будьте готовы к размену exd5 в центре.",
+    "en": "Castle, bring out the last bishop with Bg5 or Bf4 and be ready to trade with exd5 in the centre."
+   },
+   "careful": {
+    "uz": "To'rtinchi yurishdan keyin d4 dagi ot himoyasiz qolishi mumkin: har yurishdan oldin unga qaysi dona qaraganini tekshiring.",
+    "ru": "После четвёртого хода конь на d4 может остаться без защиты: перед каждым ходом проверяйте, кто на него смотрит.",
+    "en": "After move four your knight on d4 can be left without a defender: check which pieces look at it before every move."
+   },
+   "moves": [
+    {
+     "san": "e4",
+     "arrows": [],
+     "text": {
+      "uz": "Markazni egallaydi, farzin va filga yo'l ochadi.",
+      "ru": "Занимает центр и открывает дорогу ферзю и слону.",
+      "en": "Takes the centre and opens the way for the queen and bishop."
+     }
+    },
+    {
+     "san": "e5",
+     "arrows": [],
+     "text": {
+      "uz": "Raqib ham markazga piyoda chiqaradi.",
+      "ru": "Соперник тоже ставит пешку в центр.",
+      "en": "The opponent puts a pawn in the centre too."
+     }
+    },
+    {
+     "san": "Nf3",
+     "arrows": [
+      "f3e5"
+     ],
+     "text": {
+      "uz": "Ot chiqadi va e5 ga hujum qiladi.",
+      "ru": "Конь выходит и нападает на e5.",
+      "en": "The knight comes out and attacks e5."
+     }
+    },
+    {
+     "san": "Nc6",
+     "arrows": [],
+     "text": {
+      "uz": "Raqib e5 ni oti bilan himoya qiladi.",
+      "ru": "Соперник защищает e5 конём.",
+      "en": "The opponent defends e5 with a knight."
+     }
+    },
+    {
+     "san": "d4",
+     "arrows": [
+      "d4e5"
+     ],
+     "text": {
+      "uz": "Darhol markazga zarba: yo'llar ochiladi, donalar tezroq o'yinga kiradi.",
+      "ru": "Сразу удар в центре: линии открываются, фигуры быстрее вступают в игру.",
+      "en": "Strikes in the centre at once: lines open and the pieces get into play faster."
+     }
+    },
+    {
+     "san": "exd4",
+     "arrows": [],
+     "text": {
+      "uz": "Raqib piyodani oladi, aks holda e5 ni yo'qotishi mumkin.",
+      "ru": "Соперник берёт, иначе он может потерять e5.",
+      "en": "The opponent takes, otherwise they could lose e5."
+     }
+    },
+    {
+     "san": "Nxd4",
+     "arrows": [],
+     "text": {
+      "uz": "Piyodani qaytarib oladi. Ot markazda juda kuchli turibdi.",
+      "ru": "Отыгрывает пешку. Конь очень сильно стоит в центре.",
+      "en": "Takes the pawn back. The knight stands very strongly in the centre."
+     }
+    },
+    {
+     "san": "Nf6",
+     "arrows": [
+      "f6e4"
+     ],
+     "text": {
+      "uz": "Raqib ot chiqarib, e4 ga hujum qiladi.",
+      "ru": "Соперник выводит коня и нападает на e4.",
+      "en": "The opponent brings out a knight and attacks e4."
+     }
+    },
+    {
+     "san": "Nc3",
+     "arrows": [
+      "c3e4"
+     ],
+     "text": {
+      "uz": "e4 ni himoya qiladi va yana bir dona chiqaradi.",
+      "ru": "Защищает e4 и выводит ещё одну фигуру.",
+      "en": "Defends e4 and brings out one more piece."
+     }
+    },
+    {
+     "san": "Bb4",
+     "arrows": [
+      "b4c3"
+     ],
+     "text": {
+      "uz": "Raqib otni bog'laydi: u ketsa, shoh ochilib qoladi. Endi e4 yana xavf ostida.",
+      "ru": "Соперник связывает коня: если он уйдёт, откроется король. Поэтому e4 снова под угрозой.",
+      "en": "The opponent pins the knight: if it moves, the king is exposed. So e4 is in danger again."
+     }
+    },
+    {
+     "san": "Nxc6",
+     "arrows": [],
+     "text": {
+      "uz": "Otlarni almashib, d3 ga fil qo'yish uchun vaqt yutadi.",
+      "ru": "Меняет коней и выигрывает время, чтобы поставить слона на d3.",
+      "en": "Trades knights and wins time to put a bishop on d3."
+     }
+    },
+    {
+     "san": "bxc6",
+     "arrows": [],
+     "text": {
+      "uz": "Raqib piyoda bilan qaytarib oladi va markazini kuchaytiradi.",
+      "ru": "Соперник берёт пешкой и усиливает центр.",
+      "en": "The opponent takes back with a pawn and strengthens their centre."
+     }
+    },
+    {
+     "san": "Bd3",
+     "arrows": [
+      "d3e4"
+     ],
+     "text": {
+      "uz": "Fil e4 ni himoya qiladi va shoh qanotiga qaraydi. Endi rokirovka qilsa bo'ladi.",
+      "ru": "Слон защищает e4 и смотрит на королевский фланг. Теперь можно рокироваться.",
+      "en": "The bishop defends e4 and looks towards the kingside. Now you can castle."
+     }
+    }
+   ]
+  },
+  {
+   "id": "queensGambit",
+   "kind": "opening",
+   "side": "white",
+   "name": {
+    "uz": "Farzin gambiti",
+    "ru": "Ферзевый гамбит",
+    "en": "Queen's Gambit"
+   },
+   "why": {
+    "uz": "Oq chetdagi piyodani taklif qiladi, evaziga markazni egallaydi. Nomi gambit bo'lsa ham, piyoda deyarli har doim qaytadi. O'ylab, sokin o'ynashni yoqtirganlarga mos.",
+    "ru": "Белые предлагают боковую пешку и взамен занимают центр. Это называется гамбитом, но пешка почти всегда возвращается. Подходит тем, кто любит спокойную, вдумчивую игру.",
+    "en": "White offers a side pawn and takes the centre in return. It is called a gambit, but the pawn almost always comes back. Good for those who like calm, thoughtful play."
+   },
+   "plan": {
+    "uz": "Nc3 va Qe2 bilan donalarni chiqaring, ruxni d1 ga qo'ying. Keyin e4 yurib markazni kengaytiring.",
+    "ru": "Выведите фигуры ходами Nc3 и Qe2, поставьте ладью на d1. Затем расширьте центр ходом e4.",
+    "en": "Bring out the pieces with Nc3 and Qe2 and put a rook on d1. Then gain space with e4."
+   },
+   "careful": {
+    "uz": "Raqib c4 ni olib, b5 bilan himoya qilsa, a4 yuring: piyodalari tarqalib ketadi.",
+    "ru": "Если соперник возьмёт c4 и защитит её ходом b5, сыграйте a4: его пешки рассыплются.",
+    "en": "If the opponent takes c4 and defends it with b5, play a4: their pawn chain falls apart."
+   },
+   "moves": [
+    {
+     "san": "d4",
+     "arrows": [],
+     "text": {
+      "uz": "Markazni egallaydi. Bu piyodani farzin darhol qo'riqlab turadi.",
+      "ru": "Занимает центр. Эту пешку сразу защищает ферзь.",
+      "en": "Takes the centre. The queen guards this pawn from the start."
+     }
+    },
+    {
+     "san": "d5",
+     "arrows": [],
+     "text": {
+      "uz": "Raqib ham markazda to'xtatadi.",
+      "ru": "Соперник останавливает вас в центре.",
+      "en": "The opponent blocks in the centre."
+     }
+    },
+    {
+     "san": "c4",
+     "arrows": [
+      "c4d5"
+     ],
+     "text": {
+      "uz": "Chetdagi piyoda markazdagisiga hujum qiladi. Raqib olsa, markazdan uzoqlashadi.",
+      "ru": "Боковая пешка нападает на центральную. Если соперник возьмёт, его пешка уйдёт из центра.",
+      "en": "A side pawn attacks the central one. If the opponent takes, their pawn leaves the centre."
+     }
+    },
+    {
+     "san": "dxc4",
+     "arrows": [],
+     "text": {
+      "uz": "Raqib piyodani oldi, lekin markazi bo'shab qoldi.",
+      "ru": "Соперник взял пешку, но отдал центр.",
+      "en": "The opponent took the pawn but gave up the centre."
+     }
+    },
+    {
+     "san": "e3",
+     "arrows": [
+      "f1c4"
+     ],
+     "text": {
+      "uz": "Filga yo'l ochadi va c4 dagi piyodaga hujum qiladi. Uni ushlab qolish raqibga qimmatga tushadi.",
+      "ru": "Открывает дорогу слону и нападает на пешку c4. Удерживать её сопернику слишком дорого.",
+      "en": "Opens the way for the bishop and attacks the c4 pawn. Holding on to it would cost the opponent dearly."
+     }
+    },
+    {
+     "san": "Nf6",
+     "arrows": [],
+     "text": {
+      "uz": "Raqib piyodani tutib turmaydi, ot chiqaradi.",
+      "ru": "Соперник не держится за пешку и выводит коня.",
+      "en": "The opponent lets the pawn go and brings out a knight."
+     }
+    },
+    {
+     "san": "Bxc4",
+     "arrows": [
+      "c4f7"
+     ],
+     "text": {
+      "uz": "Piyoda qaytdi va fil f7 ga qaragan kuchli joyga chiqdi.",
+      "ru": "Пешка вернулась, а слон вышел на сильное поле и смотрит на f7.",
+      "en": "The pawn is back and the bishop has a strong square, aiming at f7."
+     }
+    },
+    {
+     "san": "e6",
+     "arrows": [],
+     "text": {
+      "uz": "Raqib filning yo'lini to'sadi va o'z filiga yo'l ochadi.",
+      "ru": "Соперник закрывает путь слону и открывает дорогу своему.",
+      "en": "The opponent blocks the bishop's path and opens a way for their own."
+     }
+    },
+    {
+     "san": "Nf3",
+     "arrows": [],
+     "text": {
+      "uz": "Ot chiqadi, rokirovkaga joy ochiladi.",
+      "ru": "Конь выходит и освобождает место для рокировки.",
+      "en": "The knight comes out and makes room for castling."
+     }
+    },
+    {
+     "san": "c5",
+     "arrows": [
+      "c5d4"
+     ],
+     "text": {
+      "uz": "Raqib markazingizga chetdan zarba beradi.",
+      "ru": "Соперник бьёт по вашему центру сбоку.",
+      "en": "The opponent strikes at your centre from the side."
+     }
+    },
+    {
+     "san": "O-O",
+     "arrows": [],
+     "text": {
+      "uz": "Shoh xavfsiz. Raqib d4 ni olsa, piyoda bilan qaytarib olib, donalarga ochiq yo'l qoladi.",
+      "ru": "Король в безопасности. Если соперник возьмёт на d4, вы возьмёте пешкой, и у фигур будут открытые дороги.",
+      "en": "The king is safe. If the opponent takes on d4, you take back with the pawn and your pieces get open lines."
+     }
+    }
+   ]
+  },
+  {
+   "id": "london",
+   "kind": "opening",
+   "side": "white",
+   "name": {
+    "uz": "London sistemasi",
+    "ru": "Лондонская система",
+    "en": "London System"
+   },
+   "why": {
+    "uz": "Raqib nima yurmasin, deyarli bir xil joylashasiz. Kam yodlanadi va shoh doim xavfsiz: debyutga ko'p vaqt ajratmaydiganlarga mos.",
+    "ru": "Что бы ни играл соперник, вы расставляетесь почти одинаково. Учить нужно мало, король всегда в безопасности: подходит тем, кто не хочет тратить много времени на дебют.",
+    "en": "Whatever the opponent plays, you set up almost the same way. There is little to memorise and the king is always safe: good if you do not want to spend much time on openings."
+   },
+   "plan": {
+    "uz": "Ne5 yurib otni markazga qo'ying, keyin f4 bilan mustahkamlang. Shohingizni rokirovka bilan yashirishni unutmang.",
+    "ru": "Поставьте коня в центр ходом Ne5 и поддержите его ходом f4. Не забудьте рокироваться.",
+    "en": "Put a knight in the centre with Ne5 and support it with f4. Do not forget to castle."
+   },
+   "careful": {
+    "uz": "Raqib Qb6 yursa, b2 dagi piyodaga hujum qiladi. Qb3 yoki Rb1 bilan uni himoya qiling.",
+    "ru": "Если соперник сыграет Qb6, он нападёт на пешку b2. Защитите её ходом Qb3 или Rb1.",
+    "en": "If the opponent plays Qb6, the b2 pawn is attacked. Defend it with Qb3 or Rb1."
+   },
+   "moves": [
+    {
+     "san": "d4",
+     "arrows": [],
+     "text": {
+      "uz": "Markazni egallaydi va c1 dagi filga yo'l ochadi.",
+      "ru": "Занимает центр и открывает дорогу слону c1.",
+      "en": "Takes the centre and opens the way for the c1 bishop."
+     }
+    },
+    {
+     "san": "d5",
+     "arrows": [],
+     "text": {
+      "uz": "Raqib ham markazda to'xtatadi.",
+      "ru": "Соперник останавливает вас в центре.",
+      "en": "The opponent blocks in the centre."
+     }
+    },
+    {
+     "san": "Bf4",
+     "arrows": [],
+     "text": {
+      "uz": "Fil piyodalar orqasida qolib ketmasligi uchun e3 dan oldin chiqadi. Sistemaning asosiy g'oyasi shu.",
+      "ru": "Слон выходит до e3, чтобы не остаться за пешками. В этом главная идея системы.",
+      "en": "The bishop goes out before e3, so it is not stuck behind the pawns. This is the main idea of the system."
+     }
+    },
+    {
+     "san": "Nf6",
+     "arrows": [],
+     "text": {
+      "uz": "Raqib ot chiqaradi.",
+      "ru": "Соперник выводит коня.",
+      "en": "The opponent brings out a knight."
+     }
+    },
+    {
+     "san": "e3",
+     "arrows": [
+      "e3d4"
+     ],
+     "text": {
+      "uz": "d4 ni mustahkamlaydi va ikkinchi filga yo'l ochadi.",
+      "ru": "Укрепляет d4 и открывает дорогу второму слону.",
+      "en": "Supports d4 and opens the way for the other bishop."
+     }
+    },
+    {
+     "san": "e6",
+     "arrows": [],
+     "text": {
+      "uz": "Raqib ham markazini mustahkamlaydi.",
+      "ru": "Соперник тоже укрепляет центр.",
+      "en": "The opponent supports their centre too."
+     }
+    },
+    {
+     "san": "Nf3",
+     "arrows": [
+      "f3e5"
+     ],
+     "text": {
+      "uz": "Ot chiqadi va e5 katagini nazorat qiladi.",
+      "ru": "Конь выходит и держит под контролем поле e5.",
+      "en": "The knight comes out and controls e5."
+     }
+    },
+    {
+     "san": "c5",
+     "arrows": [
+      "c5d4"
+     ],
+     "text": {
+      "uz": "Raqib d4 ga chetdan zarba beradi.",
+      "ru": "Соперник бьёт по d4 сбоку.",
+      "en": "The opponent strikes at d4 from the side."
+     }
+    },
+    {
+     "san": "c3",
+     "arrows": [
+      "c3d4"
+     ],
+     "text": {
+      "uz": "d4 ni yana bir piyoda bilan himoya qiladi. Endi markazingiz uchburchakdek mustahkam.",
+      "ru": "Защищает d4 ещё одной пешкой. Теперь ваш центр прочен, как треугольник.",
+      "en": "Defends d4 with one more pawn. Your centre is now a solid triangle."
+     }
+    },
+    {
+     "san": "Nc6",
+     "arrows": [],
+     "text": {
+      "uz": "Raqib otini chiqarib, d4 ga bosimni oshiradi.",
+      "ru": "Соперник выводит коня и усиливает давление на d4.",
+      "en": "The opponent brings out a knight and adds pressure on d4."
+     }
+    },
+    {
+     "san": "Nbd2",
+     "arrows": [],
+     "text": {
+      "uz": "Ot d2 da c3 ni to'smaydi va kerak bo'lsa e4 ga yordam beradi.",
+      "ru": "На d2 конь не мешает пешке c3 и может поддержать ход e4.",
+      "en": "On d2 the knight does not block the c3 pawn and can help with e4."
+     }
+    },
+    {
+     "san": "Bd6",
+     "arrows": [
+      "d6f4"
+     ],
+     "text": {
+      "uz": "Raqib kuchli filingizni almashmoqchi.",
+      "ru": "Соперник хочет разменять вашего сильного слона.",
+      "en": "The opponent wants to trade your strong bishop."
+     }
+    },
+    {
+     "san": "Bg3",
+     "arrows": [],
+     "text": {
+      "uz": "Fil chekinadi. Raqib uni olsa, h piyodasi bilan qaytarib olib, ruxga ochiq yo'l olasiz.",
+      "ru": "Слон отступает. Если его возьмут, вы возьмёте пешкой h, и ладья получит открытую линию.",
+      "en": "The bishop steps back. If it is taken, you take back with the h pawn and the rook gets an open line."
+     }
+    },
+    {
+     "san": "O-O",
+     "arrows": [],
+     "text": {
+      "uz": "Raqib shohini yashiradi.",
+      "ru": "Соперник рокируется.",
+      "en": "The opponent castles."
+     }
+    },
+    {
+     "san": "Bd3",
+     "arrows": [
+      "d3h7"
+     ],
+     "text": {
+      "uz": "Ikkinchi fil h7 ga qaraydi: shoh qanotiga hujum shu yerdan boshlanadi.",
+      "ru": "Второй слон смотрит на h7: отсюда начинается атака на короля.",
+      "en": "The second bishop aims at h7: an attack on the kingside starts here."
+     }
+    }
+   ]
+  },
+  {
+   "id": "english",
+   "kind": "opening",
+   "side": "white",
+   "name": {
+    "uz": "Inglizcha debyut",
+    "ru": "Английское начало",
+    "en": "English Opening"
+   },
+   "why": {
+    "uz": "Markazni piyoda bilan emas, chetdan fil va ot bilan nazorat qilasiz. Raqib ko'pincha tayyor bo'lmaydi. Sokin va moslashuvchan o'yin.",
+    "ru": "Вы держите центр под контролем не пешками, а сбоку, слоном и конём. Соперник часто к этому не готов. Спокойная и гибкая игра.",
+    "en": "You control the centre not with pawns but from the side, with a bishop and a knight. Opponents are often not ready for it. A calm and flexible game."
+   },
+   "plan": {
+    "uz": "a3 va b4 bilan farzin qanotida oldinga yuring, ruxni c1 ga qo'ying. g2 dagi filingiz shu tomonga yordam beradi.",
+    "ru": "Наступайте на ферзевом фланге ходами a3 и b4, поставьте ладью на c1. Слон g2 помогает на этой стороне.",
+    "en": "Advance on the queenside with a3 and b4 and put a rook on c1. The g2 bishop helps on that side."
+   },
+   "careful": {
+    "uz": "g2 dagi filni bekorga almashmang: u ketsa, shoh atrofidagi oq kataklar zaiflashadi.",
+    "ru": "Не меняйте слона g2 без причины: без него белые поля возле короля станут слабыми.",
+    "en": "Do not trade the g2 bishop for nothing: without it the light squares around your king become weak."
+   },
+   "moves": [
+    {
+     "san": "c4",
+     "arrows": [
+      "c4d5"
+     ],
+     "text": {
+      "uz": "Chetdagi piyoda d5 katagini nazorat qiladi, markazdagi piyodalar esa keyinga saqlanadi.",
+      "ru": "Боковая пешка держит поле d5, а центральные пешки ждут своего часа.",
+      "en": "A side pawn controls d5, while the central pawns wait for later."
+     }
+    },
+    {
+     "san": "e5",
+     "arrows": [],
+     "text": {
+      "uz": "Raqib markazni egallaydi. O'yin teskari Sitsiliya himoyasiga o'xshaydi.",
+      "ru": "Соперник занимает центр. Игра похожа на сицилианскую защиту с переменой цвета.",
+      "en": "The opponent takes the centre. It looks like a Sicilian Defence with colours reversed."
+     }
+    },
+    {
+     "san": "Nc3",
+     "arrows": [
+      "c3d5"
+     ],
+     "text": {
+      "uz": "Ot chiqadi va d5 ga bosimni oshiradi.",
+      "ru": "Конь выходит и усиливает давление на d5.",
+      "en": "The knight comes out and adds pressure on d5."
+     }
+    },
+    {
+     "san": "Nf6",
+     "arrows": [],
+     "text": {
+      "uz": "Raqib ham ot chiqaradi va d5 ga tayyorlanadi.",
+      "ru": "Соперник тоже выводит коня и готовит d5.",
+      "en": "The opponent brings out a knight and prepares d5."
+     }
+    },
+    {
+     "san": "g3",
+     "arrows": [],
+     "text": {
+      "uz": "Fil uchun g2 da joy ochadi. U yerdan fil butun doskaga qaraydi.",
+      "ru": "Освобождает слону поле g2. Оттуда он видит всю доску.",
+      "en": "Makes room for the bishop on g2. From there it sees the whole board."
+     }
+    },
+    {
+     "san": "d5",
+     "arrows": [
+      "d5c4"
+     ],
+     "text": {
+      "uz": "Raqib markazni ochadi va c4 ga hujum qiladi.",
+      "ru": "Соперник открывает центр и нападает на c4.",
+      "en": "The opponent opens the centre and attacks c4."
+     }
+    },
+    {
+     "san": "cxd5",
+     "arrows": [],
+     "text": {
+      "uz": "Chetdagi piyodani markazdagisiga almashadi.",
+      "ru": "Меняет боковую пешку на центральную.",
+      "en": "Trades a side pawn for a central one."
+     }
+    },
+    {
+     "san": "Nxd5",
+     "arrows": [],
+     "text": {
+      "uz": "Raqib oti bilan qaytarib oladi.",
+      "ru": "Соперник берёт конём.",
+      "en": "The opponent takes back with the knight."
+     }
+    },
+    {
+     "san": "Bg2",
+     "arrows": [
+      "g2d5"
+     ],
+     "text": {
+      "uz": "Fil uzun diagonalga chiqdi va darhol d5 dagi otga hujum qiladi.",
+      "ru": "Слон выходит на длинную диагональ и сразу нападает на коня d5.",
+      "en": "The bishop reaches the long diagonal and attacks the knight on d5 at once."
+     }
+    },
+    {
+     "san": "Nb6",
+     "arrows": [],
+     "text": {
+      "uz": "Raqib ot xavfsiz joyga chekinadi, bunga bir yurish ketdi.",
+      "ru": "Конь отступает, и на это уходит ход.",
+      "en": "The knight retreats to safety, and that costs a move."
+     }
+    },
+    {
+     "san": "Nf3",
+     "arrows": [
+      "f3e5"
+     ],
+     "text": {
+      "uz": "Ot chiqadi, e5 ga hujum qiladi va rokirovkaga joy ochadi.",
+      "ru": "Конь выходит, нападает на e5 и освобождает место для рокировки.",
+      "en": "The knight comes out, attacks e5 and makes room for castling."
+     }
+    },
+    {
+     "san": "Nc6",
+     "arrows": [],
+     "text": {
+      "uz": "Raqib e5 ni himoya qiladi.",
+      "ru": "Соперник защищает e5.",
+      "en": "The opponent defends e5."
+     }
+    },
+    {
+     "san": "O-O",
+     "arrows": [],
+     "text": {
+      "uz": "Shoh xavfsiz, g2 dagi fil uni yaxshi himoya qiladi.",
+      "ru": "Король в безопасности, слон g2 хорошо его защищает.",
+      "en": "The king is safe and the g2 bishop protects it well."
+     }
+    },
+    {
+     "san": "Be7",
+     "arrows": [],
+     "text": {
+      "uz": "Raqib rokirovkaga tayyorlanadi.",
+      "ru": "Соперник готовит рокировку.",
+      "en": "The opponent prepares to castle."
+     }
+    },
+    {
+     "san": "d3",
+     "arrows": [
+      "c1e3"
+     ],
+     "text": {
+      "uz": "c1 dagi filga yo'l ochadi va markazni qo'riqlaydi.",
+      "ru": "Открывает дорогу слону c1 и укрепляет центр.",
+      "en": "Opens the way for the c1 bishop and guards the centre."
+     }
+    }
+   ]
+  },
+  {
+   "id": "twoKnights",
+   "kind": "opening",
+   "side": "black",
+   "name": {
+    "uz": "Ikki ot himoyasi",
+    "ru": "Защита двух коней",
+    "en": "Two Knights Defence"
+   },
+   "why": {
+    "uz": "1.e4 ga eng tabiiy javob e5: markazni teng bo'lasiz. Keyin otlarni chiqarib, darhol e4 ga bosim qilasiz. Italyancha o'yinga ishonchli javob.",
+    "ru": "Самый естественный ответ на 1.e4 — это e5: вы делите центр поровну. Затем выводите коней и сразу давите на e4. Надёжный ответ на итальянскую партию.",
+    "en": "The most natural answer to 1.e4 is e5: you share the centre equally. Then you bring out the knights and press e4 at once. A reliable answer to the Italian Game."
+   },
+   "plan": {
+    "uz": "Na5 yurib raqibning kuchli filini almashishga harakat qiling. Keyin c5 yoki d5 bilan markazda oldinga yuring.",
+    "ru": "Попробуйте разменять сильного слона соперника ходом Na5. Затем идите вперёд в центре: c5 или d5.",
+    "en": "Try to trade the opponent's strong bishop with Na5. Then go forward in the centre with c5 or d5."
+   },
+   "careful": {
+    "uz": "To'rtinchi yurishda raqib Ng5 yursa, f7 ga ikki dona hujum qiladi. To'g'ri javob d5: fil yo'lini to'sadi.",
+    "ru": "Если на четвёртом ходу соперник сыграет Ng5, на f7 нападут две фигуры. Верный ответ d5: он закрывает путь слону.",
+    "en": "If the opponent plays Ng5 on move four, two pieces attack f7. The right answer is d5: it blocks the bishop's path."
+   },
+   "moves": [
+    {
+     "san": "e4",
+     "arrows": [],
+     "text": {
+      "uz": "Raqib markazni egallaydi.",
+      "ru": "Соперник занимает центр.",
+      "en": "The opponent takes the centre."
+     }
+    },
+    {
+     "san": "e5",
+     "arrows": [],
+     "text": {
+      "uz": "Siz ham markazdan ulush olasiz va filingizga yo'l ochasiz.",
+      "ru": "Вы тоже берёте долю центра и открываете дорогу слону.",
+      "en": "You take a share of the centre too and open the way for your bishop."
+     }
+    },
+    {
+     "san": "Nf3",
+     "arrows": [
+      "f3e5"
+     ],
+     "text": {
+      "uz": "Raqib e5 ga hujum qiladi.",
+      "ru": "Соперник нападает на e5.",
+      "en": "The opponent attacks e5."
+     }
+    },
+    {
+     "san": "Nc6",
+     "arrows": [
+      "c6e5"
+     ],
+     "text": {
+      "uz": "Piyodani himoya qiladi va otni eng yaxshi joyiga chiqaradi.",
+      "ru": "Защищает пешку и ставит коня на лучшее поле.",
+      "en": "Defends the pawn and puts the knight on its best square."
+     }
+    },
+    {
+     "san": "Bc4",
+     "arrows": [
+      "c4f7"
+     ],
+     "text": {
+      "uz": "Raqib fili zaif f7 ga qaraydi.",
+      "ru": "Слон соперника смотрит на слабое поле f7.",
+      "en": "The opponent's bishop aims at the weak f7."
+     }
+    },
+    {
+     "san": "Nf6",
+     "arrows": [
+      "f6e4"
+     ],
+     "text": {
+      "uz": "Himoya bilan cheklanmay, o'zingiz ham e4 ga hujum qilasiz.",
+      "ru": "Вы не только защищаетесь, но и сами нападаете на e4.",
+      "en": "You do not just defend: you attack e4 yourself."
+     }
+    },
+    {
+     "san": "d3",
+     "arrows": [
+      "d3e4"
+     ],
+     "text": {
+      "uz": "Raqib e4 ni himoya qiladi.",
+      "ru": "Соперник защищает e4.",
+      "en": "The opponent defends e4."
+     }
+    },
+    {
+     "san": "Be7",
+     "arrows": [],
+     "text": {
+      "uz": "Rokirovkaga tayyorlaydi. Fil e7 da kamtar turibdi, lekin mustahkam.",
+      "ru": "Готовит рокировку. Слон на e7 стоит скромно, но надёжно.",
+      "en": "Prepares castling. The bishop on e7 is modest but solid."
+     }
+    },
+    {
+     "san": "O-O",
+     "arrows": [],
+     "text": {
+      "uz": "Raqib shohini yashiradi.",
+      "ru": "Соперник рокируется.",
+      "en": "The opponent castles."
+     }
+    },
+    {
+     "san": "O-O",
+     "arrows": [],
+     "text": {
+      "uz": "Siz ham shohingizni yashirdingiz, f7 ni endi rux ham qo'riqlaydi.",
+      "ru": "Вы тоже рокируетесь, и теперь f7 защищает ещё и ладья.",
+      "en": "You castle too, and now the rook also guards f7."
+     }
+    },
+    {
+     "san": "Re1",
+     "arrows": [],
+     "text": {
+      "uz": "Raqib e4 ni rux bilan mustahkamlaydi.",
+      "ru": "Соперник укрепляет e4 ладьёй.",
+      "en": "The opponent supports e4 with the rook."
+     }
+    },
+    {
+     "san": "d6",
+     "arrows": [
+      "d6e5"
+     ],
+     "text": {
+      "uz": "e5 ni mustahkamlaydi va c8 dagi filga yo'l ochadi. Joylashuvingiz mustahkam.",
+      "ru": "Укрепляет e5 и открывает дорогу слону c8. Ваша позиция прочная.",
+      "en": "Supports e5 and opens the way for the c8 bishop. Your position is solid."
+     }
+    }
+   ]
+  },
+  {
+   "id": "sicilian",
+   "kind": "opening",
+   "side": "black",
+   "name": {
+    "uz": "Sitsiliya himoyasi",
+    "ru": "Сицилианская защита",
+    "en": "Sicilian Defence"
+   },
+   "why": {
+    "uz": "1.e4 ga qarshi eng ko'p uchraydigan javob. Chetdagi piyodani markazdagisiga almashib, yutuq uchun o'ynaysiz. O'yin keskin bo'ladi, shuning uchun ehtiyotkorlik kerak.",
+    "ru": "Самый популярный ответ на 1.e4. Вы меняете боковую пешку на центральную и играете на победу. Игра острая, поэтому нужна осторожность.",
+    "en": "The most popular answer to 1.e4. You trade a side pawn for a central one and play to win. The game gets sharp, so you need to be careful."
+   },
+   "plan": {
+    "uz": "Be7, rokirovka va Nbd7. Keyin b5 bilan farzin qanotida hujum qiling, c chizig'ida esa ruxingiz ishlaydi.",
+    "ru": "Сыграйте Be7, рокируйтесь и выведите коня на d7. Затем атакуйте на ферзевом фланге ходом b5, а ладья работает по линии c.",
+    "en": "Play Be7, castle and Nbd7. Then attack on the queenside with b5, while your rook works on the c-file."
+   },
+   "careful": {
+    "uz": "Donalar chiqmasdan piyoda yutishga berilmang: shohingiz markazda qolib ketsa, raqib tez hujum qiladi.",
+    "ru": "Не гонитесь за пешками, пока фигуры не выведены: если король останется в центре, соперник быстро начнёт атаку.",
+    "en": "Do not go pawn hunting before your pieces are out: if your king stays in the centre, the opponent attacks fast."
+   },
+   "moves": [
+    {
+     "san": "e4",
+     "arrows": [],
+     "text": {
+      "uz": "Raqib markazni egallaydi.",
+      "ru": "Соперник занимает центр.",
+      "en": "The opponent takes the centre."
+     }
+    },
+    {
+     "san": "c5",
+     "arrows": [
+      "c5d4"
+     ],
+     "text": {
+      "uz": "d4 katagini chetdan nazorat qiladi. Raqib d4 yursa, almashib olasiz.",
+      "ru": "Держит поле d4 сбоку. На d4 вы ответите разменом.",
+      "en": "Controls d4 from the side. If the opponent plays d4, you will trade."
+     }
+    },
+    {
+     "san": "Nf3",
+     "arrows": [],
+     "text": {
+      "uz": "Raqib d4 ga tayyorlanadi.",
+      "ru": "Соперник готовит d4.",
+      "en": "The opponent prepares d4."
+     }
+    },
+    {
+     "san": "d6",
+     "arrows": [
+      "d6e5"
+     ],
+     "text": {
+      "uz": "e5 katagini oladi, raqib piyodasi oldinga ketolmaydi. c8 dagi filga ham yo'l ochildi.",
+      "ru": "Отнимает поле e5, и пешка соперника не может пойти вперёд. Слон c8 тоже получает дорогу.",
+      "en": "Takes the e5 square, so the opponent's pawn cannot advance. The c8 bishop also gets a way out."
+     }
+    },
+    {
+     "san": "d4",
+     "arrows": [
+      "d4c5"
+     ],
+     "text": {
+      "uz": "Raqib markazni ochadi.",
+      "ru": "Соперник открывает центр.",
+      "en": "The opponent opens the centre."
+     }
+    },
+    {
+     "san": "cxd4",
+     "arrows": [],
+     "text": {
+      "uz": "Chetdagi piyodangizni markazdagisiga almashdingiz: endi markazda sizda ikkita, raqibda bitta piyoda.",
+      "ru": "Вы обменяли боковую пешку на центральную: теперь в центре у вас две пешки, а у соперника одна.",
+      "en": "You traded a side pawn for a central one: now you have two central pawns and the opponent has one."
+     }
+    },
+    {
+     "san": "Nxd4",
+     "arrows": [],
+     "text": {
+      "uz": "Raqib oti markazga chiqadi.",
+      "ru": "Конь соперника выходит в центр.",
+      "en": "The opponent's knight comes to the centre."
+     }
+    },
+    {
+     "san": "Nf6",
+     "arrows": [
+      "f6e4"
+     ],
+     "text": {
+      "uz": "Ot chiqadi va e4 ga hujum qiladi.",
+      "ru": "Конь выходит и нападает на e4.",
+      "en": "The knight comes out and attacks e4."
+     }
+    },
+    {
+     "san": "Nc3",
+     "arrows": [
+      "c3e4"
+     ],
+     "text": {
+      "uz": "Raqib e4 ni himoya qiladi.",
+      "ru": "Соперник защищает e4.",
+      "en": "The opponent defends e4."
+     }
+    },
+    {
+     "san": "a6",
+     "arrows": [
+      "a6b5"
+     ],
+     "text": {
+      "uz": "b5 katagini oladi: raqib oti va fili u yerga chiqolmaydi. Keyin b5 yurishni ham tayyorlaydi.",
+      "ru": "Отнимает поле b5 у коня и слона соперника. Заодно готовит ход b5.",
+      "en": "Takes the b5 square away from the opponent's knight and bishop. It also prepares b5 later."
+     }
+    },
+    {
+     "san": "Be3",
+     "arrows": [],
+     "text": {
+      "uz": "Raqib filini chiqaradi, farzin qanotiga rokirovka qilmoqchi.",
+      "ru": "Соперник выводит слона и хочет рокироваться в длинную сторону.",
+      "en": "The opponent brings out a bishop and plans to castle on the queenside."
+     }
+    },
+    {
+     "san": "e5",
+     "arrows": [
+      "e5d4"
+     ],
+     "text": {
+      "uz": "Markazni egallaydi va d4 dagi otni quvadi.",
+      "ru": "Занимает центр и прогоняет коня с d4.",
+      "en": "Takes the centre and chases the knight on d4."
+     }
+    },
+    {
+     "san": "Nb3",
+     "arrows": [],
+     "text": {
+      "uz": "Raqib oti chetga chekinadi.",
+      "ru": "Конь отходит в сторону.",
+      "en": "The knight steps aside."
+     }
+    },
+    {
+     "san": "Be6",
+     "arrows": [],
+     "text": {
+      "uz": "Fil chiqadi va d5 katagini kuzatadi: aynan shu katak siz uchun eng muhim.",
+      "ru": "Слон выходит и следит за полем d5, самым важным для вас.",
+      "en": "The bishop comes out and watches d5, the most important square for you."
+     }
+    }
+   ]
+  },
+  {
+   "id": "french",
+   "kind": "opening",
+   "side": "black",
+   "name": {
+    "uz": "Fransuz himoyasi",
+    "ru": "Французская защита",
+    "en": "French Defence"
+   },
+   "why": {
+    "uz": "Mustahkam piyodalar zanjiri quriladi, keyin raqib markaziga zarba beriladi. Reja har doim aniq: d4 ni nishonga oling. Sabrli o'yinchiga mos.",
+    "ru": "Вы строите прочную цепь пешек, а потом бьёте по центру соперника. План всегда ясен: цель на d4. Подходит терпеливым.",
+    "en": "You build a solid pawn chain and then hit the opponent's centre. The plan is always clear: aim at d4. Good for patient players."
+   },
+   "plan": {
+    "uz": "Nf5 bilan d4 ga yana bir dona qo'shing. Keyin Bd7 va rokirovka. f6 yurib, e5 ni ham buzish mumkin.",
+    "ru": "Добавьте ещё одного нападающего на d4 ходом Nf5. Затем Bd7 и рокировка. Можно подорвать и e5 ходом f6.",
+    "en": "Add one more attacker to d4 with Nf5. Then play Bd7 and castle. You can also break e5 with f6."
+   },
+   "careful": {
+    "uz": "c8 dagi fil piyodalar orqasida qamalib qoladi. Bd7 orqali uni o'yinga kiritishni unutmang.",
+    "ru": "Слон c8 остаётся запертым за пешками. Не забудьте ввести его в игру через d7.",
+    "en": "The c8 bishop gets locked behind the pawns. Remember to bring it into play through d7."
+   },
+   "moves": [
+    {
+     "san": "e4",
+     "arrows": [],
+     "text": {
+      "uz": "Raqib markazni egallaydi.",
+      "ru": "Соперник занимает центр.",
+      "en": "The opponent takes the centre."
+     }
+    },
+    {
+     "san": "e6",
+     "arrows": [],
+     "text": {
+      "uz": "d5 yurishni tayyorlaydi. Markazga bir yurishdan keyin kirasiz, lekin mustahkam tayanch bilan.",
+      "ru": "Готовит d5. Вы входите в центр на ход позже, зато с прочной опорой.",
+      "en": "Prepares d5. You enter the centre a move later, but with solid support."
+     }
+    },
+    {
+     "san": "d4",
+     "arrows": [],
+     "text": {
+      "uz": "Raqib markazni butunlay egallaydi.",
+      "ru": "Соперник занимает весь центр.",
+      "en": "The opponent takes the whole centre."
+     }
+    },
+    {
+     "san": "d5",
+     "arrows": [
+      "d5e4"
+     ],
+     "text": {
+      "uz": "Markazga zarba va e4 ga hujum.",
+      "ru": "Удар в центре и нападение на e4.",
+      "en": "Strikes in the centre and attacks e4."
+     }
+    },
+    {
+     "san": "e5",
+     "arrows": [],
+     "text": {
+      "uz": "Raqib piyodasi oldinga o'tib, joy egallaydi.",
+      "ru": "Пешка соперника идёт вперёд и захватывает пространство.",
+      "en": "The opponent's pawn advances and takes space."
+     }
+    },
+    {
+     "san": "c5",
+     "arrows": [
+      "c5d4"
+     ],
+     "text": {
+      "uz": "Zanjirning asosiga hujum: d4 yiqilsa, e5 ham zaiflashadi.",
+      "ru": "Нападает на основание цепи: если упадёт d4, ослабеет и e5.",
+      "en": "Attacks the base of the chain: if d4 falls, e5 becomes weak too."
+     }
+    },
+    {
+     "san": "c3",
+     "arrows": [
+      "c3d4"
+     ],
+     "text": {
+      "uz": "Raqib d4 ni mustahkamlaydi.",
+      "ru": "Соперник укрепляет d4.",
+      "en": "The opponent supports d4."
+     }
+    },
+    {
+     "san": "Nc6",
+     "arrows": [
+      "c6d4"
+     ],
+     "text": {
+      "uz": "Ot chiqadi va d4 ga bosimni oshiradi.",
+      "ru": "Конь выходит и усиливает давление на d4.",
+      "en": "The knight comes out and adds pressure on d4."
+     }
+    },
+    {
+     "san": "Nf3",
+     "arrows": [],
+     "text": {
+      "uz": "Raqib d4 ni yana himoya qiladi.",
+      "ru": "Соперник снова защищает d4.",
+      "en": "The opponent defends d4 again."
+     }
+    },
+    {
+     "san": "Qb6",
+     "arrows": [
+      "b6b2"
+     ],
+     "text": {
+      "uz": "Farzin d4 ga bosimga qo'shiladi va b2 dagi piyodaga ham qaraydi. Bu yerda farzinni erta chiqarish mumkin, uni quvish qiyin.",
+      "ru": "Ферзь присоединяется к давлению на d4 и смотрит на пешку b2. Здесь ранний выход ферзя допустим: прогнать его трудно.",
+      "en": "The queen joins the pressure on d4 and also looks at the b2 pawn. Here an early queen move is fine: it is hard to chase."
+     }
+    },
+    {
+     "san": "Be2",
+     "arrows": [],
+     "text": {
+      "uz": "Raqib rokirovkaga tayyorlanadi.",
+      "ru": "Соперник готовит рокировку.",
+      "en": "The opponent prepares to castle."
+     }
+    },
+    {
+     "san": "cxd4",
+     "arrows": [],
+     "text": {
+      "uz": "Almashib, d4 ni himoyachisi kam nishonga aylantiradi.",
+      "ru": "Меняет пешки, чтобы у d4 осталось меньше защитников.",
+      "en": "Trades, so that d4 becomes a target with fewer defenders."
+     }
+    },
+    {
+     "san": "cxd4",
+     "arrows": [],
+     "text": {
+      "uz": "Raqib piyoda bilan qaytarib oladi.",
+      "ru": "Соперник берёт пешкой.",
+      "en": "The opponent takes back with the pawn."
+     }
+    },
+    {
+     "san": "Nge7",
+     "arrows": [
+      "e7f5"
+     ],
+     "text": {
+      "uz": "Ikkinchi ot f5 ga boradi va u ham d4 ga hujum qiladi. Hamma donalar bitta nishonga ishlaydi.",
+      "ru": "Второй конь идёт на f5 и тоже нападёт на d4. Все фигуры работают против одной цели.",
+      "en": "The second knight heads for f5, where it also attacks d4. All your pieces work against one target."
+     }
+    }
+   ]
+  },
+  {
+   "id": "caroKann",
+   "kind": "opening",
+   "side": "black",
+   "name": {
+    "uz": "Karo-Kann himoyasi",
+    "ru": "Защита Каро-Канн",
+    "en": "Caro-Kann Defence"
+   },
+   "why": {
+    "uz": "1.e4 ga eng ishonchli himoyalardan biri. Fransuzchadan farqi: c8 dagi fil qamalib qolmaydi. Xatar kam, joylashuv mustahkam: boshlovchiga juda mos.",
+    "ru": "Одна из самых надёжных защит от 1.e4. В отличие от французской, слон c8 не остаётся взаперти. Риска мало, позиция прочная: отлично подходит новичкам.",
+    "en": "One of the most reliable defences to 1.e4. Unlike in the French, the c8 bishop does not get locked in. Low risk and a solid position: great for beginners."
+   },
+   "plan": {
+    "uz": "Ngf6, Be7 va rokirovka. Shundan keyin c5 yurib markazga zarba bering.",
+    "ru": "Сыграйте Ngf6, Be7 и рокируйтесь. После этого бейте по центру ходом c5.",
+    "en": "Play Ngf6, Be7 and castle. After that strike at the centre with c5."
+   },
+   "careful": {
+    "uz": "Fil g6 da turganda raqib h4-h5 bilan uni tutmoqchi bo'ladi. h4 ko'rsangiz, h6 yurib filga joy oching.",
+    "ru": "Когда слон стоит на g6, соперник может ловить его ходами h4-h5. Увидев h4, сыграйте h6, чтобы дать слону место.",
+    "en": "When the bishop is on g6, the opponent may try to trap it with h4-h5. When you see h4, play h6 to give the bishop room."
+   },
+   "moves": [
+    {
+     "san": "e4",
+     "arrows": [],
+     "text": {
+      "uz": "Raqib markazni egallaydi.",
+      "ru": "Соперник занимает центр.",
+      "en": "The opponent takes the centre."
+     }
+    },
+    {
+     "san": "c6",
+     "arrows": [
+      "c6d5"
+     ],
+     "text": {
+      "uz": "d5 yurishni tayyorlaydi. Raqib d5 da olsa, c piyodasi bilan qaytarib olasiz.",
+      "ru": "Готовит d5. Если соперник возьмёт там, вы возьмёте пешкой c.",
+      "en": "Prepares d5. If the opponent takes there, you take back with the c pawn."
+     }
+    },
+    {
+     "san": "d4",
+     "arrows": [],
+     "text": {
+      "uz": "Raqib markazni butunlay egallaydi.",
+      "ru": "Соперник занимает весь центр.",
+      "en": "The opponent takes the whole centre."
+     }
+    },
+    {
+     "san": "d5",
+     "arrows": [
+      "d5e4"
+     ],
+     "text": {
+      "uz": "Markazga zarba va e4 ga hujum.",
+      "ru": "Удар в центре и нападение на e4.",
+      "en": "Strikes in the centre and attacks e4."
+     }
+    },
+    {
+     "san": "Nc3",
+     "arrows": [
+      "c3e4"
+     ],
+     "text": {
+      "uz": "Raqib e4 ni himoya qiladi.",
+      "ru": "Соперник защищает e4.",
+      "en": "The opponent defends e4."
+     }
+    },
+    {
+     "san": "dxe4",
+     "arrows": [],
+     "text": {
+      "uz": "Markazdagi tortishuvni yechadi va filga yo'l ochiq qoladi.",
+      "ru": "Снимает напряжение в центре и оставляет дорогу слону открытой.",
+      "en": "Settles the tension in the centre and keeps the way open for the bishop."
+     }
+    },
+    {
+     "san": "Nxe4",
+     "arrows": [],
+     "text": {
+      "uz": "Raqib oti bilan qaytarib oladi.",
+      "ru": "Соперник берёт конём.",
+      "en": "The opponent takes back with the knight."
+     }
+    },
+    {
+     "san": "Bf5",
+     "arrows": [
+      "f5e4"
+     ],
+     "text": {
+      "uz": "Fil e6 dan oldin tashqariga chiqadi va otga hujum qiladi. Bu himoyaning asosiy g'oyasi shu.",
+      "ru": "Слон выходит до e6 и нападает на коня. В этом главная идея защиты.",
+      "en": "The bishop goes out before e6 and attacks the knight. This is the main idea of the defence."
+     }
+    },
+    {
+     "san": "Ng3",
+     "arrows": [
+      "g3f5"
+     ],
+     "text": {
+      "uz": "Raqib oti bilan filni quvadi.",
+      "ru": "Соперник прогоняет слона конём.",
+      "en": "The opponent chases the bishop with the knight."
+     }
+    },
+    {
+     "san": "Bg6",
+     "arrows": [],
+     "text": {
+      "uz": "Fil diagonalda qoladi, faqat xavfsiz katakda.",
+      "ru": "Слон остаётся на диагонали, но на более безопасном поле.",
+      "en": "The bishop stays on its diagonal, just on a safer square."
+     }
+    },
+    {
+     "san": "Nf3",
+     "arrows": [],
+     "text": {
+      "uz": "Raqib ot chiqaradi, Ne5 bilan tahdid qilishi mumkin.",
+      "ru": "Соперник выводит коня и может грозить ходом Ne5.",
+      "en": "The opponent brings out a knight and may threaten Ne5."
+     }
+    },
+    {
+     "san": "Nd7",
+     "arrows": [
+      "d7f6"
+     ],
+     "text": {
+      "uz": "Ot e5 katagini oladi va boshqa ot f6 ga chiqsa, uni qo'llab turadi.",
+      "ru": "Конь отнимает поле e5 и поддержит второго коня на f6.",
+      "en": "The knight takes the e5 square away and will support the other knight on f6."
+     }
+    },
+    {
+     "san": "Bd3",
+     "arrows": [
+      "d3g6"
+     ],
+     "text": {
+      "uz": "Raqib fillarni almashmoqchi.",
+      "ru": "Соперник хочет разменять слонов.",
+      "en": "The opponent wants to trade bishops."
+     }
+    },
+    {
+     "san": "Bxd3",
+     "arrows": [],
+     "text": {
+      "uz": "Almashasiz: raqibning kuchli fili ketdi, sizda esa himoyaga yetarli dona qoldi.",
+      "ru": "Вы меняетесь: сильный слон соперника ушёл, а для защиты у вас фигур хватает.",
+      "en": "You trade: the opponent's strong bishop is gone and you still have enough pieces to defend."
+     }
+    },
+    {
+     "san": "Qxd3",
+     "arrows": [],
+     "text": {
+      "uz": "Raqib farzin bilan qaytarib oladi.",
+      "ru": "Соперник берёт ферзём.",
+      "en": "The opponent takes back with the queen."
+     }
+    },
+    {
+     "san": "e6",
+     "arrows": [],
+     "text": {
+      "uz": "Piyodalar zanjiri tayyor va qolgan filga yo'l ochildi. Endi e6 filni qamamaydi, u allaqachon tashqarida edi.",
+      "ru": "Цепь пешек готова, и второй слон получает дорогу. Теперь e6 никого не запирает: тот слон уже был снаружи.",
+      "en": "The pawn chain is ready and the other bishop gets a way out. Now e6 locks nothing in: that bishop was already outside."
+     }
+    }
+   ]
+  },
+  {
+   "id": "scandinavian",
+   "kind": "opening",
+   "side": "black",
+   "name": {
+    "uz": "Skandinaviya himoyasi",
+    "ru": "Скандинавская защита",
+    "en": "Scandinavian Defence"
+   },
+   "why": {
+    "uz": "Birinchi yurishdayoq o'yinni o'zingiz bilgan yo'lga burasiz. Raqib nima qilsa ham reja deyarli bir xil, yodlash kam. Oq biroz yaxshiroq turadi, lekin boshlovchilar uchun qulay.",
+    "ru": "Уже первым ходом вы ведёте игру своей дорогой. План почти одинаков при любом ответе, учить нужно мало. Белые стоят чуть лучше, но для новичка дебют удобный.",
+    "en": "You take the game down your own path on move one. The plan is almost the same whatever the opponent does, so there is little to memorise. White stands slightly better, but it is handy for beginners."
+   },
+   "plan": {
+    "uz": "Nbd7, Be7 va rokirovka. Farzinga xavf tug'ilsa, u d8 yoki c7 ga qaytadi.",
+    "ru": "Сыграйте Nbd7, Be7 и рокируйтесь. Если ферзю грозит опасность, он вернётся на d8 или c7.",
+    "en": "Play Nbd7, Be7 and castle. If the queen is in danger, it goes back to d8 or c7."
+   },
+   "careful": {
+    "uz": "Farzin a5 da turganda raqib Bd2 yursa, c3 dagi ot ketib unga to'satdan hujum ochiladi. Shuning uchun c6 ni kechiktirmang.",
+    "ru": "Когда ферзь стоит на a5, после Bd2 конь c3 может уйти и внезапно открыть нападение на него. Поэтому не откладывайте ход c6.",
+    "en": "With the queen on a5, after Bd2 the c3 knight can move away and suddenly uncover an attack on it. So do not delay c6."
+   },
+   "moves": [
+    {
+     "san": "e4",
+     "arrows": [],
+     "text": {
+      "uz": "Raqib markazni egallaydi.",
+      "ru": "Соперник занимает центр.",
+      "en": "The opponent takes the centre."
+     }
+    },
+    {
+     "san": "d5",
+     "arrows": [
+      "d5e4"
+     ],
+     "text": {
+      "uz": "Darhol markazga zarba berasiz: raqib o'zi yoqtirgan debyutini o'ynay olmaydi.",
+      "ru": "Вы сразу бьёте по центру: соперник не сможет сыграть свой любимый дебют.",
+      "en": "You strike at the centre at once: the opponent cannot play their favourite opening."
+     }
+    },
+    {
+     "san": "exd5",
+     "arrows": [],
+     "text": {
+      "uz": "Raqib piyodani oladi.",
+      "ru": "Соперник берёт пешку.",
+      "en": "The opponent takes the pawn."
+     }
+    },
+    {
+     "san": "Qxd5",
+     "arrows": [],
+     "text": {
+      "uz": "Farzin bilan qaytarib olasiz. Markaz tozalandi.",
+      "ru": "Вы берёте ферзём. Центр расчищен.",
+      "en": "You take back with the queen. The centre is cleared."
+     }
+    },
+    {
+     "san": "Nc3",
+     "arrows": [
+      "c3d5"
+     ],
+     "text": {
+      "uz": "Raqib ot chiqarib, farziningizni quvadi.",
+      "ru": "Соперник выводит коня и прогоняет вашего ферзя.",
+      "en": "The opponent brings out a knight and chases your queen."
+     }
+    },
+    {
+     "san": "Qa5",
+     "arrows": [],
+     "text": {
+      "uz": "Farzin a5 da xavfsiz va c3 dagi otga qarab turadi. U yerda uni quvish oson emas.",
+      "ru": "На a5 ферзь в безопасности и смотрит на коня c3. Там его нелегко прогнать.",
+      "en": "On a5 the queen is safe and looks at the knight on c3. It is not easy to chase there."
+     }
+    },
+    {
+     "san": "d4",
+     "arrows": [],
+     "text": {
+      "uz": "Raqib markazni egallaydi.",
+      "ru": "Соперник занимает центр.",
+      "en": "The opponent takes the centre."
+     }
+    },
+    {
+     "san": "Nf6",
+     "arrows": [],
+     "text": {
+      "uz": "Ot chiqadi va d5, e4 kataklarini nazorat qiladi.",
+      "ru": "Конь выходит и держит поля d5 и e4.",
+      "en": "The knight comes out and controls d5 and e4."
+     }
+    },
+    {
+     "san": "Nf3",
+     "arrows": [],
+     "text": {
+      "uz": "Raqib ham ot chiqaradi.",
+      "ru": "Соперник тоже выводит коня.",
+      "en": "The opponent brings out a knight too."
+     }
+    },
+    {
+     "san": "c6",
+     "arrows": [
+      "a5d8"
+     ],
+     "text": {
+      "uz": "Farzinga orqaga yo'l ochadi va d5 katagini mustahkamlaydi.",
+      "ru": "Открывает ферзю дорогу назад и укрепляет d5.",
+      "en": "Opens a way back for the queen and supports d5."
+     }
+    },
+    {
+     "san": "Bc4",
+     "arrows": [
+      "c4f7"
+     ],
+     "text": {
+      "uz": "Raqib fili f7 ga qaraydi.",
+      "ru": "Слон соперника смотрит на f7.",
+      "en": "The opponent's bishop aims at f7."
+     }
+    },
+    {
+     "san": "Bf5",
+     "arrows": [],
+     "text": {
+      "uz": "Fil e6 dan oldin tashqariga chiqadi, aks holda qamalib qolardi.",
+      "ru": "Слон выходит до e6, иначе он остался бы взаперти.",
+      "en": "The bishop goes out before e6, otherwise it would be locked in."
+     }
+    },
+    {
+     "san": "O-O",
+     "arrows": [],
+     "text": {
+      "uz": "Raqib shohini yashiradi.",
+      "ru": "Соперник рокируется.",
+      "en": "The opponent castles."
+     }
+    },
+    {
+     "san": "e6",
+     "arrows": [
+      "f8d6"
+     ],
+     "text": {
+      "uz": "c4 dagi filning f7 ga yo'lini to'sadi va oxirgi filga yo'l ochadi. Mustahkam joylashuv tayyor.",
+      "ru": "Закрывает слону c4 путь к f7 и открывает дорогу вашему последнему слону. Прочная расстановка готова.",
+      "en": "Blocks the c4 bishop's path to f7 and opens the way for your last bishop. A solid setup is ready."
+     }
+    }
+   ]
+  },
+  {
+   "id": "queensGambitDeclined",
+   "kind": "opening",
+   "side": "black",
+   "name": {
+    "uz": "Rad etilgan farzin gambiti",
+    "ru": "Отказанный ферзевый гамбит",
+    "en": "Queen's Gambit Declined"
+   },
+   "why": {
+    "uz": "1.d4 ga eng klassik javob. Piyodani olmaysiz, markazni ushlab turasiz. Joylashuv juda mustahkam, donalar tabiiy joylariga chiqadi.",
+    "ru": "Самый классический ответ на 1.d4. Вы не берёте пешку, а держите центр. Позиция очень прочная, фигуры выходят на естественные поля.",
+    "en": "The most classical answer to 1.d4. You do not take the pawn, you hold the centre. The position is very solid and the pieces go to natural squares."
+   },
+   "plan": {
+    "uz": "Bb7 va Nbd7. Donalar chiqib bo'lgach, c5 yurib markazni oching: bu sizning asosiy zarbangiz.",
+    "ru": "Сыграйте Bb7 и Nbd7. Когда фигуры выйдут, откройте центр ходом c5: это ваш главный удар.",
+    "en": "Play Bb7 and Nbd7. When the pieces are out, open the centre with c5: that is your main strike."
+   },
+   "careful": {
+    "uz": "f6 dagi ot bog'langan paytda, Be7 yurmasdan turib uni qimirlatmang: farzinni yo'qotish mumkin.",
+    "ru": "Пока конь f6 связан, не уводите его до хода Be7: можно потерять ферзя.",
+    "en": "While the knight on f6 is pinned, do not move it before Be7: you could lose the queen."
+   },
+   "moves": [
+    {
+     "san": "d4",
+     "arrows": [],
+     "text": {
+      "uz": "Raqib markazni egallaydi.",
+      "ru": "Соперник занимает центр.",
+      "en": "The opponent takes the centre."
+     }
+    },
+    {
+     "san": "d5",
+     "arrows": [],
+     "text": {
+      "uz": "Markazda to'xtatasiz: e4 yurish endi oson emas.",
+      "ru": "Вы останавливаете его в центре: теперь ход e4 сделать непросто.",
+      "en": "You block in the centre: now e4 is not easy to play."
+     }
+    },
+    {
+     "san": "c4",
+     "arrows": [
+      "c4d5"
+     ],
+     "text": {
+      "uz": "Raqib d5 ga hujum qiladi.",
+      "ru": "Соперник нападает на d5.",
+      "en": "The opponent attacks d5."
+     }
+    },
+    {
+     "san": "e6",
+     "arrows": [
+      "e6d5"
+     ],
+     "text": {
+      "uz": "Piyodani olmay, uni himoya qilasiz: markaz sizda qoladi va f8 dagi filga yo'l ochiladi.",
+      "ru": "Вы не берёте, а защищаете пешку: центр остаётся за вами, слон f8 получает дорогу.",
+      "en": "Instead of taking, you defend the pawn: the centre stays yours and the f8 bishop gets a way out."
+     }
+    },
+    {
+     "san": "Nc3",
+     "arrows": [
+      "c3d5"
+     ],
+     "text": {
+      "uz": "Raqib d5 ga bosimni oshiradi.",
+      "ru": "Соперник усиливает давление на d5.",
+      "en": "The opponent adds pressure on d5."
+     }
+    },
+    {
+     "san": "Nf6",
+     "arrows": [
+      "f6d5"
+     ],
+     "text": {
+      "uz": "Ot chiqadi va d5 ni yana himoya qiladi.",
+      "ru": "Конь выходит и снова защищает d5.",
+      "en": "The knight comes out and defends d5 again."
+     }
+    },
+    {
+     "san": "Bg5",
+     "arrows": [
+      "g5f6"
+     ],
+     "text": {
+      "uz": "Raqib otingizni bog'laydi: u ketsa, farzin ochilib qoladi.",
+      "ru": "Соперник связывает вашего коня: если он уйдёт, откроется ферзь.",
+      "en": "The opponent pins your knight: if it moves, the queen is exposed."
+     }
+    },
+    {
+     "san": "Be7",
+     "arrows": [
+      "e7f6"
+     ],
+     "text": {
+      "uz": "Bog'lanishni bo'shatadi: endi ot erkin yuradi.",
+      "ru": "Снимает связку: конь снова может ходить.",
+      "en": "Breaks the pin: the knight is free to move again."
+     }
+    },
+    {
+     "san": "e3",
+     "arrows": [],
+     "text": {
+      "uz": "Raqib ikkinchi filiga yo'l ochadi.",
+      "ru": "Соперник открывает дорогу второму слону.",
+      "en": "The opponent opens the way for the other bishop."
+     }
+    },
+    {
+     "san": "O-O",
+     "arrows": [],
+     "text": {
+      "uz": "Shoh xavfsiz joyda, rux ham tayyor.",
+      "ru": "Король в безопасности, ладья готова.",
+      "en": "The king is safe and the rook is ready."
+     }
+    },
+    {
+     "san": "Nf3",
+     "arrows": [],
+     "text": {
+      "uz": "Raqib otini chiqaradi.",
+      "ru": "Соперник выводит коня.",
+      "en": "The opponent brings out a knight."
+     }
+    },
+    {
+     "san": "h6",
+     "arrows": [
+      "h6g5"
+     ],
+     "text": {
+      "uz": "Fildan so'raysiz: olasanmi yoki ketasanmi? Shoh uchun ham bitta qo'shimcha katak ochiladi.",
+      "ru": "Вы спрашиваете слона: возьмёшь или уйдёшь? Заодно у короля появляется лишнее поле.",
+      "en": "You ask the bishop: will you take or leave? The king also gets an extra square."
+     }
+    },
+    {
+     "san": "Bh4",
+     "arrows": [],
+     "text": {
+      "uz": "Raqib bog'lanishni saqlab chekinadi.",
+      "ru": "Соперник отступает, но сохраняет давление.",
+      "en": "The opponent steps back but keeps the pressure."
+     }
+    },
+    {
+     "san": "b6",
+     "arrows": [
+      "c8b7"
+     ],
+     "text": {
+      "uz": "c8 dagi filga b7 da joy tayyorlaydi. Bu debyutda eng qiyin dona aynan shu fil.",
+      "ru": "Готовит слону c8 место на b7. Это самая трудная фигура в этом дебюте.",
+      "en": "Prepares a home on b7 for the c8 bishop, the most difficult piece in this opening."
+     }
+    }
+   ]
+  },
+  {
+   "id": "slav",
+   "kind": "opening",
+   "side": "black",
+   "name": {
+    "uz": "Slavyancha himoya",
+    "ru": "Славянская защита",
+    "en": "Slav Defence"
+   },
+   "why": {
+    "uz": "d5 ni c piyodasi bilan himoya qilasiz, shuning uchun c8 dagi fil ochiq qoladi. Mustahkam va tushunarli: 1.d4 ga ishonchli javob.",
+    "ru": "Вы защищаете d5 пешкой c, поэтому слон c8 остаётся свободным. Прочно и понятно: надёжный ответ на 1.d4.",
+    "en": "You defend d5 with the c pawn, so the c8 bishop stays free. Solid and easy to understand: a reliable answer to 1.d4."
+   },
+   "plan": {
+    "uz": "Nbd7 yurib oxirgi otni chiqaring. Keyin e5 yoki c5 bilan markazni oching.",
+    "ru": "Выведите последнего коня ходом Nbd7. Затем откройте центр ходом e5 или c5.",
+    "en": "Bring out the last knight with Nbd7. Then open the centre with e5 or c5."
+   },
+   "careful": {
+    "uz": "c4 dagi piyodani har qanday yo'l bilan ushlab qolishga urinmang: donalaringiz orqada qoladi.",
+    "ru": "Не пытайтесь удержать пешку c4 любой ценой: ваши фигуры отстанут в развитии.",
+    "en": "Do not try to keep the c4 pawn at any price: your pieces would fall behind."
+   },
+   "moves": [
+    {
+     "san": "d4",
+     "arrows": [],
+     "text": {
+      "uz": "Raqib markazni egallaydi.",
+      "ru": "Соперник занимает центр.",
+      "en": "The opponent takes the centre."
+     }
+    },
+    {
+     "san": "d5",
+     "arrows": [],
+     "text": {
+      "uz": "Markazda to'xtatasiz.",
+      "ru": "Вы останавливаете его в центре.",
+      "en": "You block in the centre."
+     }
+    },
+    {
+     "san": "c4",
+     "arrows": [
+      "c4d5"
+     ],
+     "text": {
+      "uz": "Raqib d5 ga hujum qiladi.",
+      "ru": "Соперник нападает на d5.",
+      "en": "The opponent attacks d5."
+     }
+    },
+    {
+     "san": "c6",
+     "arrows": [
+      "c6d5"
+     ],
+     "text": {
+      "uz": "d5 ni himoya qiladi, lekin e6 dan farqli o'laroq filning yo'lini to'smaydi.",
+      "ru": "Защищает d5, но, в отличие от e6, не закрывает путь слону.",
+      "en": "Defends d5 but, unlike e6, does not block the bishop's path."
+     }
+    },
+    {
+     "san": "Nf3",
+     "arrows": [],
+     "text": {
+      "uz": "Raqib ot chiqaradi.",
+      "ru": "Соперник выводит коня.",
+      "en": "The opponent brings out a knight."
+     }
+    },
+    {
+     "san": "Nf6",
+     "arrows": [],
+     "text": {
+      "uz": "Ot chiqadi va d5 ni yana himoya qiladi.",
+      "ru": "Конь выходит и снова защищает d5.",
+      "en": "The knight comes out and defends d5 again."
+     }
+    },
+    {
+     "san": "Nc3",
+     "arrows": [
+      "c3d5"
+     ],
+     "text": {
+      "uz": "Raqib d5 ga bosimni oshiradi.",
+      "ru": "Соперник усиливает давление на d5.",
+      "en": "The opponent adds pressure on d5."
+     }
+    },
+    {
+     "san": "dxc4",
+     "arrows": [],
+     "text": {
+      "uz": "Endi piyodani olasiz: b5 bilan uni ushlab qolish xavfi raqibni vaqt sarflashga majbur qiladi.",
+      "ru": "Теперь вы берёте пешку: угроза удержать её ходом b5 заставляет соперника тратить время.",
+      "en": "Now you take the pawn: the threat to keep it with b5 makes the opponent spend time."
+     }
+    },
+    {
+     "san": "a4",
+     "arrows": [
+      "a4b5"
+     ],
+     "text": {
+      "uz": "Raqib b5 yurishingizni to'xtatadi, lekin b4 katagi zaiflashdi.",
+      "ru": "Соперник не пускает b5, но поле b4 ослабло.",
+      "en": "The opponent stops b5, but the b4 square is now weak."
+     }
+    },
+    {
+     "san": "Bf5",
+     "arrows": [
+      "f5e4"
+     ],
+     "text": {
+      "uz": "Fil tashqariga chiqadi va e4 yurishini to'xtatadi. c6 himoyasining maqsadi shu edi.",
+      "ru": "Слон выходит и мешает ходу e4. Ради этого и играли c6.",
+      "en": "The bishop comes out and makes e4 harder. That was the point of the c6 defence."
+     }
+    },
+    {
+     "san": "e3",
+     "arrows": [
+      "f1c4"
+     ],
+     "text": {
+      "uz": "Raqib c4 ni qaytarib olmoqchi.",
+      "ru": "Соперник хочет вернуть c4.",
+      "en": "The opponent wants to win c4 back."
+     }
+    },
+    {
+     "san": "e6",
+     "arrows": [],
+     "text": {
+      "uz": "Fil allaqachon tashqarida, endi zanjirni xotirjam yopasiz.",
+      "ru": "Слон уже снаружи, теперь можно спокойно замкнуть цепь.",
+      "en": "The bishop is already outside, so you can calmly close the chain."
+     }
+    },
+    {
+     "san": "Bxc4",
+     "arrows": [],
+     "text": {
+      "uz": "Raqib piyodasini qaytarib oladi.",
+      "ru": "Соперник возвращает пешку.",
+      "en": "The opponent takes the pawn back."
+     }
+    },
+    {
+     "san": "Bb4",
+     "arrows": [
+      "b4c3"
+     ],
+     "text": {
+      "uz": "Fil a4 dan keyin zaiflashgan b4 ga chiqadi va c3 dagi otni kuzatadi.",
+      "ru": "Слон идёт на b4, ослабленное ходом a4, и следит за конём c3.",
+      "en": "The bishop goes to b4, weakened by a4, and watches the knight on c3."
+     }
+    },
+    {
+     "san": "O-O",
+     "arrows": [],
+     "text": {
+      "uz": "Raqib shohini yashiradi.",
+      "ru": "Соперник рокируется.",
+      "en": "The opponent castles."
+     }
+    },
+    {
+     "san": "O-O",
+     "arrows": [],
+     "text": {
+      "uz": "Siz ham. Hamma donalar yaxshi joyda, tenglik.",
+      "ru": "И вы тоже. Все фигуры стоят хорошо, игра примерно равна.",
+      "en": "So do you. All your pieces stand well and the game is about equal."
+     }
+    }
+   ]
+  },
+  {
+   "id": "kingsIndian",
+   "kind": "opening",
+   "side": "black",
+   "name": {
+    "uz": "Shoh hind himoyasi",
+    "ru": "Староиндийская защита",
+    "en": "King's Indian Defence"
+   },
+   "why": {
+    "uz": "Raqibga markazni egallashga ruxsat berasiz, keyin unga zarba berasiz. Shohingiz erta yashirinadi va o'zingiz hujum qilasiz. Keskin o'yinni yoqtirganlarga mos.",
+    "ru": "Вы даёте сопернику занять центр, а потом бьёте по нему. Король рано прячется, и атакуете вы сами. Подходит любителям острой игры.",
+    "en": "You let the opponent take the centre and then strike at it. Your king hides early and you attack yourself. Good for those who like sharp play."
+   },
+   "plan": {
+    "uz": "Nd7 va f5 yuring, keyin f4 va g5 bilan raqib shohiga qarab boring. Raqib esa farzin qanotida c5 yuradi: kim tezroq, o'sha yutadi.",
+    "ru": "Сыграйте Nd7 и f5, затем идите на короля ходами f4 и g5. Соперник пойдёт c5 на другом фланге: победит тот, кто быстрее.",
+    "en": "Play Nd7 and f5, then go at the opponent's king with f4 and g5. The opponent plays c5 on the other side: the faster one wins."
+   },
+   "careful": {
+    "uz": "g7 dagi filni almashtirib yubormang: u ketsa, shoh atrofidagi qora kataklar ochilib qoladi.",
+    "ru": "Не давайте легко разменять слона g7: без него чёрные поля возле короля откроются.",
+    "en": "Do not let the g7 bishop be traded easily: without it the dark squares around your king open up."
+   },
+   "moves": [
+    {
+     "san": "d4",
+     "arrows": [],
+     "text": {
+      "uz": "Raqib markazni egallaydi.",
+      "ru": "Соперник занимает центр.",
+      "en": "The opponent takes the centre."
+     }
+    },
+    {
+     "san": "Nf6",
+     "arrows": [
+      "f6e4"
+     ],
+     "text": {
+      "uz": "Ot chiqadi va e4 yurishni qiyinlashtiradi.",
+      "ru": "Конь выходит и мешает ходу e4.",
+      "en": "The knight comes out and makes e4 harder."
+     }
+    },
+    {
+     "san": "c4",
+     "arrows": [],
+     "text": {
+      "uz": "Raqib markazda ko'proq joy oladi.",
+      "ru": "Соперник берёт больше места в центре.",
+      "en": "The opponent takes more space in the centre."
+     }
+    },
+    {
+     "san": "g6",
+     "arrows": [],
+     "text": {
+      "uz": "Fil uchun g7 da joy ochadi.",
+      "ru": "Освобождает слону поле g7.",
+      "en": "Makes room for the bishop on g7."
+     }
+    },
+    {
+     "san": "Nc3",
+     "arrows": [],
+     "text": {
+      "uz": "Raqib e4 ga tayyorlanadi.",
+      "ru": "Соперник готовит e4.",
+      "en": "The opponent prepares e4."
+     }
+    },
+    {
+     "san": "Bg7",
+     "arrows": [],
+     "text": {
+      "uz": "Fil uzun diagonalga chiqdi: ot ketsa, u d4 ga bosim qiladi. Shohni ham yaxshi himoya qiladi.",
+      "ru": "Слон на длинной диагонали: когда конь уйдёт, он будет давить на d4. Он же хорошо защищает короля.",
+      "en": "The bishop is on the long diagonal: when the knight moves away, it presses d4. It also protects the king well."
+     }
+    },
+    {
+     "san": "e4",
+     "arrows": [
+      "e4d5"
+     ],
+     "text": {
+      "uz": "Raqib katta markaz quradi.",
+      "ru": "Соперник строит большой центр.",
+      "en": "The opponent builds a big centre."
+     }
+    },
+    {
+     "san": "d6",
+     "arrows": [
+      "d6e5"
+     ],
+     "text": {
+      "uz": "e5 ga yo'l qo'ymaydi: aks holda ot quvilib ketardi.",
+      "ru": "Не пускает e5, иначе коня бы прогнали.",
+      "en": "Stops e5, which would chase your knight away."
+     }
+    },
+    {
+     "san": "Nf3",
+     "arrows": [],
+     "text": {
+      "uz": "Raqib ot chiqaradi.",
+      "ru": "Соперник выводит коня.",
+      "en": "The opponent brings out a knight."
+     }
+    },
+    {
+     "san": "O-O",
+     "arrows": [],
+     "text": {
+      "uz": "Shoh xavfsiz. Endi markazga zarba berish mumkin.",
+      "ru": "Король в безопасности. Теперь можно бить по центру.",
+      "en": "The king is safe. Now you can strike at the centre."
+     }
+    },
+    {
+     "san": "Be2",
+     "arrows": [],
+     "text": {
+      "uz": "Raqib rokirovkaga tayyorlanadi.",
+      "ru": "Соперник готовит рокировку.",
+      "en": "The opponent prepares to castle."
+     }
+    },
+    {
+     "san": "e5",
+     "arrows": [
+      "e5d4"
+     ],
+     "text": {
+      "uz": "Markazga asosiy zarba. Raqib e5 ni olsa, farzinlar almashadi va piyoda qaytadi.",
+      "ru": "Главный удар по центру. Если соперник возьмёт на e5, вы возьмёте в ответ, и ферзи могут разменяться.",
+      "en": "The main strike at the centre. If the opponent takes on e5, you take back and the queens may be traded."
+     }
+    },
+    {
+     "san": "O-O",
+     "arrows": [],
+     "text": {
+      "uz": "Raqib shohini yashiradi.",
+      "ru": "Соперник рокируется.",
+      "en": "The opponent castles."
+     }
+    },
+    {
+     "san": "Nc6",
+     "arrows": [
+      "c6d4"
+     ],
+     "text": {
+      "uz": "d4 ga bosimni oshirib, raqibni qaror qabul qilishga majbur qiladi.",
+      "ru": "Усиливает давление на d4 и заставляет соперника решать.",
+      "en": "Adds pressure on d4 and makes the opponent decide."
+     }
+    },
+    {
+     "san": "d5",
+     "arrows": [
+      "d5c6"
+     ],
+     "text": {
+      "uz": "Raqib oldinga yurib, markazni yopadi va otni quvadi.",
+      "ru": "Соперник идёт вперёд, закрывает центр и прогоняет коня.",
+      "en": "The opponent advances, closes the centre and chases the knight."
+     }
+    },
+    {
+     "san": "Ne7",
+     "arrows": [],
+     "text": {
+      "uz": "Ot shoh qanotiga o'tadi. Markaz yopiq, endi siz o'sha tomonda hujum qilasiz.",
+      "ru": "Конь переходит на королевский фланг. Центр закрыт, теперь вы атакуете там.",
+      "en": "The knight goes over to the kingside. The centre is closed, so you will attack there."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ladder",
+   "kind": "endgame",
+   "goal": "mate",
+   "fen": "8/8/8/4k3/8/8/6K1/R6R w - - 0 1",
+   "name": {
+    "uz": "Ikki rux bilan mat",
+    "ru": "Мат двумя ладьями",
+    "en": "Two-rook mate"
+   },
+   "why": {
+    "uz": "Ikkita rux narvonga o'xshab ishlaydi: biri qatorni yopib turadi, ikkinchisi keyingi qatorda shoh beradi. Raqib shohi chetga chiqib qoladi, o'z shohingiz yordami kerak emas.",
+    "ru": "Две ладьи работают как лестница: одна перекрывает ряд, другая даёт шах на следующем. Король соперника отступает к краю, помощь своего короля не нужна.",
+    "en": "Two rooks climb like a ladder: one closes a rank, the other gives check on the next. The enemy king is pushed to the edge, and you do not even need your own king."
+   },
+   "careful": {
+    "uz": "Shoh ruxga yaqinlashsa, shoh berishga shoshilmang. Avval ruxni o'sha qator bo'ylab uzoqqa olib o'ting, aks holda uni yo'qotasiz.",
+    "ru": "Если король подошёл к ладье, не спешите с шахом. Сначала уведите ладью подальше по тому же ряду, иначе потеряете её.",
+    "en": "When the king comes close to a rook, do not rush the next check. First slide the rook far away along its rank, or you will lose it."
+   },
+   "moves": [
+    {
+     "san": "Ra4",
+     "arrows": [
+      "a4h4"
+     ],
+     "text": {
+      "uz": "Rux 4-qatorni yopdi: raqib shohi endi pastga o'ta olmaydi.",
+      "ru": "Ладья перекрыла 4-й ряд: король больше не пройдёт вниз.",
+      "en": "The rook closes the 4th rank: the king can no longer come down."
+     }
+    },
+    {
+     "san": "Kd5",
+     "arrows": [],
+     "text": null
+    },
+    {
+     "san": "Rh5+",
+     "arrows": [
+      "h5a5"
+     ],
+     "text": {
+      "uz": "Ikkinchi rux shoh beradi va shohni bir qator yuqoriga haydaydi.",
+      "ru": "Вторая ладья даёт шах и гонит короля на ряд выше.",
+      "en": "The second rook gives check and drives the king up a rank."
+     }
+    },
+    {
+     "san": "Kc6",
+     "arrows": [],
+     "text": null
+    },
+    {
+     "san": "Ra6+",
+     "arrows": [
+      "a6h6"
+     ],
+     "text": {
+      "uz": "Navbat birinchi ruxga: yana shoh, yana bir qator.",
+      "ru": "Очередь первой ладьи: снова шах, ещё один ряд.",
+      "en": "The first rook's turn: another check, another rank."
+     }
+    },
+    {
+     "san": "Kb7",
+     "arrows": [],
+     "text": null
+    },
+    {
+     "san": "Rg6",
+     "arrows": [],
+     "text": {
+      "uz": "Shoh ruxga yaqinlashdi. Rux uzoqqa ketadi, lekin 6-qatorni qo'ymaydi.",
+      "ru": "Король подошёл к ладье. Она уходит далеко, но держит 6-й ряд.",
+      "en": "The king came close to the rook. It moves far away but keeps the 6th rank."
+     }
+    },
+    {
+     "san": "Kc7",
+     "arrows": [],
+     "text": null
+    },
+    {
+     "san": "Rh7+",
+     "arrows": [
+      "h7a7"
+     ],
+     "text": {
+      "uz": "Endi ikkala rux shohdan uzoqda, narvon davom etadi.",
+      "ru": "Теперь обе ладьи далеко от короля, лестница продолжается.",
+      "en": "Both rooks are far from the king now, so the ladder goes on."
+     }
+    },
+    {
+     "san": "Kd8",
+     "arrows": [],
+     "text": null
+    },
+    {
+     "san": "Rg8#",
+     "arrows": [],
+     "text": {
+      "uz": "Mat: 7-qatorni bir rux, 8-qatorni ikkinchisi yopgan.",
+      "ru": "Мат: 7-й ряд держит одна ладья, 8-й вторая.",
+      "en": "Checkmate: one rook holds the 7th rank, the other the 8th."
+     }
+    }
+   ]
+  },
+  {
+   "id": "queenMate",
+   "kind": "endgame",
+   "goal": "mate",
+   "fen": "8/8/6k1/8/8/5K2/8/4Q3 w - - 0 1",
+   "name": {
+    "uz": "Farzin bilan mat",
+    "ru": "Мат ферзём",
+    "en": "Queen mate"
+   },
+   "why": {
+    "uz": "Farzin yolg'iz mat qo'ya olmaydi. Avval u ot yurishi masofasida turib shohni burchakka qisadi, keyin shohingiz yordamga keladi.",
+    "ru": "Один ферзь мат не поставит. Сначала он на расстоянии хода коня зажимает короля у края, потом подходит ваш король.",
+    "en": "A queen cannot give mate alone. First she stays a knight's move away and squeezes the king to the edge, then your king comes to help."
+   },
+   "careful": {
+    "uz": "Eng katta xavf pat. Raqib shohi burchakka kirganda unga yurish qolganini har safar tekshiring.",
+    "ru": "Главная опасность: пат. Когда король соперника в углу, каждый раз проверяйте, есть ли у него ход.",
+    "en": "The biggest danger is stalemate. When the enemy king is in the corner, check every time that it still has a move."
+   },
+   "moves": [
+    {
+     "san": "Qe5",
+     "arrows": [],
+     "text": {
+      "uz": "Farzin shohdan ot yurishi masofasida turdi. U shoh bermaydi, joyni toraytiradi.",
+      "ru": "Ферзь встал на расстоянии хода коня. Он не шахует, а сужает пространство.",
+      "en": "The queen stands a knight's move from the king. She gives no check, she takes away space."
+     }
+    },
+    {
+     "san": "Kf7",
+     "arrows": [],
+     "text": null
+    },
+    {
+     "san": "Qd6",
+     "arrows": [],
+     "text": {
+      "uz": "Shoh qayoqqa yursa, farzin ham shu tomonga: yana ot yurishi masofasi.",
+      "ru": "Куда идёт король, туда и ферзь: снова расстояние хода коня.",
+      "en": "Wherever the king goes, the queen follows: a knight's move away again."
+     }
+    },
+    {
+     "san": "Kg7",
+     "arrows": [],
+     "text": null
+    },
+    {
+     "san": "Qe6",
+     "arrows": [],
+     "text": {
+      "uz": "Quti yana kichraydi.",
+      "ru": "Коробка стала ещё меньше.",
+      "en": "The box gets smaller again."
+     }
+    },
+    {
+     "san": "Kh7",
+     "arrows": [],
+     "text": null
+    },
+    {
+     "san": "Qf6",
+     "arrows": [],
+     "text": {
+      "uz": "Shoh chetga chiqdi, farzin unga yana yaqinlashdi.",
+      "ru": "Король на краю, ферзь снова приблизился.",
+      "en": "The king is on the edge, and the queen moves closer again."
+     }
+    },
+    {
+     "san": "Kg8",
+     "arrows": [],
+     "text": null
+    },
+    {
+     "san": "Qe7",
+     "arrows": [
+      "e7h7"
+     ],
+     "text": {
+      "uz": "Shoh endi faqat g8 va h8 da yuradi. Farzin shu yerda to'xtaydi: yana yaqinlashsa, pat bo'lishi mumkin.",
+      "ru": "Королю остались только g8 и h8. Здесь ферзь останавливается: ещё ближе может быть пат.",
+      "en": "The king has only g8 and h8 left. The queen stops here: going closer could be stalemate."
+     }
+    },
+    {
+     "san": "Kh8",
+     "arrows": [],
+     "text": null
+    },
+    {
+     "san": "Kf4",
+     "arrows": [],
+     "text": {
+      "uz": "Endi shohingizni olib keling. Raqibda yurish bor, pat xavfi yo'q.",
+      "ru": "Теперь ведите своего короля. Ходы у соперника есть, пата нет.",
+      "en": "Now bring your king. The opponent still has moves, so there is no stalemate."
+     }
+    },
+    {
+     "san": "Kg8",
+     "arrows": [],
+     "text": null
+    },
+    {
+     "san": "Kg5",
+     "arrows": [],
+     "text": {
+      "uz": "Shoh yana yaqinlashdi.",
+      "ru": "Король подошёл ближе.",
+      "en": "The king comes closer."
+     }
+    },
+    {
+     "san": "Kh8",
+     "arrows": [],
+     "text": null
+    },
+    {
+     "san": "Kg6",
+     "arrows": [],
+     "text": {
+      "uz": "Shoh g6 da: farzinga g7 da himoya tayyor.",
+      "ru": "Король на g6: ферзь будет защищён на g7.",
+      "en": "The king is on g6, ready to protect the queen on g7."
+     }
+    },
+    {
+     "san": "Kg8",
+     "arrows": [],
+     "text": null
+    },
+    {
+     "san": "Qg7#",
+     "arrows": [],
+     "text": {
+      "uz": "Mat: farzinni shoh himoya qilyapti.",
+      "ru": "Мат: ферзя защищает король.",
+      "en": "Checkmate: the king protects the queen."
+     }
+    }
+   ]
+  },
+  {
+   "id": "rookMate",
+   "kind": "endgame",
+   "goal": "mate",
+   "fen": "8/6k1/8/4K3/8/8/8/1R6 w - - 0 1",
+   "name": {
+    "uz": "Bitta rux bilan mat",
+    "ru": "Мат одной ладьёй",
+    "en": "Rook mate"
+   },
+   "why": {
+    "uz": "Rux shohni chetda ushlab turadi, shohingiz esa unga qarshi keladi. Shohlar yuzma-yuz turganda rux shoh beradi va raqib bir qator orqaga ketadi.",
+    "ru": "Ладья держит короля у края, а ваш король идёт ему навстречу. Когда короли стоят лицом к лицу, ладья даёт шах, и соперник отступает на ряд.",
+    "en": "The rook keeps the king near the edge while your king walks up to it. When the kings face each other, the rook gives check and the enemy king drops back a rank."
+   },
+   "careful": {
+    "uz": "Shohlar yuzma-yuz turmaganda shoh bermang: raqib shohi oldinga qochib ketadi. O'rniga ruxni o'sha qatorda bir katak siljiting.",
+    "ru": "Не давайте шах, пока короли не стоят лицом к лицу: соперник убежит вперёд. Лучше сдвиньте ладью на одно поле по тому же ряду.",
+    "en": "Do not check while the kings are not facing each other: the enemy king will slip forward. Slide the rook one square along its rank instead."
+   },
+   "moves": [
+    {
+     "san": "Rb6",
+     "arrows": [
+      "b6h6"
+     ],
+     "text": {
+      "uz": "Rux 6-qatorni yopdi: raqib shohi ikki qatorda qoldi.",
+      "ru": "Ладья перекрыла 6-й ряд: королю остались два ряда.",
+      "en": "The rook closes the 6th rank: the king has two ranks left."
+     }
+    },
+    {
+     "san": "Kf7",
+     "arrows": [],
+     "text": null
+    },
+    {
+     "san": "Kf5",
+     "arrows": [],
+     "text": {
+      "uz": "Shohingiz yaqinlashadi. Ruxning o'zi ushlab turadi.",
+      "ru": "Ваш король подходит. Ладья держит ряд сама.",
+      "en": "Your king comes closer. The rook holds the rank by itself."
+     }
+    },
+    {
+     "san": "Kg7",
+     "arrows": [],
+     "text": null
+    },
+    {
+     "san": "Kg5",
+     "arrows": [],
+     "text": {
+      "uz": "Raqib qayoqqa yursa, shohingiz ham shu tomonga boradi.",
+      "ru": "Куда идёт соперник, туда идёт и ваш король.",
+      "en": "Wherever the enemy king goes, yours goes the same way."
+     }
+    },
+    {
+     "san": "Kh7",
+     "arrows": [],
+     "text": null
+    },
+    {
+     "san": "Ra6",
+     "arrows": [],
+     "text": {
+      "uz": "Kutish yurishi: rux qatorni qo'ymay joyini o'zgartirdi, endi raqib yurishi shart.",
+      "ru": "Выжидательный ход: ладья осталась на ряду, а ходить должен соперник.",
+      "en": "A waiting move: the rook stays on its rank, and the opponent has to move."
+     }
+    },
+    {
+     "san": "Kg7",
+     "arrows": [],
+     "text": null
+    },
+    {
+     "san": "Ra7+",
+     "arrows": [
+      "a7h7"
+     ],
+     "text": {
+      "uz": "Shohlar yuzma-yuz, demak shoh berish vaqti. Raqib oxirgi qatorga ketadi.",
+      "ru": "Короли лицом к лицу, пора давать шах. Соперник уходит на последний ряд.",
+      "en": "The kings face each other, so it is time to check. The king drops to the last rank."
+     }
+    },
+    {
+     "san": "Kg8",
+     "arrows": [],
+     "text": null
+    },
+    {
+     "san": "Kg6",
+     "arrows": [],
+     "text": {
+      "uz": "Shohlar yana yuzma-yuz: 7-qatordagi kataklar yopiq.",
+      "ru": "Короли снова лицом к лицу: поля 7-го ряда закрыты.",
+      "en": "The kings face each other again: the squares on the 7th rank are covered."
+     }
+    },
+    {
+     "san": "Kh8",
+     "arrows": [],
+     "text": null
+    },
+    {
+     "san": "Ra8#",
+     "arrows": [],
+     "text": {
+      "uz": "Mat: qochadigan kataklarni shohingiz yopgan.",
+      "ru": "Мат: поля для бегства закрыл ваш король.",
+      "en": "Checkmate: your king covers the escape squares."
+     }
+    }
+   ]
+  },
+  {
+   "id": "pawnSquare",
+   "kind": "endgame",
+   "goal": "win",
+   "fen": "8/8/8/5k2/P7/8/8/6K1 w - - 0 1",
+   "name": {
+    "uz": "Piyoda kvadrati",
+    "ru": "Правило квадрата",
+    "en": "The square of the pawn"
+   },
+   "why": {
+    "uz": "Piyoda shohsiz ham farzin bo'la oladimi? Piyodadan oxirgi qatorgacha kvadrat chizing. Raqib o'z yurishida kvadratga kira olmasa, piyodaga yetib ololmaydi.",
+    "ru": "Пройдёт ли пешка в ферзи без помощи короля? Мысленно постройте квадрат от пешки до последнего ряда. Если соперник своим ходом в него не войдёт, пешку он не догонит.",
+    "en": "Can a pawn promote without its king? Picture a square from the pawn to the last rank. If the opponent cannot step into it on their move, they will never catch the pawn."
+   },
+   "careful": {
+    "uz": "Bu yerda har yurish hisobda. Bitta behuda yurish qilsangiz, shoh kvadratga kiradi va piyodani oladi.",
+    "ru": "Здесь важен каждый ход. Один лишний ход, и король войдёт в квадрат и заберёт пешку.",
+    "en": "Every move counts here. Waste one, and the king steps into the square and takes the pawn."
+   },
+   "moves": [
+    {
+     "san": "a5",
+     "arrows": [
+      "a5a8"
+     ],
+     "text": {
+      "uz": "Piyoda a5 ga yetdi, kvadrat endi a5, a8, d8, d5. Raqib shohi unga bir yurishda kira olmaydi.",
+      "ru": "Пешка на a5, квадрат теперь a5, a8, d8, d5. Король соперника не войдёт в него одним ходом.",
+      "en": "The pawn is on a5, so the square is now a5, a8, d8, d5. The enemy king cannot enter it in one move."
+     }
+    },
+    {
+     "san": "Ke6",
+     "arrows": [],
+     "text": null
+    },
+    {
+     "san": "a6",
+     "arrows": [],
+     "text": {
+      "uz": "Kvadrat piyoda bilan birga kichrayadi: shoh yana tashqarida.",
+      "ru": "Квадрат уменьшается вместе с пешкой: король снова снаружи.",
+      "en": "The square shrinks with the pawn: the king is outside again."
+     }
+    },
+    {
+     "san": "Kd7",
+     "arrows": [],
+     "text": null
+    },
+    {
+     "san": "a7",
+     "arrows": [],
+     "text": {
+      "uz": "Bir qadam qoldi, shoh b7 ga yetib kelolmaydi.",
+      "ru": "Остался один шаг, до b7 король не успевает.",
+      "en": "One step to go, and the king cannot reach b7 in time."
+     }
+    },
+    {
+     "san": "Kc7",
+     "arrows": [],
+     "text": null
+    },
+    {
+     "san": "a8=Q",
+     "arrows": [],
+     "text": {
+      "uz": "Piyoda farzin bo'ldi. Qolganini \"Farzin bilan mat\" darsidan bilasiz.",
+      "ru": "Пешка стала ферзём. Остальное вы знаете из урока «Мат ферзём».",
+      "en": "The pawn is a queen. You know the rest from the \"Queen mate\" lesson."
+     }
+    }
+   ]
+  },
+  {
+   "id": "opposition",
+   "kind": "endgame",
+   "goal": "win",
+   "fen": "8/3k4/8/8/3K4/3P4/8/8 w - - 0 1",
+   "name": {
+    "uz": "Shoh piyoda oldida",
+    "ru": "Король впереди пешки",
+    "en": "King in front of the pawn"
+   },
+   "why": {
+    "uz": "Piyodani o'tkazish uchun avval shoh yuradi, piyoda ortidan keladi. Shohlar orasida bitta katak qolib, yurish raqibda bo'lsa, u yo'l berishga majbur. Bu oppozitsiya deyiladi.",
+    "ru": "Чтобы провести пешку, сначала идёт король, а пешка следом. Если между королями одно поле и ход соперника, он обязан уступить дорогу. Это называется оппозицией.",
+    "en": "To promote a pawn, the king goes first and the pawn follows. When one square separates the kings and the opponent has to move, they must give way. This is called the opposition."
+   },
+   "careful": {
+    "uz": "Piyodani shohdan oldin yurgizmang. Raqib shohi piyoda oldiga turib olsa, ko'pincha durang bo'ladi.",
+    "ru": "Не двигайте пешку раньше короля. Если король соперника встанет перед пешкой, чаще всего будет ничья.",
+    "en": "Do not push the pawn ahead of your king. If the enemy king gets in front of the pawn, it is usually a draw."
+   },
+   "moves": [
+    {
+     "san": "Kd5",
+     "arrows": [],
+     "text": {
+      "uz": "Oppozitsiya: shohlar yuzma-yuz, yurish raqibda. U chetga chiqishi shart.",
+      "ru": "Оппозиция: короли лицом к лицу, ход соперника. Ему придётся отойти.",
+      "en": "The opposition: the kings face each other and the opponent must move aside."
+     }
+    },
+    {
+     "san": "Ke7",
+     "arrows": [],
+     "text": null
+    },
+    {
+     "san": "Kc6",
+     "arrows": [],
+     "text": {
+      "uz": "Raqib bir tomonga ketdi, shohingiz boshqa tomondan oldinga o'tdi.",
+      "ru": "Соперник ушёл в одну сторону, ваш король прошёл вперёд с другой.",
+      "en": "The opponent went one way, so your king moves forward on the other side."
+     }
+    },
+    {
+     "san": "Ke6",
+     "arrows": [],
+     "text": null
+    },
+    {
+     "san": "d4",
+     "arrows": [],
+     "text": {
+      "uz": "Shoh oldinda, endi piyoda ortidan yuradi.",
+      "ru": "Король впереди, теперь пешка идёт следом.",
+      "en": "The king is in front, so now the pawn follows."
+     }
+    },
+    {
+     "san": "Ke7",
+     "arrows": [],
+     "text": null
+    },
+    {
+     "san": "d5",
+     "arrows": [],
+     "text": {
+      "uz": "Piyoda shoh yoniga keldi.",
+      "ru": "Пешка подошла к королю.",
+      "en": "The pawn has caught up with its king."
+     }
+    },
+    {
+     "san": "Kd8",
+     "arrows": [],
+     "text": null
+    },
+    {
+     "san": "Kd6",
+     "arrows": [
+      "d6c7",
+      "d6d7",
+      "d6e7"
+     ],
+     "text": {
+      "uz": "Eng yaxshi joy: shoh 6-qatorda, piyodasining oldida. Endi kim yurishidan qat'i nazar yutuq.",
+      "ru": "Лучшее место: король на 6-м ряду перед своей пешкой. Теперь выигрыш при любом ходе.",
+      "en": "The best spot: the king on the 6th rank, in front of its pawn. It wins no matter who moves."
+     }
+    },
+    {
+     "san": "Kc8",
+     "arrows": [],
+     "text": null
+    },
+    {
+     "san": "Ke7",
+     "arrows": [
+      "e7d7",
+      "e7d8"
+     ],
+     "text": {
+      "uz": "Shoh d8 ni nazoratga oldi, piyoda yo'li ochiq.",
+      "ru": "Король взял под контроль d8, дорога пешке открыта.",
+      "en": "The king controls d8, and the pawn's road is open."
+     }
+    },
+    {
+     "san": "Kc7",
+     "arrows": [],
+     "text": null
+    },
+    {
+     "san": "d6+",
+     "arrows": [],
+     "text": {
+      "uz": "Piyoda shoh himoyasida yuradi.",
+      "ru": "Пешка идёт под защитой короля.",
+      "en": "The pawn advances under the king's protection."
+     }
+    },
+    {
+     "san": "Kc8",
+     "arrows": [],
+     "text": null
+    },
+    {
+     "san": "d7+",
+     "arrows": [],
+     "text": {
+      "uz": "Yana bir qadam, raqib shohi yetolmaydi.",
+      "ru": "Ещё шаг, король соперника не успевает.",
+      "en": "One more step, and the enemy king is too late."
+     }
+    },
+    {
+     "san": "Kb7",
+     "arrows": [],
+     "text": null
+    },
+    {
+     "san": "d8=Q",
+     "arrows": [],
+     "text": {
+      "uz": "Piyoda farzin bo'ldi.",
+      "ru": "Пешка стала ферзём.",
+      "en": "The pawn is a queen."
+     }
+    }
+   ]
+  },
+  {
+   "id": "pawnDefence",
+   "kind": "endgame",
+   "goal": "draw",
+   "fen": "8/8/8/3k4/3P4/3K4/8/8 b - - 0 1",
+   "name": {
+    "uz": "Piyodaga qarshi durang",
+    "ru": "Ничья против пешки",
+    "en": "Drawing against a pawn"
+   },
+   "why": {
+    "uz": "Raqibda ortiqcha piyoda bo'lsa ham yutqazmaysiz. Shohingiz piyoda oldida tursin, chekinganda esa to'g'ri orqaga yursin.",
+    "ru": "Даже без пешки можно не проиграть. Держите короля перед пешкой, а отступая, идите прямо назад.",
+    "en": "You can hold the game even a pawn down. Keep your king in front of the pawn, and when you retreat, go straight back."
+   },
+   "careful": {
+    "uz": "Oxirgi qatorga chekinganda chetga yurmang. Piyoda d6 da tursa, shoh faqat d8 ga qaytadi.",
+    "ru": "Отступая на последний ряд, не уходите в сторону. Если пешка на d6, король возвращается только на d8.",
+    "en": "Do not step sideways when you retreat to the last rank. With the pawn on d6, the king goes back only to d8."
+   },
+   "moves": [
+    {
+     "san": "Kd6",
+     "arrows": [],
+     "text": {
+      "uz": "Shoh piyoda yo'lida qoldi va orqaga joy saqladi.",
+      "ru": "Король остался на пути пешки и сохранил место для отхода.",
+      "en": "The king stays in the pawn's way and keeps room to retreat."
+     }
+    },
+    {
+     "san": "Ke4",
+     "arrows": [],
+     "text": null
+    },
+    {
+     "san": "Ke6",
+     "arrows": [],
+     "text": {
+      "uz": "Oppozitsiya: raqib shohi oldinga o'ta olmaydi.",
+      "ru": "Оппозиция: король соперника не пройдёт вперёд.",
+      "en": "The opposition: the enemy king cannot get past."
+     }
+    },
+    {
+     "san": "d5+",
+     "arrows": [],
+     "text": null
+    },
+    {
+     "san": "Kd6",
+     "arrows": [],
+     "text": {
+      "uz": "Piyoda shoh berdi, shohingiz yana uning oldiga turdi.",
+      "ru": "Пешка дала шах, ваш король снова встал перед ней.",
+      "en": "The pawn gave check, and your king is in front of it again."
+     }
+    },
+    {
+     "san": "Kd4",
+     "arrows": [],
+     "text": null
+    },
+    {
+     "san": "Kd7",
+     "arrows": [],
+     "text": {
+      "uz": "To'g'ri orqaga! Chetga ketsangiz, raqib oppozitsiyani oladi.",
+      "ru": "Прямо назад! Если уйти в сторону, соперник возьмёт оппозицию.",
+      "en": "Straight back! If you step aside, the opponent takes the opposition."
+     }
+    },
+    {
+     "san": "Ke5",
+     "arrows": [],
+     "text": null
+    },
+    {
+     "san": "Ke7",
+     "arrows": [],
+     "text": {
+      "uz": "Raqib shohi oldinga chiqdi, siz yana yuzma-yuz turdingiz.",
+      "ru": "Король соперника вышел вперёд, вы снова встали напротив.",
+      "en": "The enemy king came forward, and you face it again."
+     }
+    },
+    {
+     "san": "d6+",
+     "arrows": [],
+     "text": null
+    },
+    {
+     "san": "Kd7",
+     "arrows": [],
+     "text": {
+      "uz": "Yana piyodaning oldiga.",
+      "ru": "Снова перед пешкой.",
+      "en": "In front of the pawn once more."
+     }
+    },
+    {
+     "san": "Kd5",
+     "arrows": [],
+     "text": null
+    },
+    {
+     "san": "Kd8",
+     "arrows": [],
+     "text": {
+      "uz": "Eng muhim yurish: faqat to'g'ri orqaga. Shunda raqib qayoqqa yursa, siz qarshisida turasiz.",
+      "ru": "Самый важный ход: только прямо назад. Тогда вы встанете напротив, куда бы ни пошёл соперник.",
+      "en": "The key move: only straight back. Then you can face the king wherever it goes."
+     }
+    },
+    {
+     "san": "Ke6",
+     "arrows": [],
+     "text": null
+    },
+    {
+     "san": "Ke8",
+     "arrows": [],
+     "text": {
+      "uz": "Shohlar yuzma-yuz, raqibda yutuq yo'q.",
+      "ru": "Короли лицом к лицу, выигрыша у соперника нет.",
+      "en": "The kings face each other, and the opponent cannot win."
+     }
+    },
+    {
+     "san": "d7+",
+     "arrows": [],
+     "text": null
+    },
+    {
+     "san": "Kd8",
+     "arrows": [],
+     "text": {
+      "uz": "Endi raqib piyodani tashlasa durang, himoya qilsa pat.",
+      "ru": "Если соперник бросит пешку, ничья. Если защитит, пат.",
+      "en": "If the opponent leaves the pawn, it is a draw. If they protect it, it is stalemate."
+     }
+    },
+    {
+     "san": "Kd6",
+     "arrows": [],
+     "text": null
+    }
+   ]
+  },
+  {
+   "id": "queenVersusPawn",
+   "kind": "endgame",
+   "goal": "win",
+   "fen": "8/8/8/1K6/8/8/3pk3/7Q w - - 0 1",
+   "name": {
+    "uz": "Farzin piyodaga qarshi",
+    "ru": "Ферзь против пешки",
+    "en": "Queen against a pawn"
+   },
+   "why": {
+    "uz": "Raqib piyodasi farzin bo'lishiga bir qadam qoldi. Farzin shohni piyoda oldiga turishga majbur qiladi, shu paytda shohingiz bir qadam yaqinlashadi.",
+    "ru": "Пешке соперника остался один шаг до ферзя. Ферзь заставляет короля встать перед пешкой, и в этот момент ваш король делает шаг ближе.",
+    "en": "The enemy pawn is one step from queening. Your queen forces the king to stand in front of the pawn, and at that moment your own king comes a step closer."
+   },
+   "careful": {
+    "uz": "Bu usul chetdagi yoki fil vertikalidagi (a, c, f, h) piyodaga qarshi ko'pincha ishlamaydi: raqib patga yashirinadi.",
+    "ru": "Против пешки на крайней или слоновой вертикали (a, c, f, h) этот способ часто не работает: соперник спасается патом.",
+    "en": "Against a rook's or bishop's pawn (a, c, f, h) this often fails: the opponent escapes with stalemate."
+   },
+   "moves": [
+    {
+     "san": "Qe4+",
+     "arrows": [],
+     "text": {
+      "uz": "Shoh bilan boshlang: raqibga piyodani yurgizishga vaqt bermaysiz.",
+      "ru": "Начните с шаха: у соперника нет времени провести пешку.",
+      "en": "Start with a check: the opponent gets no time to push the pawn."
+     }
+    },
+    {
+     "san": "Kf2",
+     "arrows": [],
+     "text": null
+    },
+    {
+     "san": "Qd3",
+     "arrows": [
+      "d3d2"
+     ],
+     "text": {
+      "uz": "Farzin piyodaga yaqinlashdi va uni nishonga oldi.",
+      "ru": "Ферзь подошёл к пешке и взял её на прицел.",
+      "en": "The queen comes close to the pawn and takes aim at it."
+     }
+    },
+    {
+     "san": "Ke1",
+     "arrows": [],
+     "text": null
+    },
+    {
+     "san": "Qe3+",
+     "arrows": [],
+     "text": {
+      "uz": "Yana shoh. Raqib piyodani himoya qilish uchun uning oldiga turadi.",
+      "ru": "Снова шах. Чтобы защитить пешку, король встаёт перед ней.",
+      "en": "Check again. To protect the pawn, the king steps in front of it."
+     }
+    },
+    {
+     "san": "Kd1",
+     "arrows": [],
+     "text": null
+    },
+    {
+     "san": "Kc4",
+     "arrows": [
+      "c4d3"
+     ],
+     "text": {
+      "uz": "Raqib o'z piyodasini to'sib qo'ydi. Shu yurishda shohingiz yaqinlashadi.",
+      "ru": "Соперник сам закрыл дорогу пешке. Этим ходом ваш король подходит ближе.",
+      "en": "The opponent has blocked their own pawn. Use this move to bring your king."
+     }
+    },
+    {
+     "san": "Kc2",
+     "arrows": [],
+     "text": null
+    },
+    {
+     "san": "Qc3+",
+     "arrows": [],
+     "text": {
+      "uz": "Raqib shohi chiqdi, farzin uni yana piyoda oldiga qaytaradi.",
+      "ru": "Король вышел, и ферзь снова загоняет его под пешку.",
+      "en": "The king came out, and the queen drives it back in front of the pawn."
+     }
+    },
+    {
+     "san": "Kd1",
+     "arrows": [],
+     "text": null
+    },
+    {
+     "san": "Kd3",
+     "arrows": [],
+     "text": {
+      "uz": "Shoh ham yetib keldi, piyoda ikki tomondan hujum ostida.",
+      "ru": "Подошёл и король, пешка под двойным ударом.",
+      "en": "Your king has arrived, and the pawn is attacked twice."
+     }
+    },
+    {
+     "san": "Ke1",
+     "arrows": [],
+     "text": null
+    },
+    {
+     "san": "Qxd2+",
+     "arrows": [],
+     "text": {
+      "uz": "Piyoda olindi. Endi farzin bilan mat qilish qoldi.",
+      "ru": "Пешка взята. Осталось поставить мат ферзём.",
+      "en": "The pawn is gone. All that is left is the queen mate."
+     }
+    }
+   ]
+  },
+  {
+   "id": "lucena",
+   "kind": "endgame",
+   "goal": "win",
+   "fen": "1K6/1P1k4/8/8/8/8/r7/2R5 w - - 0 1",
+   "name": {
+    "uz": "Lusena holati",
+    "ru": "Позиция Лусены",
+    "en": "The Lucena position"
+   },
+   "why": {
+    "uz": "Ruxli endshpildagi eng muhim yutuq. Shohingiz o'z piyodasi oldida qamalib qolgan. Rux 4-qatorda \"ko'prik\" quradi va shohni shohlardan to'sadi.",
+    "ru": "Самый важный выигрыш в ладейном эндшпиле. Ваш король заперт перед своей пешкой. Ладья строит «мост» на 4-м ряду и закрывает короля от шахов.",
+    "en": "The most important win in rook endgames. Your king is stuck in front of its own pawn. The rook builds a \"bridge\" on the 4th rank and shields the king from checks."
+   },
+   "careful": {
+    "uz": "Shohni ko'prik tayyor bo'lmasdan chiqarsangiz, raqib cheksiz shoh beradi. Avval rux 4-qatorga.",
+    "ru": "Если вывести короля до постройки моста, соперник будет шаховать без конца. Сначала ладья на 4-й ряд.",
+    "en": "If the king comes out before the bridge is ready, the opponent will check forever. First the rook to the 4th rank."
+   },
+   "moves": [
+    {
+     "san": "Rd1+",
+     "arrows": [],
+     "text": {
+      "uz": "Rux shoh berib, raqib shohini bir vertikal uzoqqa haydaydi.",
+      "ru": "Ладья шахом отгоняет короля соперника на одну вертикаль.",
+      "en": "The rook checks and drives the enemy king one file away."
+     }
+    },
+    {
+     "san": "Ke7",
+     "arrows": [],
+     "text": null
+    },
+    {
+     "san": "Rd4",
+     "arrows": [
+      "d4b4"
+     ],
+     "text": {
+      "uz": "Ko'prikning boshi: rux 4-qatorga chiqdi. Nega kerakligi hozir bilinadi.",
+      "ru": "Начало моста: ладья вышла на 4-й ряд. Скоро станет ясно зачем.",
+      "en": "The bridge begins: the rook goes to the 4th rank. You will soon see why."
+     }
+    },
+    {
+     "san": "Ra1",
+     "arrows": [],
+     "text": null
+    },
+    {
+     "san": "Kc7",
+     "arrows": [],
+     "text": {
+      "uz": "Endi shoh piyoda oldidan chiqadi.",
+      "ru": "Теперь король выходит из-под пешки.",
+      "en": "Now the king steps out from in front of the pawn."
+     }
+    },
+    {
+     "san": "Rc1+",
+     "arrows": [],
+     "text": null
+    },
+    {
+     "san": "Kb6",
+     "arrows": [],
+     "text": {
+      "uz": "Raqib shoh beradi, shohingiz piyodadan uzoqlashmaydi.",
+      "ru": "Соперник шахует, ваш король не уходит далеко от пешки.",
+      "en": "The opponent checks, and your king stays close to the pawn."
+     }
+    },
+    {
+     "san": "Rb1+",
+     "arrows": [],
+     "text": null
+    },
+    {
+     "san": "Kc6",
+     "arrows": [],
+     "text": {
+      "uz": "Shoh pastga tushib, ruxiga yaqinlashadi.",
+      "ru": "Король спускается ближе к своей ладье.",
+      "en": "The king comes down towards its rook."
+     }
+    },
+    {
+     "san": "Rc1+",
+     "arrows": [],
+     "text": null
+    },
+    {
+     "san": "Kb5",
+     "arrows": [],
+     "text": {
+      "uz": "Yana bir qadam: rux endi yoningizda.",
+      "ru": "Ещё шаг: ладья теперь рядом.",
+      "en": "One more step: the rook is now beside you."
+     }
+    },
+    {
+     "san": "Rb1+",
+     "arrows": [],
+     "text": null
+    },
+    {
+     "san": "Rb4",
+     "arrows": [
+      "b4b1"
+     ],
+     "text": {
+      "uz": "Ko'prik tayyor: rux shohni to'sdi, raqibda foydali shoh qolmadi.",
+      "ru": "Мост готов: ладья закрыла короля, полезных шахов больше нет.",
+      "en": "The bridge is ready: the rook shields the king, and there are no useful checks left."
+     }
+    },
+    {
+     "san": "Rxb4+",
+     "arrows": [],
+     "text": null
+    },
+    {
+     "san": "Kxb4",
+     "arrows": [],
+     "text": {
+      "uz": "Ruxlar almashdi, piyoda esa turibdi.",
+      "ru": "Ладьи разменялись, а пешка осталась.",
+      "en": "The rooks are traded, but the pawn is still there."
+     }
+    },
+    {
+     "san": "Kd7",
+     "arrows": [],
+     "text": null
+    },
+    {
+     "san": "b8=Q",
+     "arrows": [],
+     "text": {
+      "uz": "Piyoda farzin bo'ldi.",
+      "ru": "Пешка стала ферзём.",
+      "en": "The pawn is a queen."
+     }
+    }
+   ]
+  },
+  {
+   "id": "philidor",
+   "kind": "endgame",
+   "goal": "draw",
+   "fen": "4k3/7R/8/3KP3/8/8/r7/8 b - - 0 1",
+   "name": {
+    "uz": "Filidor holati",
+    "ru": "Позиция Филидора",
+    "en": "The Philidor position"
+   },
+   "why": {
+    "uz": "Raqibda ortiqcha piyoda bor, lekin durang qo'lingizda. Rux 6-qatorni yopadi va shohni oldinga qo'ymaydi. Piyoda 6-qatorga chiqqanda esa rux orqadan shoh beradi.",
+    "ru": "У соперника лишняя пешка, но ничья у вас в руках. Ладья держит 6-й ряд и не пускает короля вперёд. Как только пешка пойдёт на 6-й ряд, ладья шахует сзади.",
+    "en": "The opponent has an extra pawn, but the draw is in your hands. The rook holds the 6th rank and keeps the king back. Once the pawn steps onto the 6th, the rook checks from behind."
+   },
+   "careful": {
+    "uz": "Ruxni 6-qatordan erta olmang, piyoda u yerga chiqqach esa kechikmang. Shohingiz ham piyoda oldida qolsin.",
+    "ru": "Не уводите ладью с 6-го ряда рано, но и не медлите, когда туда вышла пешка. Свой король пусть остаётся перед пешкой.",
+    "en": "Do not leave the 6th rank too early, but do not wait once the pawn gets there. Keep your king in front of the pawn too."
+   },
+   "moves": [
+    {
+     "san": "Ra6",
+     "arrows": [
+      "a6h6"
+     ],
+     "text": {
+      "uz": "Rux 6-qatorni yopdi: raqib shohi oldinga o'ta olmaydi.",
+      "ru": "Ладья перекрыла 6-й ряд: король соперника не пройдёт вперёд.",
+      "en": "The rook closes the 6th rank: the enemy king cannot get through."
+     }
+    },
+    {
+     "san": "Rb7",
+     "arrows": [],
+     "text": null
+    },
+    {
+     "san": "Rg6",
+     "arrows": [],
+     "text": {
+      "uz": "Kutish yurishi. 6-qatorni qo'ymasangiz bo'ldi.",
+      "ru": "Выжидательный ход. Главное не уходить с 6-го ряда.",
+      "en": "A waiting move. Just do not leave the 6th rank."
+     }
+    },
+    {
+     "san": "e6",
+     "arrows": [],
+     "text": null
+    },
+    {
+     "san": "Rg1",
+     "arrows": [
+      "g1g8"
+     ],
+     "text": {
+      "uz": "Piyoda e6 ga chiqdi, endi shoh uning oldida yashirina olmaydi. Rux darhol eng orqaga ketadi.",
+      "ru": "Пешка пошла на e6, и королю больше негде спрятаться перед ней. Ладья сразу уходит в самый тыл.",
+      "en": "The pawn went to e6, so the king can no longer hide in front of it. The rook goes to the far end at once."
+     }
+    },
+    {
+     "san": "Kd6",
+     "arrows": [],
+     "text": null
+    },
+    {
+     "san": "Rd1+",
+     "arrows": [],
+     "text": {
+      "uz": "Orqadan shoh. Raqib shohiga boshpana yo'q.",
+      "ru": "Шах сзади. Укрытия у короля нет.",
+      "en": "A check from behind. The king has no shelter."
+     }
+    },
+    {
+     "san": "Ke5",
+     "arrows": [],
+     "text": null
+    },
+    {
+     "san": "Re1+",
+     "arrows": [],
+     "text": {
+      "uz": "Shohlar davom etadi.",
+      "ru": "Шахи продолжаются.",
+      "en": "The checks go on."
+     }
+    },
+    {
+     "san": "Kf6",
+     "arrows": [],
+     "text": null
+    },
+    {
+     "san": "Rf1+",
+     "arrows": [],
+     "text": {
+      "uz": "Rux uzoqda, shoh unga yetolmaydi. Shu tarzda durang.",
+      "ru": "Ладья далеко, король до неё не дойдёт. Так и держится ничья.",
+      "en": "The rook is far away, and the king cannot reach it. That is how the draw is held."
+     }
+    }
+   ]
+  },
+  {
+   "id": "centre",
+   "kind": "rule",
+   "fen": "rnbqkbnr/pppppppp/8/8/3PP3/8/PPP2PPP/RNBQKBNR b KQkq - 0 1",
+   "arrows": [
+    "e4d5",
+    "e4f5",
+    "d4c5",
+    "d4e5"
+   ],
+   "name": {
+    "uz": "Markazni egallang",
+    "ru": "Займите центр",
+    "en": "Take the centre"
+   },
+   "text": {
+    "uz": "O'yinni e4 yoki d4 bilan boshlang. Markazdagi piyodalar raqib donalariga joy bermaydi, sizning fil va farziningizga esa yo'l ochadi.",
+    "ru": "Начинайте с e4 или d4. Пешки в центре отнимают место у фигур соперника и открывают дорогу вашим слону и ферзю.",
+    "en": "Start with e4 or d4. Pawns in the centre leave the opponent's pieces less room and open the way for your bishop and queen."
+   }
+  },
+  {
+   "id": "develop",
+   "kind": "rule",
+   "fen": "r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4",
+   "arrows": [
+    "g1f3",
+    "f1c4",
+    "b8c6",
+    "f8c5"
+   ],
+   "name": {
+    "uz": "Ot va fillarni chiqaring",
+    "ru": "Выводите коней и слонов",
+    "en": "Bring out knights and bishops"
+   },
+   "text": {
+    "uz": "Boshlang'ich joyida turgan dona jangda qatnashmaydi. Avval ot va fillarni markazga qaratib chiqaring, har yurishda yangi dona.",
+    "ru": "Фигура на начальном поле не участвует в бою. Сначала выводите коней и слонов ближе к центру, каждым ходом новую фигуру.",
+    "en": "A piece on its starting square does not fight. Bring out the knights and bishops towards the centre first, a new piece on every move."
+   }
+  },
+  {
+   "id": "castle",
+   "kind": "rule",
+   "fen": "r1bq1rk1/pppp1ppp/2n2n2/2b1p3/2B1P3/3P1N2/PPP2PPP/RNBQ1RK1 w - - 1 6",
+   "arrows": [
+    "e1g1",
+    "e8g8"
+   ],
+   "name": {
+    "uz": "Erta rokirovka qiling",
+    "ru": "Рокируйтесь пораньше",
+    "en": "Castle early"
+   },
+   "text": {
+    "uz": "Rokirovka shohni xavfsiz burchakka o'tkazadi va ruxni jangga qo'shadi. Odatda buni birinchi 10 yurish ichida qilish kerak.",
+    "ru": "Рокировка уводит короля в безопасный угол и вводит в игру ладью. Обычно её делают в первые 10 ходов.",
+    "en": "Castling moves the king to a safe corner and brings the rook into play. Usually do it within the first 10 moves."
+   }
+  },
+  {
+   "id": "queenLater",
+   "kind": "rule",
+   "fen": "r1bqkb1r/pppp1p1p/2n2np1/4p3/2B1P3/5Q2/PPPP1PPP/RNB1K1NR w KQkq - 2 5",
+   "arrows": [
+    "d1h5",
+    "h5f3"
+   ],
+   "name": {
+    "uz": "Farzinni erta chiqarmang",
+    "ru": "Не выводите ферзя рано",
+    "en": "Keep the queen back at first"
+   },
+   "text": {
+    "uz": "Bu yerda oq farzin h5 ga, keyin f3 ga yurdi. Qora esa uni quvib ot va piyodasini foydali joyga qo'ydi. Farzin qimmat, uni har qanday dona quvadi.",
+    "ru": "Здесь белый ферзь пошёл на h5, потом на f3. Чёрные прогоняли его и поставили коня и пешку на полезные поля. Ферзь дорогой, его может прогнать любая фигура.",
+    "en": "Here the white queen went to h5 and then f3. Black chased it and got a knight and a pawn to useful squares. The queen is precious, so any piece can chase it."
+   }
+  },
+  {
+   "id": "oneMove",
+   "kind": "rule",
+   "fen": "r1bqkbnr/pppp1ppp/8/8/2BpP3/8/PPPP1PPP/RNBQ1RK1 b kq - 1 5",
+   "arrows": [
+    "b8c6",
+    "c6d4"
+   ],
+   "name": {
+    "uz": "Bir donani qayta-qayta yurmang",
+    "ru": "Не ходите одной фигурой снова и снова",
+    "en": "Do not keep moving one piece"
+   },
+   "text": {
+    "uz": "Qora ot ikki marta yurib, d4 da almashildi. Natijada qoraning birorta ham donasi chiqmagan, oqning esa fili chiqqan va shohi rokirovka qilib bo'lgan.",
+    "ru": "Чёрный конь сделал два хода и разменялся на d4. В итоге у чёрных не выведена ни одна фигура, а у белых вышел слон и сделана рокировка.",
+    "en": "The black knight moved twice and was traded on d4. Now Black has no pieces out at all, while White has a bishop out and has castled."
+   }
+  },
+  {
+   "id": "safety",
+   "kind": "rule",
+   "fen": "r1bqkbnr/pppp1ppp/2n5/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR b KQkq - 3 3",
+   "arrows": [
+    "h5f7",
+    "c4f7"
+   ],
+   "name": {
+    "uz": "Har yurishdan oldin tekshiring",
+    "ru": "Проверяйте перед каждым ходом",
+    "en": "Check before every move"
+   },
+   "text": {
+    "uz": "Raqib nimaga hujum qilyapti? Bu yerda oq farzin va fil f7 ga qaragan: qora e'tibor bermasa, keyingi yurishda Qxf7 mat bo'ladi.",
+    "ru": "На что нападает соперник? Здесь белые ферзь и слон смотрят на f7: если чёрные не заметят, следующим ходом будет мат Qxf7.",
+    "en": "What is the opponent attacking? Here the white queen and bishop aim at f7: if Black does not notice, the next move is Qxf7 checkmate."
+   }
+  }
+ ]
+}

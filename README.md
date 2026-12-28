@@ -42,7 +42,9 @@ Har sayt `SiteClient` dan meros oladi va o'yinni bitta `ChessGame` ko'rinishiga 
 
 ## Darslar
 
-Debyutlar `app/lib/openings/` da, endshpillar `app/lib/endgames/` da: yurishlari o'sha yerda, matnlari `l10n/opening_texts_*.dart` va `l10n/endgame_texts_*.dart` da. Endshpil mashqida darsdagi yurish shart emas: Stockfish natija saqlanganini tekshiradi va raqib uchun yuradi.
+Yurishlari va uch tildagi matnlari `app/assets/content/lessons.json` da. Panelning "Darslar" bo'limida chop etilgan nashr shu faylning o'rniga o'tadi (`app/lib/remote/lesson_store.dart`), yuklanmasa yoki buzuq bo'lsa, oldingisi qoladi. Server bazasi birinchi ishga tushganda shu fayldan to'ladi, keyin fayl o'zgarsa, bazaga tegmaydi. Dars tuzilishi `server/src/lessons.rs`, `app/lib/lessons.dart` va `admin/src/lib/api.ts` da bir xil bo'lishi kerak.
+
+Ekranlari `app/lib/openings/` va `app/lib/endgames/` ga tayanadi. Endshpil mashqida darsdagi yurish shart emas: Stockfish natija saqlanganini tekshiradi va raqib uchun yuradi.
 
 ## Dvijok navbati
 
@@ -64,7 +66,7 @@ cd admin && npm install && npm run dev   # http://localhost:5173
 cd app && flutter run --dart-define=SERVER_URL=http://127.0.0.1:3000
 ```
 
-Kodni o'qish tartibi: `main.rs` (manzillar), `config.rs`, `auth.rs`, `devices.rs`, `media.rs`, `posts.rs`, `push/`, `audit.rs` (jurnal). Panelda har bo'lim `admin/src/pages/` dagi alohida sahifa. `SERVER_URL` berilmasa, ilovada yangiliklar butunlay o'chiq. GitHub'da u va `FIREBASE_*` qiymatlari Settings → Variables'da turadi, serverda esa `docker compose -f server/compose.yml up -d --build` ishlatiladi (`.env` da `POSTGRES_PASSWORD` kerak).
+Kodni o'qish tartibi: `main.rs` (manzillar), `config.rs`, `auth.rs`, `devices.rs`, `media.rs`, `posts.rs`, `push/`, `lessons.rs` va `releases.rs` (darslar va nashrlar), `audit.rs` (jurnal). Panelda har bo'lim `admin/src/pages/` dagi alohida sahifa. `SERVER_URL` berilmasa, ilovada yangiliklar butunlay o'chiq. GitHub'da u va `FIREBASE_*` qiymatlari Settings → Variables'da turadi, serverda esa `docker compose -f server/compose.yml up -d --build` ishlatiladi (`.env` da `POSTGRES_PASSWORD` kerak).
 
 Funksiyani masofadan o'chirish va "yangi versiya bor" xabari panelning "Ilova" bo'limida, ilovada `lib/remote/remote_config.dart`. Yangi funksiya `Feature` ga, serverda `features` jadvaliga (migratsiya) va panelda `lib/features.ts` ga qo'shiladi. Server javob bermasa, ilova oxirgi olgan sozlamasi bilan ishlaydi.
 

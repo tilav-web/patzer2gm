@@ -152,6 +152,17 @@ class SettingsScreen extends StatelessWidget {
                             openLink(context, privacyPolicy(settings.language)),
                       ),
                     ),
+                    // Chess.com API shartlari buni ochiq yozishni talab qiladi.
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: Text(
+                        strings.independentApp,
+                        textAlign: TextAlign.center,
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
                   ],
                 ),
               ),

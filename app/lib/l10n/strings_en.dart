@@ -629,6 +629,10 @@ class EnStrings implements Strings {
   @override
   String get privacyPolicyHint => 'What happens to your data';
   @override
+  String get independentApp =>
+      'Patzer2GM is an independent app. It is not affiliated with or endorsed '
+      'by Lichess or Chess.com.';
+  @override
   String linkNotOpened(String link) => 'Could not open the link: $link';
 
   // Xotira va kuchli dvijok

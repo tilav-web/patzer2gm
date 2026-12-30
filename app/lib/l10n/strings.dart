@@ -468,6 +468,9 @@ class Strings {
   String get storageHint => 'Saqlangan tahlillar va egallangan joy';
   String get privacyPolicy => 'Maxfiylik siyosati';
   String get privacyPolicyHint => "Ma'lumotlaringiz bilan nima bo'ladi";
+  String get independentApp =>
+      "Patzer2GM mustaqil ilova. Lichess va Chess.com bilan rasmiy aloqasi "
+      "yo'q.";
   String linkNotOpened(String link) => "Havolani ochib bo'lmadi: $link";
 
   // Xotira va kuchli dvijok

@@ -661,6 +661,10 @@ class RuStrings implements Strings {
   @override
   String get privacyPolicyHint => 'Что происходит с вашими данными';
   @override
+  String get independentApp =>
+      'Patzer2GM — независимое приложение. Оно официально не связано с Lichess '
+      'и Chess.com.';
+  @override
   String linkNotOpened(String link) => 'Не удалось открыть ссылку: $link';
 
   // Xotira va kuchli dvijok

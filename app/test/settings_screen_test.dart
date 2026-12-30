@@ -58,6 +58,7 @@ void main() {
           },
         );
         await _openSettings(tester, theme: theme);
+        expect(find.textContaining('rasmiy aloqasi'), findsOneWidget);
         final row = find.text('Maxfiylik siyosati');
         await tester.ensureVisible(row);
         await tester.pumpAndSettle();

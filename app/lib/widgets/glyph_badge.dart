@@ -28,13 +28,15 @@ const dangerColor = Color(0xFFD32F2F);
 /// Yurish g'oyasi: hujum, himoya yoki tahdid.
 const ideaColor = Color(0xFFF0A000);
 
-/// Shaxmat yozuvida belgisi yo'q baholar uchun.
+/// Shaxmat yozuvida belgisi yo'q baholar uchun. Chess.com nishonlariga
+/// (yulduz, bosh barmoq, belgi, kitob, X) ataylab o'xshatilmagan: uning API
+/// shartlari dizaynini ko'chirishni taqiqlaydi.
 IconData? glyphIcon(MoveGlyph glyph) => switch (glyph) {
-  MoveGlyph.best => Icons.star,
-  MoveGlyph.excellent => Icons.thumb_up,
-  MoveGlyph.good => Icons.check,
-  MoveGlyph.book => Icons.menu_book,
-  MoveGlyph.miss => Icons.close,
+  MoveGlyph.best => Icons.emoji_events,
+  MoveGlyph.excellent => Icons.keyboard_double_arrow_up,
+  MoveGlyph.good => Icons.keyboard_arrow_up,
+  MoveGlyph.book => Icons.school,
+  MoveGlyph.miss => Icons.search_off,
   _ => null,
 };
 

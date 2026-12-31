@@ -92,6 +92,7 @@ flutter:
     - assets/content/puzzles.json
     - assets/mark.png
     - assets/fonts/OFL.txt
+    - assets/fonts/Onest-OFL.txt
   fonts:
     - family: Figtree
       fonts:

@@ -8,6 +8,7 @@ import '../engine_factory.dart';
 import '../game_analysis.dart';
 import '../l10n/language.dart';
 import '../l10n/strings.dart';
+import '../licenses.dart';
 import '../theme.dart';
 import '../widgets/open_link.dart';
 import '../widgets/telemetry_consent.dart';
@@ -150,6 +151,33 @@ class SettingsScreen extends StatelessWidget {
                         trailing: const Icon(Icons.open_in_new),
                         onTap: () =>
                             openLink(context, privacyPolicy(settings.language)),
+                      ),
+                    ),
+                    // Stockfish va shaxmat paketlari GPL-3.0 da: litsenziya matni
+                    // va manba kodi ilovadan ochilishi kerak.
+                    Card(
+                      clipBehavior: Clip.antiAlias,
+                      child: Column(
+                        children: [
+                          ListTile(
+                            leading: const Icon(Icons.code),
+                            title: Text(strings.sourceCode),
+                            subtitle: Text(strings.sourceCodeHint),
+                            trailing: const Icon(Icons.open_in_new),
+                            onTap: () => openLink(context, sourceCode),
+                          ),
+                          ListTile(
+                            leading: const Icon(Icons.description_outlined),
+                            title: Text(strings.licenses),
+                            subtitle: Text(strings.licensesHint),
+                            trailing: const Icon(Icons.chevron_right),
+                            onTap: () => showLicensePage(
+                              context: context,
+                              applicationName: 'Patzer2GM',
+                              applicationLegalese: '© 2026 TILAV MCHJ, GPL-3.0',
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                     // Chess.com API shartlari buni ochiq yozishni talab qiladi.

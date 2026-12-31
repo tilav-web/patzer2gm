@@ -629,6 +629,14 @@ class EnStrings implements Strings {
   @override
   String get privacyPolicyHint => 'What happens to your data';
   @override
+  String get sourceCode => 'Source code';
+  @override
+  String get sourceCodeHint => 'The app is open source under GPL-3.0';
+  @override
+  String get licenses => 'Licences';
+  @override
+  String get licensesHint => 'Stockfish and other open-source software';
+  @override
   String get independentApp =>
       'Patzer2GM is an independent app. It is not affiliated with or endorsed '
       'by Lichess or Chess.com.';

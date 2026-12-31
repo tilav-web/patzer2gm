@@ -468,6 +468,10 @@ class Strings {
   String get storageHint => 'Saqlangan tahlillar va egallangan joy';
   String get privacyPolicy => 'Maxfiylik siyosati';
   String get privacyPolicyHint => "Ma'lumotlaringiz bilan nima bo'ladi";
+  String get sourceCode => 'Manba kodi';
+  String get sourceCodeHint => 'Ilova kodi ochiq, GPL-3.0 litsenziyasida';
+  String get licenses => 'Litsenziyalar';
+  String get licensesHint => 'Stockfish va boshqa ochiq dasturlar';
   String get independentApp =>
       "Patzer2GM mustaqil ilova. Lichess va Chess.com bilan rasmiy aloqasi "
       "yo'q.";

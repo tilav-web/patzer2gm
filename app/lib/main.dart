@@ -10,6 +10,7 @@ import 'app_store.dart';
 import 'device_status.dart';
 import 'engine_factory.dart';
 import 'l10n/language.dart';
+import 'licenses.dart';
 import 'puzzles/puzzle_store.dart';
 import 'remote/lesson_store.dart';
 import 'remote/remote_config.dart';
@@ -26,6 +27,7 @@ import 'widgets/update_notice.dart';
 Future<void> main() async {
   enableGameWindows();
   WidgetsFlutterBinding.ensureInitialized();
+  registerFontLicenses();
   final storage = await createStorage();
   final store = AppStore(storage);
   final settings = AppSettings(

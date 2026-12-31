@@ -99,3 +99,7 @@ cd app && flutter test
 ```
 
 iOS versiyasi Mac talab qiladi, shuning uchun u GitHub Actions'da yig'iladi. Hozircha o'chirilgan: `.github/workflows/ci.yml`.
+
+## Litsenziya
+
+Copyright (C) 2026 TILAV MCHJ. Ilova kodi [GPL-3.0](LICENSE) litsenziyasida: Stockfish, `multistockfish`, `dartchess` va `chessground` shuni talab qiladi. Shriftlar (Figtree, Onest) SIL Open Font License 1.1 da, boshqotirmalar CC0. `app/LICENSE` shu matnning nusxasi: Flutter uni ilovadagi "Litsenziyalar" sahifasiga qo'shadi.

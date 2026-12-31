@@ -661,6 +661,14 @@ class RuStrings implements Strings {
   @override
   String get privacyPolicyHint => 'Что происходит с вашими данными';
   @override
+  String get sourceCode => 'Исходный код';
+  @override
+  String get sourceCodeHint => 'Код приложения открыт по лицензии GPL-3.0';
+  @override
+  String get licenses => 'Лицензии';
+  @override
+  String get licensesHint => 'Stockfish и другие открытые программы';
+  @override
   String get independentApp =>
       'Patzer2GM — независимое приложение. Оно официально не связано с Lichess '
       'и Chess.com.';
